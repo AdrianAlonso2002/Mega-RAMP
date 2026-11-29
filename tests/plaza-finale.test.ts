@@ -1,16 +1,15 @@
-import {beforeAll,afterAll,describe,it,expect,vi} from 'vitest';
-import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import {WORLD_01_LEVEL_04_STAGES} from '../src/levels/world-01/level-04-stages';
-import {applyPlazaFinale,PLAZA_FINALE_REVISION} from '../src/levels/world-01/PlazaFinale';
-import {createConcertModel,concertLift} from '../src/levels/world-01/ConcertModel';
-import {LevelBuilder} from '../src/levels/LevelBuilder';
-import {PhysicsWorld} from '../src/physics/PhysicsWorld';
-import {Player} from '../src/player/Player';
-import {CHARACTERS} from '../src/player/Characters';
-import {SpriteTextures} from '../src/rendering/SpriteTextures';
-import {disposeStageResources} from '../src/rendering/StageResources';
-import {applyRequestedStageUpdates} from '../src/levels/RequestedStageUpdates';
+import * as THREE from 'three';
+import { afterAll,beforeAll,describe,expect,it,vi } from 'vitest';
+import { LevelBuilder } from '../src/levels/LevelBuilder';
+import { concertLift,createConcertModel } from '../src/levels/world-01/ConcertModel';
+import { WORLD_01_LEVEL_04_STAGES } from '../src/levels/world-01/level-04-stages';
+import { PhysicsWorld } from '../src/physics/PhysicsWorld';
+import { CHARACTERS } from '../src/player/Characters';
+import { Player } from '../src/player/Player';
+import { SpriteTextures } from '../src/rendering/SpriteTextures';
+import { disposeStageResources } from '../src/rendering/StageResources';
+import { expectSavedLayoutToSurvive } from './helpers/saved-layout-contract';
 vi.mock('@dimforge/rapier3d-compat',async()=>{const path='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(path);});
 beforeAll(()=>{
   vi.spyOn(SpriteTextures,'getCharacterTexture').mockReturnValue(new THREE.Texture());vi.spyOn(SpriteTextures,'getSphereTexture').mockReturnValue(new THREE.CanvasTexture({width:1,height:1} as HTMLCanvasElement));
@@ -27,11 +26,7 @@ async function fixture(stage:number,character=0,fps=60){
 
 describe('Villamanta finale routes',()=>{
   it('upgrades old saved finales once, preserving unrelated additions and subsequent edits',()=>{
-    const data=structuredClone(WORLD_01_LEVEL_04_STAGES[9]);delete data.properties!.plazaFinaleRevision;
-    data.objects.push({...structuredClone(data.objects[0]),id:'obj-custom-user'});
-    const patched=applyRequestedStageUpdates(data,1,4,9);expect(patched.properties!.plazaFinaleRevision).toBe(PLAZA_FINALE_REVISION);expect(patched.objects.some(o=>o.id==='obj-custom-user')).toBe(true);
-    patched.spawn.x=3;expect(applyPlazaFinale(patched).spawn.x).toBe(3);
-    expect(new Set(patched.objects.map(o=>o.id)).size).toBe(patched.objects.length);
+expectSavedLayoutToSurvive(WORLD_01_LEVEL_04_STAGES[9]);
   });
   it('has a bounded smooth vibration and collision triangles matching the visible instruments',()=>{
     const model=createConcertModel();try{

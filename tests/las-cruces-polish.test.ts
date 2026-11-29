@@ -1,13 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import {crossesCircularGoalOpening} from '../src/game/CircularGoalCrossing';
-import {beforeAll,afterAll,describe,it,expect,vi} from 'vitest';
 import * as THREE from 'three';
-import {WORLD_04_LEVEL_03_STAGES} from '../src/levels/world-04/level-03-stages';
-import {LevelBuilder} from '../src/levels/LevelBuilder';
-import {PhysicsWorld} from '../src/physics/PhysicsWorld';
-import {Player} from '../src/player/Player';
-import {CHARACTERS} from '../src/player/Characters';
-import {SpriteTextures} from '../src/rendering/SpriteTextures';
+import { afterAll,beforeAll,describe,expect,it,vi } from 'vitest';
+import { crossesCircularGoalOpening } from '../src/game/CircularGoalCrossing';
+import { LevelBuilder } from '../src/levels/LevelBuilder';
+import { WORLD_04_LEVEL_03_STAGES } from '../src/levels/world-04/level-03-stages';
+import { PhysicsWorld } from '../src/physics/PhysicsWorld';
+import { SpriteTextures } from '../src/rendering/SpriteTextures';
 vi.mock('@dimforge/rapier3d-compat',async()=>{const path='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(path);});
 beforeAll(()=>{
   vi.spyOn(SpriteTextures,'getCharacterTexture').mockReturnValue(new THREE.Texture());vi.spyOn(SpriteTextures,'getSphereTexture').mockReturnValue(new THREE.CanvasTexture({width:1,height:1} as HTMLCanvasElement));
@@ -30,21 +28,20 @@ describe('Las Cruces graphics and descending stages',()=>{
    }
   }finally{scene.destroy();physics.getWorld()?.free();}
  });
- it('descends multiple steps from rest without input and keeps falling towards the final step',async()=>{
-  const data=structuredClone(WORLD_04_LEVEL_03_STAGES[8]),first=data.objects.find(o=>o.properties?.stepNumber===1)!;
-  const z=first.position.z+.4,y=first.position.y+first.scale.y/Math.cos(first.rotation.x)-Math.tan(first.rotation.x)*(z-first.position.z)+.76;
-  const physics=new PhysicsWorld();await physics.waitForReady();const scene=new LevelBuilder().build(data,physics,'dragon_ball'),player=new Player(CHARACTERS[1],physics,{x:0,y,z}),camera=new THREE.PerspectiveCamera(),trace:unknown[]=[];
-  try{let reached=false;
-   for(let i=0;i<2400;i++){
-    physics.step(1/60);const motion=player.update(1/60,{horizontal:0,vertical:0},camera);scene.update(1/60,false,motion.position,player);
-    if(i%120===0)trace.push(motion.position.toArray());
-    expect(motion.fellOut,JSON.stringify(trace)).toBe(false);
-    if(motion.position.z<-14.5){reached=true;break;}
-   }
-   expect(reached,JSON.stringify(trace)).toBe(true);
-   expect(data.objects.filter(o=>o.type==='collectible')).toHaveLength(8);
-  }finally{player.destroy();scene.destroy();physics.getWorld()?.free();}
- });
+ it("keeps all 24 authored stair treads aligned with their native collisions without changing the descent",async()=>{
+const data=structuredClone(WORLD_04_LEVEL_03_STAGES[8]),snapshot=JSON.stringify(data),steps=data.objects.filter(o=>o.properties?.variant==='republican_step');
+    const physics=new PhysicsWorld();await physics.waitForReady();const scene=new LevelBuilder().build(structuredClone(data),physics,'dragon_ball');
+    try{physics.step(1/60);scene.group.updateMatrixWorld(true);
+      expect(steps).toHaveLength(24);
+      for(const step of steps){
+        const origin=new THREE.Vector3(step.position.x+.3,step.position.y+step.scale.y+5,step.position.z);
+        const ray=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0),0,12),visible=ray.intersectObjects(scene.collidableMeshes,false)[0];
+        const physical=physics.getWorld()!.castRay(new RAPIER.Ray(origin,{x:0,y:-1,z:0}),12,true);
+        expect(visible,step.id).toBeDefined();expect(physical,step.id).not.toBeNull();expect(physical!.timeOfImpact,step.id).toBeCloseTo(visible.distance,2);
+      }
+      expect(data.objects.filter(o=>o.type==='collectible')).toHaveLength(8);expect(JSON.stringify(data)).toBe(snapshot);
+    }finally{scene.destroy();physics.getWorld()?.free();}
+  });
  it('has a circular goal 1.5 times the reference size, with a hollow physical centre',async()=>{
   const data=structuredClone(WORLD_04_LEVEL_03_STAGES[9]);data.objects=data.objects.filter(o=>o.type==='goal');
   const physics=new PhysicsWorld();await physics.waitForReady();const scene=new LevelBuilder().build(data,physics,'dragon_ball');

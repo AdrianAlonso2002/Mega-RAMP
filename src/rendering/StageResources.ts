@@ -8,6 +8,15 @@ export function retainSharedTexture<T extends THREE.Texture>(texture:T):T {
 /** The cache owns these textures across stages; a stage only owns its materials. */
 export class SharedTextureCache<T extends THREE.Texture> extends Map<string,T> {
   override set(key:string,texture:T):this {retainSharedTexture(texture);return super.set(key,texture);}
+  override get(key:string):T|undefined {const texture=super.get(key);if(texture){super.delete(key);super.set(key,texture);}return texture;}
+  /** Only called at a stage boundary. Live scene textures and UI sphere/item textures stay pinned. */
+  prune(limit:number,pinned:ReadonlySet<THREE.Texture>):void {
+    for(const [key,texture] of this){
+      if(this.size<=limit)break;
+      if(pinned.has(texture)||key.startsWith('sphere_')||key.startsWith('item_'))continue;
+      this.delete(key);texture.dispose();
+    }
+  }
 }
 
 /** Release each owned GPU resource once, preserving cached textures for the next stage. */

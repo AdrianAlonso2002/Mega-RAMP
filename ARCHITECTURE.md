@@ -259,3 +259,6 @@ All level content must remain data-driven.
 18. Testing
 19. Content
 20. Final polish
+## Recompensas y comprobaciones
+
+La configuración y las reglas de medallas, bolas, carga y QA se documentan en [docs/medallas-y-rendimiento.md](docs/medallas-y-rendimiento.md).

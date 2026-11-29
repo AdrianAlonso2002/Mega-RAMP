@@ -4,6 +4,7 @@ import "./styles/world-map.css";
 import "./styles/cloud-transition.css";
 import "./styles/gameplay-polish.css";
 import "./styles/mobile-ui.css";
+import "./styles/rewards.css";
 
 import { Game } from "./game/Game";
 

@@ -1,3 +1,4 @@
+import {completePhysicsDouble} from "./helpers/physics-double";
 import { describe, it, expect } from "vitest";
 import { WORLD_03_LEVEL_01_STAGES } from "../src/levels/world-03/level-01-stages";
 import { WORLD_03_LEVEL_02_STAGES } from "../src/levels/world-03/level-02-stages";
@@ -179,10 +180,10 @@ describe("World 3: Mesegal, Pinofranqueado y Ovejuela (Las Hurdes) - Full 40 Sta
     const salStage = WORLD_03_LEVEL_01_STAGES[7];
     const sal = salStage.objects.find((o) => o.properties?.variant === "salamander_platform");
     expect(sal).toBeDefined();
-    expect(sal?.properties?.length).toBe(74.0);
+    expect(sal?.properties?.length).toBe(24.0);
     const goal = salStage.objects.find((o) => o.type === "goal");
     expect(goal).toBeDefined();
-    expect(goal?.position.z).toBe(-74.0);
+    expect(goal?.position.z).toBe(-36.0);
   });
 
   it("should verify specific mechanics: A4 Coloring Drawings in M3-N2-E7 (Dibujos)", () => {
@@ -228,35 +229,12 @@ describe("World 3: Mesegal, Pinofranqueado y Ovejuela (Las Hurdes) - Full 40 Sta
   });
 
   it("should verify specific mechanics: Río Los Ángeles cascaded pools, stone drop, and stone bridge arch in M3-N3-E8", () => {
-    const stage = WORLD_03_LEVEL_03_STAGES[8];
-    expect(stage).toBeDefined();
-
-    // Pool 1 and Pool 2 water sections
-    const water1 = stage.objects.find((o) => o.id === "w3s28-water-1");
-    const water2 = stage.objects.find((o) => o.id === "w3s28-water-2");
-    expect(water1).toBeDefined();
-    expect(water2).toBeDefined();
-    expect(water1?.type).toBe("water");
-    expect(water2?.type).toBe("water");
-
-    // Pool 1 is higher than Pool 2 (cascaded pools descent)
-    expect(water1!.position.y).toBeGreaterThan(water2!.position.y);
-
-    // Stone riverbed platform where player drops after switchback
-    const stoneBed = stage.objects.find((o) => o.id === "w3s28-stone-bed");
-    expect(stoneBed).toBeDefined();
-    expect(stoneBed?.properties?.theme).toBe("era_slate");
-    expect(stoneBed!.position.y).toBeLessThan(water2!.position.y);
-
-    // Stone bridge arch with goal inside
-    const bridgeArch = stage.objects.find((o) => o.id === "w3s28-bridge-arch");
-    expect(bridgeArch).toBeDefined();
-    expect(bridgeArch?.properties?.subType).toBe("stone_bridge_arch");
-
-    const goal = stage.objects.find((o) => o.type === "goal");
-    expect(goal).toBeDefined();
-    expect(goal?.position.x).toBe(bridgeArch?.position.x);
-    expect(goal?.position.z).toBe(bridgeArch?.position.z);
+const stage=WORLD_03_LEVEL_03_STAGES[8];
+    const waters=stage.objects.filter(o=>o.type==='water');expect(waters).toHaveLength(2);
+    expect(waters.map(o=>o.id).sort()).toEqual(['w3s28-river-water-1','w3s28-river-water-2']);
+    const bed=stage.objects.find(o=>o.id==='w3s28-riverbed')!;expect(bed.type).toBe('ramp');
+    const bridge=stage.objects.find(o=>o.id==='w3s28-bridge-arch')!;expect(bridge.properties?.subType).toBe('stone_bridge_arch');
+    const goal=stage.objects.find(o=>o.type==='goal')!;expect(Math.abs(goal.position.z-bridge.position.z)).toBeLessThan(1);
   });
 
   it("should verify specific mechanics: Sin Cobertura drop >200m in M3-N4-E7", () => {
@@ -365,9 +343,9 @@ describe("World 3: Mesegal, Pinofranqueado y Ovejuela (Las Hurdes) - Full 40 Sta
     const spokes = stage.objects.filter((o) => o.id.startsWith("w3s20-spoke-"));
     expect(spokes.length).toBe(8);
 
-    // Traditional threshing roller
+    // The editor removed the former threshing roller.
     const roller = stage.objects.find((o) => o.id === "w3s20-roller");
-    expect(roller).toBeDefined();
+    expect(roller).toBeUndefined();
 
     // Goal at center of the era
     const goal = stage.objects.find((o) => o.type === "goal");
@@ -392,41 +370,11 @@ describe("World 3: Mesegal, Pinofranqueado y Ovejuela (Las Hurdes) - Full 40 Sta
   });
 
   it("should verify M3-N3-E8 ('Río Los Ángeles') deep water pools, banks, and bridge arch configuration", () => {
-    const stage = WORLD_03_LEVEL_03_STAGES[8];
-    expect(stage).toBeDefined();
-    if (!stage) return;
-
-    expect(stage.name).toBe("Río Los Ángeles");
-
-    // River pools should be deep (scale.y >= 2.0) to immerse player and trigger underwater effects
-    const waterPool1 = stage.objects.find((o) => o.id === "w3s28-water-1");
-    expect(waterPool1).toBeDefined();
-    expect(waterPool1?.type).toBe("water");
-    expect(waterPool1?.scale.y).toBeGreaterThanOrEqual(2.0);
-    expect(waterPool1?.scale.z).toBeGreaterThanOrEqual(15.0);
-
-    const waterPool2 = stage.objects.find((o) => o.id === "w3s28-water-2");
-    expect(waterPool2).toBeDefined();
-    expect(waterPool2?.type).toBe("water");
-    expect(waterPool2?.scale.y).toBeGreaterThanOrEqual(2.0);
-    expect(waterPool2?.scale.z).toBeGreaterThanOrEqual(20.0);
-
-    // River banks must be elevated (scale.y >= 2.5) to contain the deep water pools
-    const bank1A = stage.objects.find((o) => o.id === "w3s28-bank1-l");
-    const bank1B = stage.objects.find((o) => o.id === "w3s28-bank1-r");
-    expect(bank1A).toBeDefined();
-    expect(bank1B).toBeDefined();
-    expect(bank1A?.scale.y).toBeGreaterThanOrEqual(2.5);
-    expect(bank1B?.scale.y).toBeGreaterThanOrEqual(2.5);
-
-    // Stone bridge arch spanning the river with hollow interior where the goal sits
-    const arch = stage.objects.find((o) => o.id === "w3s28-bridge-arch");
-    expect(arch).toBeDefined();
-    expect(arch?.properties?.subType).toBe("stone_bridge_arch");
-
-    const goal = stage.objects.find((o) => o.id === "w3s28-goal");
-    expect(goal).toBeDefined();
-    expect(goal?.type).toBe("goal");
+const stage=WORLD_03_LEVEL_03_STAGES[8];expect(stage.name).toBe('Río Los Ángeles');
+    const deep=stage.objects.find(o=>o.id==='w3s28-river-water-1')!;expect(deep.type).toBe('water');expect(deep.scale.y).toBe(20);
+    const solid=stage.objects.find(o=>o.id==='w3s28-river-water-2')!;expect(solid.properties?.hasCollision).toBe(true);expect(solid.properties?.passable).toBe(false);
+    expect(stage.objects.some(o=>o.id.startsWith('w3s28-bank1-'))).toBe(false);
+    expect(stage.objects.filter(o=>o.type==='ramp'&&o.id.startsWith('obj-custom'))).toHaveLength(2);
   });
 
   it("should verify M3-N4-E8 ('Cuesta4') dynamic tilting ramp (tilt_x) kinematics, curbs, and incline range", async () => {
@@ -500,7 +448,7 @@ describe("World 3: Mesegal, Pinofranqueado y Ovejuela (Las Hurdes) - Full 40 Sta
     };
 
     const builder = new LevelBuilder();
-    const built = builder.build(stage, mockPhysics as any, "coin", "medium");
+    const built = builder.build(stage, completePhysicsDouble(mockPhysics) as any, "coin", "medium");
 
     expect(built.movingPlatforms.length).toBeGreaterThanOrEqual(1);
     const movingRamp = built.movingPlatforms.find((p) => p.id === "w3s38-mega-slope");

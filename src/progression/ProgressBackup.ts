@@ -1,3 +1,4 @@
+import {MEDALS, type BallFinish, type Medal} from '../features/rewards/Medals';
 import type {
   GameProgress,
   LevelRecord,
@@ -27,6 +28,7 @@ export function validateProgress(input: unknown): GameProgress {
     worlds: {},
     levelRecords: {},
   };
+  if(input.ballFinish!==undefined){assert(input.ballFinish==='clear'||MEDALS.includes(input.ballFinish as Medal));out.ballFinish=input.ballFinish as BallFinish;}
   for (const [w, levels] of Object.entries(input.worlds)) {
     assert(/^[1-8]$/.test(w) && object(levels));
     out.worlds[w] = {};
@@ -92,6 +94,7 @@ export function validateProgress(input: unknown): GameProgress {
         clearCount: value.clearCount,
         completedCharacters: [...(value.completedCharacters as string[])],
       } as LevelRecord;
+      if(value.medals!==undefined){assert(Array.isArray(value.medals)&&value.medals.length<=4&&value.medals.every(m=>MEDALS.includes(m as Medal)));out.levelRecords![key].medals=[...new Set(value.medals as Medal[])];}
     }
   }
   return out;

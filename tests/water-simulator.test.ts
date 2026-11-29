@@ -1,3 +1,4 @@
+import {completePhysicsDouble} from "./helpers/physics-double";
 import { describe, it, expect } from "vitest";
 import * as THREE from "three";
 import { WaterWaveSimulator } from "../src/rendering/WaterSimulator";
@@ -167,7 +168,7 @@ describe("LevelBuilder water clustering and fusion", () => {
       ]
     };
 
-    const built = builder.build(levelData, mockPhysics, "baguette");
+    const built = builder.build(levelData, completePhysicsDouble(mockPhysics), "baguette");
 
     expect(built.waterBlocks.length).toBe(2);
 
@@ -241,7 +242,7 @@ describe("LevelBuilder water clustering and fusion", () => {
       ]
     };
 
-    const built = builder.build(levelData, mockPhysics, "baguette");
+    const built = builder.build(levelData, completePhysicsDouble(mockPhysics), "baguette");
     expect(built.waterBlocks.length).toBe(2);
 
     const passableWater = built.waterBlocks.find(wb => wb.id === "sea_passable");

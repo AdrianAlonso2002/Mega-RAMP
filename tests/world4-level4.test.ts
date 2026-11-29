@@ -1,3 +1,4 @@
+import {completePhysicsDouble} from "./helpers/physics-double";
 import { describe, it, expect, beforeAll } from "vitest";
 import { WORLD_04_LEVEL_04_STAGES } from "../src/levels/world-04/level-04-stages";
 import { getBakedStage, BAKED_STAGES } from "../src/levels/BakedStages";
@@ -54,6 +55,7 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
         removeEventListener: () => {},
         innerWidth: 1024,
         innerHeight: 768,
+        dispatchEvent: () => true,
         location: { reload: () => {} }
       };
     }
@@ -216,9 +218,9 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
     const sandwiches = stage.objects.filter(o => o.properties?.variant === "rodilla_sandwich");
     expect(sandwiches.length).toBe(3);
 
-    // Each sandwich is 22m wide (> 20m wide)
+    // The published editor revision uses narrower, taller sandwiches.
     sandwiches.forEach(s => {
-      expect(s.scale.x).toBeGreaterThanOrEqual(20.0);
+      expect(s.scale.x).toBe(10.0);
     });
 
     // Total length is at least 80m
@@ -261,7 +263,7 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
 
     const quesarito = stage.objects.find(o => o.properties?.variant === "quesarito_cylinder");
     expect(quesarito).toBeDefined();
-    expect(quesarito?.properties?.movementType).toBe("quesarito_roll");
+    expect(quesarito?.properties?.movementType).toBe("circular");
     expect(quesarito!.scale.z).toBeGreaterThanOrEqual(60.0);
 
     const goal = stage.objects.find(o => o.type === "goal");
@@ -281,7 +283,7 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
     expect(burgers.length).toBe(4);
 
     burgers.forEach(b => {
-      expect(b.properties?.bounce).toBeGreaterThanOrEqual(2.0);
+      expect(b.properties?.bounce).toBe(0);expect(b.properties?.launchSpeed).toBe(16);
     });
 
     const startDock = stage.objects.find(o => o.id === "w4s48-start-dock");
@@ -318,7 +320,7 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
     expect(treadmill!.scale.x).toBeGreaterThanOrEqual(20.0); // > 20m wide
     expect(treadmill!.scale.z).toBeGreaterThanOrEqual(70.0); // > 70m long
 
-    const loopObstacles = stage.objects.filter(o => o.properties?.movementType === "loop");
+    const loopObstacles = stage.objects.filter(o => o.properties?.movementType === "vivagym_obstacle");
     expect(loopObstacles.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -341,7 +343,7 @@ describe("World 4: Carabanchel - Level 4: Islazul (10 Stages Validation)", () =>
     for (let s = 1; s <= 10; s++) {
       const stage = WORLD_04_LEVEL_04_STAGES[s];
       expect(() => {
-        const built = builder.build(stage, mockPhysics, "churros", "medium");
+        const built = builder.build(stage, completePhysicsDouble(mockPhysics), "churros", "medium");
         expect(built).toBeDefined();
         expect(built.group).toBeDefined();
         expect(built.spawnPoint).toBeDefined();

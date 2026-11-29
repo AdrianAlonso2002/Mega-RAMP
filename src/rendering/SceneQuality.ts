@@ -4,12 +4,13 @@ import {GRAPHICS_PROFILES,type GraphicsQuality} from './GraphicsQuality';
 import {surfaceFamily,SURFACE_STYLES,type SurfaceFamily} from './ArtDirection';
 type RenderObject=THREE.Mesh|THREE.Sprite|THREE.Points|THREE.Line;
 interface MaterialEntry {source:THREE.Material;refs:number;variants:Map<GraphicsQuality,THREE.Material>;custom:boolean;bump:THREE.Texture|null;normal:THREE.Texture|null}
-interface ObjectEntry {source:THREE.Material|THREE.Material[];rendered:THREE.Material|THREE.Material[];cast:boolean;receive:boolean;layers:number;detail:number}
+interface ObjectEntry {source:THREE.Material|THREE.Material[];rendered:THREE.Material|THREE.Material[];cast:boolean;receive:boolean;layers:number;detail:number;unwatch?:()=>void}
 /** Visual-only material variants. Geometry, transforms, physics and animation clocks are never edited. */
 export class SceneQuality {
   private root?:THREE.Object3D;
   private quality:GraphicsQuality='medium';
   private readonly objects=new Map<RenderObject,ObjectEntry>();
+  private readonly dirty=new Set<RenderObject>();
   private readonly materials=new Map<THREE.Material,MaterialEntry>();
   private readonly nodes=new Set<THREE.Object3D>();
   private detailIndex=0;
@@ -19,9 +20,10 @@ export class SceneQuality {
   prepare(root:THREE.Object3D):void {
     if(this.root!==root) {this.dispose();this.root=root;this.track(root);}
     // Material assignments (character changes, editor selection) don't emit Object3D events.
-    for(const [object,entry] of this.objects) if(object.material!==entry.rendered) {
+    for(const object of this.dirty) {const entry=this.objects.get(object);if(entry&&object.material!==entry.rendered) {
       this.releaseMaterials(entry.source);entry.source=object.material;this.retainMaterials(entry.source);this.apply(object,entry);
-    }
+    }}
+    this.dirty.clear();
   }
   setQuality(quality:GraphicsQuality):void {
     if(this.quality===quality) return;this.quality=quality;
@@ -34,6 +36,12 @@ export class SceneQuality {
     if(node instanceof CollectibleVisual)node.setQuality(this.quality);
     if(node instanceof THREE.Mesh||node instanceof THREE.Sprite||node instanceof THREE.Points||node instanceof THREE.Line) {
       const entry:ObjectEntry={source:node.material,rendered:node.material,cast:node.castShadow,receive:node.receiveShadow,layers:node.layers.mask,detail:this.detailIndex++};
+      const descriptor=Object.getOwnPropertyDescriptor(node,'material');
+      if(descriptor?.configurable&&'value' in descriptor){
+        let value=node.material;
+        Object.defineProperty(node,'material',{configurable:true,enumerable:descriptor.enumerable,get:()=>value,set:next=>{value=next;if(next!==entry.rendered)this.dirty.add(node);}});
+        entry.unwatch=()=>Object.defineProperty(node,'material',{...descriptor,value});
+      }
       this.objects.set(node,entry);this.retainMaterials(entry.source);this.apply(node,entry);
     }
     const water=node.userData.sellaWater as {setQuality?:(quality:GraphicsQuality)=>void}|undefined;water?.setQuality?.(this.quality);
@@ -42,7 +50,7 @@ export class SceneQuality {
   private untrack(node:THREE.Object3D):void {
     node.removeEventListener('childadded',this.added);node.removeEventListener('childremoved',this.removed);this.nodes.delete(node);
     if(node instanceof THREE.Mesh||node instanceof THREE.Sprite||node instanceof THREE.Points||node instanceof THREE.Line) {
-      const entry=this.objects.get(node);if(entry) {node.material=entry.source;node.castShadow=entry.cast;node.receiveShadow=entry.receive;node.layers.mask=entry.layers;this.releaseMaterials(entry.source);this.objects.delete(node);}
+      const entry=this.objects.get(node);if(entry) {node.material=entry.source;entry.unwatch?.();this.dirty.delete(node);node.castShadow=entry.cast;node.receiveShadow=entry.receive;node.layers.mask=entry.layers;this.releaseMaterials(entry.source);this.objects.delete(node);}
     }
     for(const child of node.children) this.untrack(child);
   }
@@ -119,7 +127,7 @@ export class SceneQuality {
     material.customProgramCacheKey=()=> `mega-ramp-surface-grain-v2-${family}`;
   }
   private apply(object:RenderObject,entry:ObjectEntry):void {
-    object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;
+    object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;this.dirty.delete(object);
     const high=this.quality==='high',source=Array.isArray(entry.source)?entry.source[0]:entry.source;
     if(object instanceof THREE.Mesh) {
       if(!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
@@ -129,6 +137,18 @@ export class SceneQuality {
     }
     if(object.userData.graphicsDetail===true) object.layers.mask=entry.detail%GRAPHICS_PROFILES[this.quality].detailStride===0 ? entry.layers:0;
     for(const node of [object]) {const water=node.userData.sellaWater as {setQuality?:(quality:GraphicsQuality)=>void}|undefined;water?.setQuality?.(this.quality);}
+  }
+  /** Drop old-context GPU handles while the context is lost; keep all CPU scene state. */
+  releaseGPUResources():void {
+    const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
+    for(const object of this.objects.keys()){
+      if(object instanceof THREE.Mesh||object instanceof THREE.Points||object instanceof THREE.Line)geometries.add(object.geometry);
+      if(object instanceof THREE.InstancedMesh)object.dispose();
+    }
+    for(const entry of this.materials.values()){materials.add(entry.source);for(const variant of entry.variants.values())materials.add(variant);}
+    for(const material of materials){for(const value of Object.values(material))if(value instanceof THREE.Texture)textures.add(value);material.dispose();material.needsUpdate=true;}
+    for(const geometry of geometries)geometry.dispose();
+    for(const texture of textures){texture.dispose();texture.needsUpdate=true;}
   }
   dispose():void {if(this.root) this.untrack(this.root);this.root=undefined;this.detailIndex=0;}
 }

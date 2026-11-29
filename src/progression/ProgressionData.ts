@@ -1,3 +1,4 @@
+import type {Medal, BallFinish} from '../features/rewards/Medals';
 export interface StageProgress {
   completed: boolean;
   bestTime: number | null;
@@ -12,10 +13,12 @@ export interface LevelRecord {
   totalCollectibles: number;
   completedCharacters: string[];
   clearCount: number;
+  medals?: Medal[];
 }
 
 export interface GameProgress {
   selectedCharacter: string;
+  ballFinish?: BallFinish;
   characterSkins?: Record<string, string>;
   announcedSkinRewards?: string[];
   worlds: Record<

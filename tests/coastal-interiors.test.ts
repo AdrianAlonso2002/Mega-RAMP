@@ -211,7 +211,7 @@ describe("San Juan casino and searchable interiors", () => {
       }
       if (stage === 8 || stage === 9) {
         expect(built.goal!.mesh.userData.searchHidden).toBe(true);
-        expect(built.goal!.position.y).toBeCloseTo(.4);
+        expect(built.goal!.position.y).toBeCloseTo(stage===8?.5:.4);
         expect((1.15-built.goal!.position.y)/built.goal!.mesh.scale.y).toBeGreaterThan(.1);
         const store=data.objects.find(obj=>obj.id===(stage===8?'w2s8-shop-6':'w2s9-stall-12'))!;
         const inverse=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,store.rotation.y,0)).invert(),boxes:CoastalCollider[]=[];

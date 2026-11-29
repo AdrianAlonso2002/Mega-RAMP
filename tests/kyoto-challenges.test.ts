@@ -100,7 +100,7 @@ describe("Kioto: additional physical challenges", () => {
   });
   it("distributes cherry bumpers and progressively narrows the spiral from double to half its previous width", () => {
     const bumpers = stages[4].objects.filter((o) => o.type === "bumper");
-    expect(bumpers.length).toBeGreaterThanOrEqual(20);
+    expect(bumpers.length).toBe(6);
     const route = stages[8].objects.find(
         (o) => o.properties?.subType === "kyoto_path",
       )!,

@@ -294,7 +294,9 @@ export class SellaLevel {
   }
 
   private checkFinish(previous:THREE.Vector3,position:THREE.Vector3):void {
-    if(!this.goal || this.goalObj?.properties?.sellaAction!=="finish") return;
+    const action=this.goalObj?.properties?.sellaAction;
+    // Honour the visible landing portal even when the editor places it before the basin.
+    if(!this.goal || (action!=="finish" && action!=="landingGoal")) return;
     this.inverse.copy(this.goal.quaternion??this.goal.mesh.quaternion).invert();
     this.local.copy(position).sub(this.goal.position).applyQuaternion(this.inverse);
     this.previousLocal.copy(previous).sub(this.goal.position).applyQuaternion(this.inverse);

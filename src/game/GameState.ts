@@ -1,3 +1,4 @@
+import type {LevelRewards} from '../features/rewards/Medals';
 export type GameScreen =
   | "title"
   | "character-select"
@@ -28,6 +29,8 @@ export class GameState {
   stageCollectibles = 0;
   levelRunCollectibles = 0;
   levelRunTime = 0; // Cumulative time across stages of the active level run
+  levelRunDeaths = 0;
+  levelRewards:LevelRewards = {medals:[],balls:[]};
 
   // Per-stage stats accumulated during the active run (only committed upon beating stage 10)
   runStageTimes: number[] = [];
@@ -49,6 +52,8 @@ export class GameState {
   }
 
   resetLevelRun(): void {
+    this.levelRunDeaths=0;
+    this.levelRewards={medals:[],balls:[]};
     this.lives = 5;
     this.collectibles = 0;
     this.stageCollectibles = 0;
@@ -94,6 +99,7 @@ export class GameState {
    * Returns true if lives are exhausted (game over).
    */
   loseLife(): boolean {
+    this.levelRunDeaths++;
     this.lives = Math.max(0, this.lives - 1);
     return this.lives <= 0;
   }

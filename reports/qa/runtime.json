@@ -1,0 +1,172 @@
+[
+  {
+    "checks": [
+      {
+        "name": "Physics stays deferred on title",
+        "pass": true
+      },
+      {
+        "name": "First stage enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "Context loss pauses gameplay",
+        "pass": true
+      },
+      {
+        "name": "Context restore retains paused stage",
+        "pass": true
+      },
+      {
+        "name": "Next stage loads",
+        "pass": true
+      },
+      {
+        "name": "World 2 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 3 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 4 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 5 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 6 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 7 enters gameplay",
+        "pass": true
+      },
+      {
+        "name": "World 8 enters gameplay",
+        "pass": true
+      }
+    ],
+    "errors": [],
+    "loading": [
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 1122.6000000014901,
+        "compileMs": 597.5,
+        "totalMs": 2140.2999999988824,
+        "drawCalls": 163,
+        "geometries": 152,
+        "textures": 10,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 2,
+        "buildMs": 42.90000000037253,
+        "compileMs": 103.39999999850988,
+        "totalMs": 279.80000000074506,
+        "drawCalls": 164,
+        "geometries": 125,
+        "textures": 10,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 2,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 78,
+        "compileMs": 40.40000000037253,
+        "totalMs": 185.19999999925494,
+        "drawCalls": 93,
+        "geometries": 86,
+        "textures": 15,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 3,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 64.70000000111759,
+        "compileMs": 54,
+        "totalMs": 209.90000000037253,
+        "drawCalls": 96,
+        "geometries": 89,
+        "textures": 20,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 4,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 74.80000000074506,
+        "compileMs": 77.40000000037253,
+        "totalMs": 258.2999999988824,
+        "drawCalls": 98,
+        "geometries": 91,
+        "textures": 25,
+        "savedDecorationDraws": 11
+      },
+      {
+        "world": 5,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 94.79999999888241,
+        "compileMs": 200.90000000037253,
+        "totalMs": 383.6000000014901,
+        "drawCalls": 46,
+        "geometries": 39,
+        "textures": 33,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 6,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 160.5,
+        "compileMs": 55.20000000111759,
+        "totalMs": 311.09999999962747,
+        "drawCalls": 62,
+        "geometries": 60,
+        "textures": 39,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 7,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 179.19999999925494,
+        "compileMs": 35.20000000111759,
+        "totalMs": 286.7000000011176,
+        "drawCalls": 46,
+        "geometries": 44,
+        "textures": 37,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 8,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 91.80000000074506,
+        "compileMs": 39.59999999962747,
+        "totalMs": 223.30000000074506,
+        "drawCalls": 54,
+        "geometries": 52,
+        "textures": 44,
+        "savedDecorationDraws": 0
+      }
+    ],
+    "cache": {
+      "textures": 29,
+      "coloring": 0,
+      "portraits": 9,
+      "eyes": 0
+    },
+    "warnings": []
+  }
+]

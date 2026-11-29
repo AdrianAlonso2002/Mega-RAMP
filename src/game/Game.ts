@@ -1,4 +1,7 @@
 import {FramePacer} from "../core/FramePacer";
+import {scheduleIdleWork} from '../core/IdleWork';
+import {loadLevelStages} from '../levels/StageRegistry';
+import {recordLoading} from '../core/RuntimeDiagnostics';
 import { Renderer } from "../rendering/Renderer";
 import { Camera } from "../rendering/Camera";
 import { InputManager } from "../input/InputManager";
@@ -38,6 +41,29 @@ export class Game {
   private destroyed = false;
   private stageLoading = false;
   private loadController?: AbortController;
+  private cancelPrefetch?:()=>void;
+  private recoveryNotice?:HTMLElement;
+  private readonly onContextLost=():void=>{
+    SpriteTextures.releaseGPUResources();this.scenes.releaseGraphicsCaches();
+    this.input.reset();this.touchControls.reset();this.pauseGame();
+    this.recoveryNotice?.remove();
+    const notice=document.createElement('div');notice.className='graphics-recovery';notice.setAttribute('role','alert');notice.textContent='Recuperando los gráficos… La partida está en pausa.';
+    this.root.append(notice);this.recoveryNotice=notice;
+  };
+  private readonly onContextRestored=():void=>{void this.restoreGraphics();};
+  private readonly onEffectsChanged=(event?:Event):void=>{
+    const value=event instanceof CustomEvent?event.detail:this.progression.getVisualEffects();
+    const reduced=value==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.scenes.setEffectsIntensity(reduced?.3:1);document.documentElement.dataset.effects=reduced?'reduced':'normal';
+  };
+  private async restoreGraphics():Promise<void>{
+    try{await this.renderer.prepareScene(this.scenes.scene,this.camera.object);if(this.destroyed)return;this.recoveryNotice?.remove();this.recoveryNotice=undefined;this.previousTime=performance.now();}
+    catch{if(this.recoveryNotice){this.recoveryNotice.textContent='No se pudieron recuperar los gráficos. ';const button=document.createElement('button');button.className='btn';button.textContent='Reintentar';button.onclick=()=>void this.restoreGraphics();this.recoveryNotice.append(button);}}
+  }
+  private readonly warmGameplay=(event:Event):void=>{
+    if(!(event.target instanceof Element)||!event.target.closest('#btn-play-game,#btn-world-select'))return;
+    void Promise.all([this.physics.waitForReady(),this.scenes.prepareBuilder()]).catch(()=>{/* Stage loading owns retry and the visible error. */});
+  };
 
   constructor(private readonly root: HTMLElement) {
     this.renderer = new Renderer(root);
@@ -103,6 +129,11 @@ export class Game {
     this.previousTime = performance.now();
   };
   private initialize(): void {
+    window.addEventListener('mega-ramp-effects-change',this.onEffectsChanged);
+    this.onEffectsChanged();
+    this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
+    this.root.addEventListener('mega-ramp-context-restored',this.onContextRestored);
+    this.root.addEventListener('click',this.warmGameplay,true);
     document.addEventListener("visibilitychange", this.backgroundPause);
     window.addEventListener("blur", this.backgroundPause);
     SpriteTextures.preloadCharacterTextures();
@@ -168,6 +199,7 @@ export class Game {
     continuation = false,
   ): Promise<void> {
     if (this.stageLoading || this.destroyed) return;
+    this.cancelPrefetch?.();
     this.stageLoading = true;
     const controller = new AbortController();
     this.loadController = controller;
@@ -190,6 +222,7 @@ export class Game {
     }
 
     try {
+      const loadStarted=performance.now();let buildMs=0,compileMs=0;
       await runLoadingTransition(
         async (signal) => {
           await Promise.all([
@@ -200,12 +233,19 @@ export class Game {
             ),
           ]);
           if (signal.aborted) return;
+          const buildStarted=performance.now();
           await prepare(signal);
+          buildMs=performance.now()-buildStarted;
           if (signal.aborted) return;
+          const compileStarted=performance.now();
           await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
+          compileMs=performance.now()-compileStarted;
           if (signal.aborted) return;
           // Upload scene resources behind the cover, without advancing physics or the timer.
           this.renderer.render(this.scenes.scene, this.camera.object);
+          SpriteTextures.trimCaches(this.scenes.scene);
+          const info=this.renderer.object.info;
+          recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});
         },
         controller.signal,
         continuation ? 0 : 3000,
@@ -384,18 +424,21 @@ export class Game {
         this.progression.completeStage(w, l, s, stageTime, stageCol);
       }
 
-      this.progression.recordLevelCompletion(
+      this.state.levelRewards=this.progression.recordLevelCompletion(
         w,
         l,
         this.state.levelRunTime,
         this.state.levelRunCollectibles,
         this.state.selectedCharacter,
+        {fullRun:Array.from({length:10},(_,i)=>this.state.runStageTimes[i+1]).every(t=>typeof t==='number'&&Number.isFinite(t)),deaths:this.state.levelRunDeaths},
       );
 
       this.hud.setVisible(false);
       this.touchControls.setVisible(false);
       this.state.screen = "level-clear";
       this.ui.showScreen("level-clear");
+      const nextLevel=l<4?l+1:1,nextWorld=l<4?w:w+1;
+      if(nextWorld<=8)this.cancelPrefetch=scheduleIdleWork(()=>{void loadLevelStages(nextWorld,nextLevel).catch(()=>{});});
     } else {
       // Stages 1-9: Dynamic progression! Automatically advances without interrupting modal card
       void this.nextStage();
@@ -492,6 +535,12 @@ export class Game {
     }
 
     this.destroyed = true;
+    window.removeEventListener('mega-ramp-effects-change',this.onEffectsChanged);
+    this.root.removeEventListener('mega-ramp-context-lost',this.onContextLost);
+    this.root.removeEventListener('mega-ramp-context-restored',this.onContextRestored);
+    this.recoveryNotice?.remove();
+    this.cancelPrefetch?.();
+    this.root.removeEventListener('click',this.warmGameplay,true);
     document.removeEventListener("visibilitychange", this.backgroundPause);
     window.removeEventListener("blur", this.backgroundPause);
     this.cancelStageLoad();

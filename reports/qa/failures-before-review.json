@@ -1,0 +1,626 @@
+[
+  {
+    "file": "asset-url.test.ts",
+    "name": "keeps resources inside the GitHub Pages project",
+    "line": 12,
+    "error": "AssertionError: expected '/Mega-RAMP/assets/characters/rony_nor…' to be '/Mega-RAMP/assets/characters/rony_nor…' // Object.is equality"
+  },
+  {
+    "file": "big-ben.test.ts",
+    "name": "narrows the final chocolate loop and the Thames while retaining their central routes",
+    "line": 121,
+    "error": "AssertionError: expected 9 to be 6.2 // Object.is equality"
+  },
+  {
+    "file": "big-ben.test.ts",
+    "name": "updates old drafts and preserves current editor saves and custom additions",
+    "line": 197,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "big-ben.test.ts",
+    "name": "lowers saved Hamleys planes and goal without replacing unrelated editor changes",
+    "line": 441,
+    "error": "AssertionError: expected 12 to be close to 10.9, received difference is 1.0999999999999996, but expected 0.005"
+  },
+  {
+    "file": "big-ben.test.ts",
+    "name": "turns before boarding and carries a stationary passenger through a full uninterrupted orbit",
+    "line": 512,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "bike-courses.test.ts",
+    "name": "keeps both wheel tops level with their receiving platforms and gives time to board at each end",
+    "line": 24,
+    "error": "AssertionError: expected 9.5 to be close to 8, received difference is 1.5, but expected 0.005"
+  },
+  {
+    "file": "bike-courses.test.ts",
+    "name": "upgrades saved original bicycle courses while preserving custom additions",
+    "line": 31,
+    "error": "AssertionError: expected undefined to be 'reachable-transfers-v2' // Object.is equality"
+  },
+  {
+    "file": "bike-courses.test.ts",
+    "name": "Bici: can ride each translating wheel to the next platform and either pedal to the front frame",
+    "line": 46,
+    "error": "AssertionError: Bici wheel w2s6-rear-vertical-wheel [{\"t\":0,\"p\":[0,9.05,40],\"w\":32},{\"t\":0.5,\"p\":[0,8.788259506225586,39.91517639160156],\"w\":32},{\"t\":1,\"p\":[0,8"
+  },
+  {
+    "file": "bike-courses.test.ts",
+    "name": "Bici3: can ride each translating wheel to the next platform and either pedal to the front frame",
+    "line": 46,
+    "error": "AssertionError: Bici3 wheel w6s34-rear-vertical-wheel [{\"t\":0,\"p\":[0,12,42],\"w\":32},{\"t\":0.5,\"p\":[0,12.188427925109863,41.91587448120117],\"w\":32},{\"t\":1,\"p\":[0,"
+  },
+  {
+    "file": "block-fusion.test.ts",
+    "name": "automatically creates solid colliders for tree, fence, and lantern",
+    "line": 172,
+    "error": "TypeError: physics.beginColliderCapture is not a function"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "updates the already migrated ice cream without resetting later editor changes",
+    "line": 16,
+    "error": "TypeError: Cannot read properties of undefined (reading 'position')"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E2 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 31 } to deeply equal { x: +0, y: 1.12, z: 31 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E3 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 13 } to deeply equal { x: +0, y: 1.12, z: 13 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E4 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 14 } to deeply equal { x: +0, y: 1.12, z: 14 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E6 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 15 } to deeply equal { x: +0, y: 1.12, z: 15 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E7 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 14 } to deeply equal { x: +0, y: 27.12, z: 14 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E9 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: +0, y: -99, z: 26.5 } to deeply equal { x: +0, y: 2.12, z: 26.5 }"
+  },
+  {
+    "file": "cangas-saved-updates.test.ts",
+    "name": "loads updated E10 despite customSaved and userSaved",
+    "line": 34,
+    "error": "AssertionError: expected { x: 45, y: -99, z: 72 } to deeply equal { x: 45, y: 12.92, z: 72 }"
+  },
+  {
+    "file": "coastal-interiors.test.ts",
+    "name": "builds and updates all four full stages using real colliders, including the rotating walls",
+    "line": 214,
+    "error": "AssertionError: expected 0.5 to be close to 0.4, received difference is 0.09999999999999998, but expected 0.005"
+  },
+  {
+    "file": "collectible-support.test.ts",
+    "name": "supports every new surface prize with actual collisions, and keeps vehicle/launch rewards on their dedicated routes",
+    "line": 21,
+    "error": "AssertionError: collectible-audit-4_3_4-1: expected undefined to be defined"
+  },
+  {
+    "file": "covadonga-scenery.test.ts",
+    "name": "updates saved mine rails and goal together while preserving custom decorations",
+    "line": 55,
+    "error": "AssertionError: expected { Object (id, type, ...) } to deeply equal { Object (id, type, ...) }"
+  },
+  {
+    "file": "covadonga-scenery.test.ts",
+    "name": "replaces saved finale geometry and relocates the goal in game and editor while retaining custom objects",
+    "line": 83,
+    "error": "AssertionError: expected { id: 'w5s410-back-round', …(5) } to deeply equal { id: 'w5s410-back-round', …(5) }"
+  },
+  {
+    "file": "covadonga-scenery.test.ts",
+    "name": "upgrades old scenery and adds the basilica rock without overwriting edited paths or custom objects",
+    "line": 137,
+    "error": "AssertionError: expected [] to have a length of 2 but got +0"
+  },
+  {
+    "file": "covadonga.test.ts",
+    "name": "registers all ten stages with one goal, collectibles, scenery and unique IDs",
+    "line": 48,
+    "error": "AssertionError: expected undefined to be 'picos-covadonga-v1' // Object.is equality"
+  },
+  {
+    "file": "covadonga.test.ts",
+    "name": "boards the bus by proximity and reaches the first goal after at least 15 seconds",
+    "line": 103,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "kyoto-challenges.test.ts",
+    "name": "distributes cherry bumpers and progressively narrows the spiral from double to half its previous width",
+    "line": 103,
+    "error": "AssertionError: expected 6 to be greater than or equal to 20"
+  },
+  {
+    "file": "kyoto.test.ts",
+    "name": "refreshes old procedural saves, keeps custom additions, and preserves edits to current stages",
+    "line": 217,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "kyoto.test.ts",
+    "name": "builds, changes quality and releases complete game scenes with supported spawns and correct goals",
+    "line": 274,
+    "error": "AssertionError: E2: idle drift: expected 28.710744246106938 to be less than 0.4"
+  },
+  {
+    "file": "las-cruces-polish.test.ts",
+    "name": "descends multiple steps from rest without input and keeps falling towards the final step",
+    "line": 44,
+    "error": "AssertionError: [[0,11.388628005981445,30.44784927368164],[0.8375920653343201,11.188384056091309,34.26065444946289],[0.9624406695365906,11.188471794128418,33.87"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "boards through the open doors, closes before a three-second trip and opens only at Nara",
+    "line": 90,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "repairs old saved station collisions, adds the railway once and preserves moved scenery",
+    "line": 150,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "adds three pagoda and two pond sweepers with native moving collisions",
+    "line": 177,
+    "error": "AssertionError: expected [] to have a length of 3 but got +0"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "rotates all three sticky bowls, carries a resting ball and resets their poses",
+    "line": 189,
+    "error": "AssertionError: expected 0.41999999999999993 to be close to 2.25, received difference is 1.83, but expected 0.005"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "keeps an idle ball glued to the rotating bowl at 30 fps and allows forward/backward controls",
+    "line": 200,
+    "error": "AssertionError: expected 1.1199999999999948 to be close to -0.28318530717958645, received difference is 1.4031853071795812, but expected 0.05"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "keeps an idle ball glued to the rotating bowl at 60 fps and allows forward/backward controls",
+    "line": 200,
+    "error": "AssertionError: expected 1.1200000000000025 to be close to -0.28318530717958645, received difference is 1.403185307179589, but expected 0.05"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "keeps an idle ball glued to the rotating bowl at 120 fps and allows forward/backward controls",
+    "line": 200,
+    "error": "AssertionError: expected 1.119999999999991 to be close to -0.28318530717958645, received difference is 1.4031853071795775, but expected 0.05"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "moves odd and even pond elevators in opposite directions with a large supported travel",
+    "line": 213,
+    "error": "AssertionError: expected 17.64979221351897 to be less than 14.4"
+  },
+  {
+    "file": "nara.test.ts",
+    "name": "restores the old E7 landing profile in saved stages once, retaining custom height offsets",
+    "line": 303,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "neon-surfaces.test.ts",
+    "name": "uses neon throughout Osaka and Tokyo, including editor additions, and forces wood elsewhere",
+    "line": 162,
+    "error": "AssertionError: expected undefined to be true // Object.is equality"
+  },
+  {
+    "file": "oxford.test.ts",
+    "name": "serves the same Oxford stage through the normal loader including old saved levels",
+    "line": 52,
+    "error": "AssertionError: expected [ { id: 'w6s38-coin-0', …(5) }, …(7) ] to deeply equal [ Array(18) ]"
+  },
+  {
+    "file": "oxford.test.ts",
+    "name": "lays out twenty central coins, souvenir coins at ±1.2, and spaced University coins while tapering to half a character width",
+    "line": 90,
+    "error": "AssertionError: expected 20 to be 4 // Object.is equality"
+  },
+  {
+    "file": "oxford.test.ts",
+    "name": "allows a timed crossing of the orbiting BuzzBallz to the landing platform",
+    "line": 207,
+    "error": "AssertionError: [{\"wait\":0,\"p\":[0,-38.123313903808594,-4.159940242767334]},{\"wait\":1,\"p\":[0,-38.123313903808594,-4.161054611206055]},{\"wait\":2,\"p\":[0,-38.123313"
+  },
+  {
+    "file": "plaza-finale.test.ts",
+    "name": "upgrades old saved finales once, preserving unrelated additions and subsequent edits",
+    "line": 32,
+    "error": "AssertionError: expected undefined to be 'plaza-finale-v1' // Object.is equality"
+  },
+  {
+    "file": "progression.test.ts",
+    "name": "verifies World 1 Level 4 Plaza de Villamanta has all 10 custom stages baked",
+    "line": 438,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "registers all stages, keeps Correr5 on foot, and upgrades old saved drafts",
+    "line": 114,
+    "error": "AssertionError: expected undefined to be 'sella-canoe-v1' // Object.is equality"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "removes all canoe control signs from both fresh stages and saved stages",
+    "line": 226,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "converts already-saved decorative rivers into native physical water without resetting custom objects",
+    "line": 237,
+    "error": "AssertionError: expected 'decoration' to be 'water' // Object.is equality"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "restores original dense rocks in saved descents while preserving the river and custom scenery",
+    "line": 284,
+    "error": "AssertionError: expected -4.753171838929913 to be close to -0.7531718389299134, received difference is 4, but expected 0.005"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "upgrades saved MegaBajada to fewer mixed rocks and a faster current without replacing its river layout",
+    "line": 323,
+    "error": "AssertionError: expected 1 to be 1.35 // Object.is equality"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "loads the one-minute MegaBajada in saved game/editor stages while retaining custom additions",
+    "line": 337,
+    "error": "AssertionError: expected [ { id: 'w5s310-rio', …(5) }, …(50) ] to deeply equal [ { id: 'w5s310-rio', …(5) }, …(50) ]"
+  },
+  {
+    "file": "sella-canoe.test.ts",
+    "name": "can land through the moving SuperBajada goal",
+    "line": 668,
+    "error": "AssertionError: {\"position\":[-2.516399383544922,14.177745857238769,-177.38674926757812],\"heading\":0.027185511848205408,\"goal\":[-2.4464956433506937,28.07,-160]}:"
+  },
+  {
+    "file": "title-entry.test.ts",
+    "name": "opens with the large title and one Play gate, then keeps the orbit DOM through the menu reveal",
+    "line": 31,
+    "error": "ReferenceError: document is not defined"
+  },
+  {
+    "file": "title-entry.test.ts",
+    "name": "returns directly to the menu after leaving it and shows the gate again only in a fresh UI",
+    "line": 38,
+    "error": "ReferenceError: document is not defined"
+  },
+  {
+    "file": "title-entry.test.ts",
+    "name": "cancels deferred focus when navigating away and honours reduced motion",
+    "line": 44,
+    "error": "ReferenceError: document is not defined"
+  },
+  {
+    "file": "title-entry.test.ts",
+    "name": "opens the installed-app menu even if the media API throws synchronously",
+    "line": 54,
+    "error": "AssertionError: expected [Function] to not throw an error but 'ReferenceError: document is not defin…' was thrown"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "replaces legacy E6 challenge geometry once and preserves custom editor objects",
+    "line": 25,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "replaces legacy E7 challenge geometry once and preserves custom editor objects",
+    "line": 25,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "replaces legacy E8 challenge geometry once and preserves custom editor objects",
+    "line": 25,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "updates older arcade saves while retaining custom objects and applying the migration only once",
+    "line": 36,
+    "error": "AssertionError: expected 1 to be greater than 5"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "character 0 cannot drive up the steep pinball without receiving a flipper impulse",
+    "line": 39,
+    "error": "AssertionError: expected -51.98133087158203 to be greater than -6"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "character 1 cannot drive up the steep pinball without receiving a flipper impulse",
+    "line": 39,
+    "error": "AssertionError: expected -52.14365768432617 to be greater than -6"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "character 2 cannot drive up the steep pinball without receiving a flipper impulse",
+    "line": 39,
+    "error": "AssertionError: expected -51.991004943847656 to be greater than -6"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "character 3 cannot drive up the steep pinball without receiving a flipper impulse",
+    "line": 39,
+    "error": "AssertionError: expected -51.9583625793457 to be greater than -6"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "opens the old left wall in saved pinballs without replacing unrelated editor work",
+    "line": 43,
+    "error": "AssertionError: expected true to be false // Object.is equality"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "can enter through the actual left-wall opening with native ball collisions",
+    "line": 59,
+    "error": "AssertionError: expected 17.670650482177734 to be greater than 18"
+  },
+  {
+    "file": "tokyo.test.ts",
+    "name": "adds two emitters to E9, eight emitters and eight neon rotors to E10, and migrates saves once",
+    "line": 62,
+    "error": "AssertionError: expected [] to have a length of 2 but got +0"
+  },
+  {
+    "file": "water-simulator.test.ts",
+    "name": "seamlessly fuses intersecting water blocks into a single unified water cluster",
+    "line": 170,
+    "error": "TypeError: physics.getWorld is not a function"
+  },
+  {
+    "file": "water-simulator.test.ts",
+    "name": "respects passable vs solid water configuration for Rapier colliders",
+    "line": 244,
+    "error": "TypeError: physics.getWorld is not a function"
+  },
+  {
+    "file": "world2-level3.test.ts",
+    "name": "should configure Stage 9 Hippies with 20 bohemian stalls and secret goal stall",
+    "line": 145,
+    "error": "AssertionError: expected 10 to be 20 // Object.is equality"
+  },
+  {
+    "file": "world3-levels.test.ts",
+    "name": "should verify specific mechanics: Salamander platform in M3-N1-E7 (Salamandra)",
+    "line": 182,
+    "error": "AssertionError: expected 24 to be 74 // Object.is equality"
+  },
+  {
+    "file": "world3-levels.test.ts",
+    "name": "should verify specific mechanics: Río Los Ángeles cascaded pools, stone drop, and stone bridge arch in M3-N3-E8",
+    "line": 237,
+    "error": "AssertionError: expected undefined to be defined"
+  },
+  {
+    "file": "world3-levels.test.ts",
+    "name": "should verify M3-N2-E10 (La Era) circular honey lake (>=60m, passable) and descending slate spiral",
+    "line": 370,
+    "error": "AssertionError: expected undefined to be defined"
+  },
+  {
+    "file": "world3-levels.test.ts",
+    "name": "should verify M3-N3-E8 ('Río Los Ángeles') deep water pools, banks, and bridge arch configuration",
+    "line": 403,
+    "error": "AssertionError: expected undefined to be defined"
+  },
+  {
+    "file": "world3-levels.test.ts",
+    "name": "should verify M3-N4-E8 ('Cuesta4') dynamic tilting ramp (tilt_x) kinematics, curbs, and incline range",
+    "line": 503,
+    "error": "TypeError: physics.beginColliderCapture is not a function"
+  },
+  {
+    "file": "world4-level2.test.ts",
+    "name": "should verify each stage has valid spawn, exactly 1 goal, and correct collectibles count",
+    "line": 116,
+    "error": "AssertionError: expected 10 to be 8 // Object.is equality"
+  },
+  {
+    "file": "world4-level2.test.ts",
+    "name": "should verify M4-N2-E3 ('Padel2') double sized padel court and 2x padel racket",
+    "line": 208,
+    "error": "AssertionError: expected 5 to be greater than or equal to 7"
+  },
+  {
+    "file": "world4-level2.test.ts",
+    "name": "should build 3D meshes without errors for all 10 stages of World 4 Level 2",
+    "line": 402,
+    "error": "AssertionError: expected [Function] to not throw an error but 'TypeError: physics.beginColliderCaptu…' was thrown"
+  },
+  {
+    "file": "world4-level2.test.ts",
+    "name": "should preserve custom position, rotation, and apply directional launch for padel_racket",
+    "line": 486,
+    "error": "TypeError: physics.getWorld is not a function"
+  },
+  {
+    "file": "world4-level2.test.ts",
+    "name": "should verify M4-N2-E4 ('La Mina') maze walls in LevelEditor use 6-face multi-material preserving red brick side textures",
+    "line": 522,
+    "error": "TypeError: window.dispatchEvent is not a function"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "E4 (Padel3) should feature a vertical padel court with vertical rocket paddle launcher into upper terrace goal and fixed camera",
+    "line": 152,
+    "error": "AssertionError: expected undefined to be 'fixed_padel' // Object.is equality"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "E9 (Parque Aluche) should feature steep carril bici descent (length >= 40m) and goal placed below at bottom of slope",
+    "line": 283,
+    "error": "AssertionError: expected 22 to be 30 // Object.is equality"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "E10 (Lago) should feature giant lake water basin, vertical water geyser shooter, and 3 circular moving stepping stones",
+    "line": 324,
+    "error": "AssertionError: expected 18.5 to be 19 // Object.is equality"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "should dynamically derive orbital radius and starting position from moved block position without teleporting on play",
+    "line": 372,
+    "error": "TypeError: physics.beginColliderCapture is not a function"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "should build LevelBuilder meshes for all 10 stages without error",
+    "line": 425,
+    "error": "AssertionError: expected [Function] to not throw an error but 'TypeError: physics.createKinematicTri…' was thrown"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "moving platforms with inclination should preserve their rotation in mesh and kinematic physics during reset and update",
+    "line": 598,
+    "error": "TypeError: physics.getWorld is not a function"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "pirate ship structure should generate physical side wall colliders to prevent falling off the sides",
+    "line": 670,
+    "error": "TypeError: physics.getWorld is not a function"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "M4-N3-E9 Parque Aluche should be elevated (+20m over 48.5, start at 68.5, goal below at 30.0)",
+    "line": 734,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "world4-level3.test.ts",
+    "name": "should verify M4-N3-E8 Escaleras Republicanas replicates the authentic photo with 24 decreasing steps, 3 aisles, fronton, wings, railing and cypresses",
+    "line": 810,
+    "error": "AssertionError: expected 1 to be greater than or equal to 4"
+  },
+  {
+    "file": "world4-level4.test.ts",
+    "name": "Stage 6: Rodilla should have 3 pyramid sandwiches >80m long, >20m wide, >8m tall with bumpers",
+    "line": 221,
+    "error": "AssertionError: expected 10 to be greater than or equal to 20"
+  },
+  {
+    "file": "world4-level4.test.ts",
+    "name": "Stage 7: TacoBell should have giant Quesarito >60m long rolling continuously and corner goal",
+    "line": 264,
+    "error": "AssertionError: expected 'circular' to be 'quesarito_roll' // Object.is equality"
+  },
+  {
+    "file": "world4-level4.test.ts",
+    "name": "Stage 8: TGB should have 4 giant bouncy brioche burgers with trampoline bounce >50m course",
+    "line": 284,
+    "error": "AssertionError: expected 0 to be greater than or equal to 2"
+  },
+  {
+    "file": "world4-level4.test.ts",
+    "name": "Stage 10: VivaGYM should feature 84m x 22m treadmill with backward conveyor push and looping obstacles",
+    "line": 322,
+    "error": "AssertionError: expected 0 to be greater than or equal to 2"
+  },
+  {
+    "file": "world4-level4.test.ts",
+    "name": "should build 3D meshes without errors for all 10 stages of World 4 Level 4",
+    "line": 349,
+    "error": "AssertionError: expected [Function] to not throw an error but 'TypeError: physics.beginColliderCaptu…' was thrown"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify M4-N1-E2 ('Bus35') Calle Piqueñas length >= 80m and EMT Blue Bus 35",
+    "line": 199,
+    "error": "AssertionError: expected undefined to be 'cinematic_bus35' // Object.is equality"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify M4-N1-E6 ('Misina2') course with spectacular final mega jump ramp and landing island",
+    "line": 300,
+    "error": "AssertionError: expected undefined to be defined"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify M4-N1-E8 ('Litos') door and spring timing duo",
+    "line": 347,
+    "error": "AssertionError: expected 'platform' to be 'moving-platform' // Object.is equality"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify M4-N1-E9 ('Adri') giant Super Saiyan Goku statue and continuous connected Kamehameha beam >= 100m with circular physics",
+    "line": 426,
+    "error": "TypeError: physics.beginColliderCapture is not a function"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify litos_duo and accelerating_wall kinematic motion in LevelBuilder.build",
+    "line": 518,
+    "error": "TypeError: physics.createKinematicTrimesh is not a function"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify standardized object IDs prefix w4s1 across all 10 stages (w4s11..w4s110)",
+    "line": 566,
+    "error": "AssertionError: expected false to be true // Object.is equality"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify syncOfficialStagesIfNeeded does not overwrite user customSaved stages",
+    "line": 693,
+    "error": "TypeError: window.dispatchEvent is not a function"
+  },
+  {
+    "file": "world4-levels.test.ts",
+    "name": "should verify LevelEditor saveCurrentLevel persists edits on M4-N1-E10 through stage transitions",
+    "line": 710,
+    "error": "TypeError: window.dispatchEvent is not a function"
+  },
+  {
+    "file": "world5-level2-physics.test.ts",
+    "name": "magnets have independent repeatable rhythms, with faster irregular strokes in the middle",
+    "line": 71,
+    "error": "AssertionError: expected NaN to be less than NaN"
+  },
+  {
+    "file": "world5-level2-physics.test.ts",
+    "name": "the rotating ice cream has solid curved geometry and blocks the camera",
+    "line": 80,
+    "error": "TypeError: Cannot read properties of undefined (reading 'properties')"
+  },
+  {
+    "file": "world5-level2-physics.test.ts",
+    "name": "the player can steer across the rotating stew instead of being dragged around by its floor",
+    "line": 193,
+    "error": "TypeError: Cannot read properties of undefined (reading 'position')"
+  }
+]

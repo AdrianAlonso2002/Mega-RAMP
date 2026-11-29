@@ -1,3 +1,4 @@
+import {completePhysicsDouble} from "./helpers/physics-double";
 import { describe, it, expect, vi } from "vitest";
 import * as THREE from "three";
 import { LevelBuilder } from "../src/levels/LevelBuilder";
@@ -169,7 +170,7 @@ describe("Decoration Collisions (tree, fence, lantern)", () => {
       ]
     };
 
-    builder.build(levelData, mockPhysics, "gold");
+    builder.build(levelData, completePhysicsDouble(mockPhysics), "gold");
 
     // Exactly 3 colliders should have been created (tree, fence, lantern; not flower, not noncollidable tree)
     expect(createdColliders.length).toBe(3);

@@ -1,8 +1,10 @@
-import RAPIER from "@dimforge/rapier3d-compat";
+import type RAPIER from "@dimforge/rapier3d-compat";
+let engine: typeof import("@dimforge/rapier3d-compat").default;
 
 export class PhysicsWorld {
   private world?: RAPIER.World;
-  private readonly initPromise: Promise<void>;
+  private initPromise?: Promise<void>;
+  private destroyed=false;
   private staticColliders: RAPIER.Collider[] = [];
   private kinematicBodies: RAPIER.RigidBody[] = [];
 
@@ -19,10 +21,10 @@ export class PhysicsWorld {
   /** One compound kinematic body for a gently rocking stage. Keep every authored collider shape. */
   createStageAssembly(pivot: {x:number;y:number;z:number}): RAPIER.RigidBody | undefined {
     if (!this.world) return;
-    const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pivot.x,pivot.y,pivot.z));
+    const body = this.world.createRigidBody(engine.RigidBodyDesc.kinematicPositionBased().setTranslation(pivot.x,pivot.y,pivot.z));
     for (const old of this.staticColliders) {
       const p = old.translation();
-      const description = new RAPIER.ColliderDesc(old.shape)
+      const description = new engine.ColliderDesc(old.shape)
         .setTranslation(p.x-pivot.x,p.y-pivot.y,p.z-pivot.z).setRotation(old.rotation())
         .setFriction(old.friction()).setRestitution(old.restitution())
         .setFrictionCombineRule(old.frictionCombineRule()).setRestitutionCombineRule(old.restitutionCombineRule()).setContactSkin(old.contactSkin())
@@ -42,10 +44,11 @@ export class PhysicsWorld {
   }
 
   constructor() {
-    this.initPromise = this.initialize();
+    // Physics is requested when entering the world map or gameplay, never at startup.
   }
 
   private async initialize(): Promise<void> {
+    engine = (await import("@dimforge/rapier3d-compat")).default;
     const origWarn = console.warn;
     console.warn = (...args: unknown[]) => {
       if (
@@ -58,12 +61,13 @@ export class PhysicsWorld {
     };
 
     try {
-      await RAPIER.init();
+      await engine.init();
     } finally {
       console.warn = origWarn;
     }
 
-    this.world = new RAPIER.World({
+    if(this.destroyed)return;
+    this.world = new engine.World({
       x: 0,
       y: -18.0, // Snappy Nintendo DS platformer gravity
       z: 0
@@ -71,6 +75,8 @@ export class PhysicsWorld {
   }
 
   async waitForReady(): Promise<void> {
+    if(this.destroyed)throw new Error('El motor físico ya está cerrado.');
+    this.initPromise ??= this.initialize().catch(error=>{this.initPromise=undefined;throw error;});
     await this.initPromise;
   }
 
@@ -100,7 +106,7 @@ export class PhysicsWorld {
 
   castRayDown(origin: { x: number; y: number; z: number }, maxDistance: number): boolean {
     if (!this.world) return false;
-    const ray = new RAPIER.Ray(origin, { x: 0, y: -1, z: 0 });
+    const ray = new engine.Ray(origin, { x: 0, y: -1, z: 0 });
     const hit = this.world.castRay(ray, maxDistance, true);
     return hit !== null && hit.timeOfImpact <= maxDistance;
   }
@@ -118,7 +124,7 @@ export class PhysicsWorld {
 
   getGroundContact(body:RAPIER.RigidBody,distance:number):{normal:RAPIER.Vector;verticalVelocity:number;distance:number}|null {
     if(!this.world) return null;
-    const ray=new RAPIER.Ray(body.translation(),{x:0,y:-1,z:0});
+    const ray=new engine.Ray(body.translation(),{x:0,y:-1,z:0});
     const hit=this.world.castRayAndGetNormal(ray,distance,true,undefined,undefined,undefined,body);
     return hit ? {normal:hit.normal,verticalVelocity:hit.collider.parent()?.linvel().y ?? 0,distance:hit.timeOfImpact} : null;
   }
@@ -134,7 +140,7 @@ export class PhysicsWorld {
   ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } | null {
     if (!this.world) return null;
 
-    const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
+    const bodyDesc = engine.RigidBodyDesc.dynamic()
       .setTranslation(position.x, position.y, position.z)
       .setLinearDamping(0.12)
       .setAngularDamping(0.16)
@@ -142,10 +148,10 @@ export class PhysicsWorld {
 
     const body = this.world.createRigidBody(bodyDesc);
 
-    const colliderDesc = RAPIER.ColliderDesc.ball(radius)
+    const colliderDesc = engine.ColliderDesc.ball(radius)
       .setFriction(0.65)
       .setRestitution(0.0)
-      .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Max)
+      .setRestitutionCombineRule(engine.CoefficientCombineRule.Max)
       .setContactSkin(0.02);
 
     const collider = this.createTrackedCollider(colliderDesc, body);
@@ -155,10 +161,10 @@ export class PhysicsWorld {
 
   createCanoeBody(position:{x:number;y:number;z:number},yaw=0,scale=1):RAPIER.RigidBody|null {
     if(!this.world) return null;
-    const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x,position.y,position.z)
+    const body=this.world.createRigidBody(engine.RigidBodyDesc.dynamic().setTranslation(position.x,position.y,position.z)
       .setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)}).enabledRotations(false,true,false)
       .setLinearDamping(.035).setAngularDamping(1.0).setCcdEnabled(true));
-    const hull=RAPIER.ColliderDesc.capsule(1.75*scale,.52*scale).setRotation({x:Math.SQRT1_2,y:0,z:0,w:Math.SQRT1_2})
+    const hull=engine.ColliderDesc.capsule(1.75*scale,.52*scale).setRotation({x:Math.SQRT1_2,y:0,z:0,w:Math.SQRT1_2})
       .setMass(90).setFriction(.2).setRestitution(.05);
     this.createTrackedCollider(hull,body);
     body.recomputeMassPropertiesFromColliders();
@@ -169,21 +175,21 @@ export class PhysicsWorld {
   /** Weighted inflatable: a real free-moving compound body, owned by the stage. */
   createInflatableBody(position:{x:number;y:number;z:number},scale=1):RAPIER.RigidBody|null {
     if(!this.world) return null;
-    const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(position.x,position.y,position.z)
+    const body=this.world.createRigidBody(engine.RigidBodyDesc.dynamic().setTranslation(position.x,position.y,position.z)
       .setLinearDamping(.6).setAngularDamping(2).setCcdEnabled(true));
-    this.createTrackedCollider(RAPIER.ColliderDesc.ball(.7*scale).setTranslation(0,.72*scale,0).setMass(1.1).setFriction(.55).setRestitution(.13),body);
-    this.createTrackedCollider(RAPIER.ColliderDesc.capsule(.5*scale,.57*scale).setTranslation(0,1.65*scale,0).setMass(.25).setFriction(.35).setRestitution(.2),body);
-    this.createTrackedCollider(RAPIER.ColliderDesc.ball(.6*scale).setTranslation(0,2.8*scale,0).setMass(.08).setFriction(.3).setRestitution(.2),body);
+    this.createTrackedCollider(engine.ColliderDesc.ball(.7*scale).setTranslation(0,.72*scale,0).setMass(1.1).setFriction(.55).setRestitution(.13),body);
+    this.createTrackedCollider(engine.ColliderDesc.capsule(.5*scale,.57*scale).setTranslation(0,1.65*scale,0).setMass(.25).setFriction(.35).setRestitution(.2),body);
+    this.createTrackedCollider(engine.ColliderDesc.ball(.6*scale).setTranslation(0,2.8*scale,0).setMass(.08).setFriction(.3).setRestitution(.2),body);
     this.kinematicBodies.push(body);return body;
   }
   /** Scripted carriage transport supplies displacement; floor friction must not add it twice. */
   setPassengerFloorFriction(body:RAPIER.RigidBody):void {
-    for(let i=0;i<body.numColliders();i++) {const collider=body.collider(i);collider.setFriction(0);collider.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);}
+    for(let i=0;i<body.numColliders();i++) {const collider=body.collider(i);collider.setFriction(0);collider.setFrictionCombineRule(engine.CoefficientCombineRule.Min);}
   }
 
   createConvexCollider(vertices:Float32Array,friction=.7,restitution=.02):RAPIER.Collider|null {
     if(!this.world) return null;
-    const desc=RAPIER.ColliderDesc.convexHull(vertices);if(!desc) return null;
+    const desc=engine.ColliderDesc.convexHull(vertices);if(!desc) return null;
     const collider=this.createTrackedCollider(desc.setFriction(friction).setRestitution(restitution));
     this.staticColliders.push(collider);return collider;
   }
@@ -200,7 +206,7 @@ export class PhysicsWorld {
   ): RAPIER.Collider | null {
     if (!this.world) return null;
 
-    const colliderDesc = RAPIER.ColliderDesc.cuboid(
+    const colliderDesc = engine.ColliderDesc.cuboid(
       halfExtents.x,
       halfExtents.y,
       halfExtents.z
@@ -214,7 +220,7 @@ export class PhysicsWorld {
       })
       .setFriction(friction)
       .setRestitution(restitution)
-      .setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Max)
+      .setRestitutionCombineRule(engine.CoefficientCombineRule.Max)
       .setContactSkin(0.02);
 
     const collider = this.createTrackedCollider(colliderDesc);
@@ -235,13 +241,13 @@ export class PhysicsWorld {
   ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } | null {
     if (!this.world) return null;
 
-    const bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased()
+    const bodyDesc = engine.RigidBodyDesc.kinematicPositionBased()
       .setTranslation(position.x, position.y, position.z)
       .setRotation(rotation);
 
     const body = this.world.createRigidBody(bodyDesc);
 
-    const colliderDesc = RAPIER.ColliderDesc.cuboid(
+    const colliderDesc = engine.ColliderDesc.cuboid(
       halfExtents.x,
       halfExtents.y,
       halfExtents.z
@@ -270,7 +276,7 @@ export class PhysicsWorld {
     rotation?: { x: number; y: number; z: number; w: number }
   ): RAPIER.Collider | null {
     if (!this.world) return null;
-    const colliderDesc = RAPIER.ColliderDesc.cuboid(
+    const colliderDesc = engine.ColliderDesc.cuboid(
       halfExtents.x,
       halfExtents.y,
       halfExtents.z
@@ -292,11 +298,11 @@ export class PhysicsWorld {
     restitution=0.02, friction=0.62, rotation?:{x:number;y:number;z:number;w:number}, lowGrip=false
   ): {body:RAPIER.RigidBody;collider:RAPIER.Collider}|null {
     if(!this.world) return null;
-    const desc=RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(position.x,position.y,position.z);
+    const desc=engine.RigidBodyDesc.kinematicPositionBased().setTranslation(position.x,position.y,position.z);
     if(rotation) desc.setRotation(rotation);
     const body=this.world.createRigidBody(desc);
-    const shape=RAPIER.ColliderDesc.trimesh(vertices,indices).setRestitution(restitution).setFriction(friction);
-    if(lowGrip) shape.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    const shape=engine.ColliderDesc.trimesh(vertices,indices).setRestitution(restitution).setFriction(friction);
+    if(lowGrip) shape.setFrictionCombineRule(engine.CoefficientCombineRule.Min);
     const collider=this.createTrackedCollider(shape,body);
     this.kinematicBodies.push(body);
     return {body,collider};
@@ -304,29 +310,29 @@ export class PhysicsWorld {
 
   addConvexColliderToBody(body:RAPIER.RigidBody,vertices:Float32Array,friction=.3,restitution=.02,lowGrip=false):RAPIER.Collider|null {
     if(!this.world) return null;
-    const shape=RAPIER.ColliderDesc.convexHull(vertices);
+    const shape=engine.ColliderDesc.convexHull(vertices);
     if(!shape) return null;
     shape.setFriction(friction).setRestitution(restitution);
-    if(lowGrip) shape.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    if(lowGrip) shape.setFrictionCombineRule(engine.CoefficientCombineRule.Min);
     return this.createTrackedCollider(shape,body);
   }
 
   addTrimeshColliderToBody(body:RAPIER.RigidBody,vertices:Float32Array,indices:Uint32Array,friction=.3,restitution=.02,lowGrip=false):RAPIER.Collider|null {
     if(!this.world) return null;
-    const shape=RAPIER.ColliderDesc.trimesh(vertices,indices).setFriction(friction).setRestitution(restitution);
-    if(lowGrip) shape.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    const shape=engine.ColliderDesc.trimesh(vertices,indices).setFriction(friction).setRestitution(restitution);
+    if(lowGrip) shape.setFrictionCombineRule(engine.CoefficientCombineRule.Min);
     return this.createTrackedCollider(shape,body);
   }
 
   createKinematicSphere(position:{x:number;y:number;z:number},radius:number,friction=.85):{body:RAPIER.RigidBody;collider:RAPIER.Collider}|null {
     if(!this.world) return null;
-    const body=this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(position.x,position.y,position.z));
-    const collider=this.createTrackedCollider(RAPIER.ColliderDesc.ball(radius).setFriction(friction).setRestitution(0).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min),body);
+    const body=this.world.createRigidBody(engine.RigidBodyDesc.kinematicPositionBased().setTranslation(position.x,position.y,position.z));
+    const collider=this.createTrackedCollider(engine.ColliderDesc.ball(radius).setFriction(friction).setRestitution(0).setRestitutionCombineRule(engine.CoefficientCombineRule.Min),body);
     this.kinematicBodies.push(body);return {body,collider};
   }
   addCylinderColliderToBody(body:RAPIER.RigidBody,offset:{x:number;y:number;z:number},radius:number,halfHeight:number,friction=.85):RAPIER.Collider|null {
     if(!this.world) return null;
-    return this.createTrackedCollider(RAPIER.ColliderDesc.cylinder(halfHeight,radius).setTranslation(offset.x,offset.y,offset.z).setFriction(friction).setRestitution(0).setRestitutionCombineRule(RAPIER.CoefficientCombineRule.Min),body);
+    return this.createTrackedCollider(engine.ColliderDesc.cylinder(halfHeight,radius).setTranslation(offset.x,offset.y,offset.z).setFriction(friction).setRestitution(0).setRestitutionCombineRule(engine.CoefficientCombineRule.Min),body);
   }
   createKinematicCylinder(
     position: { x: number; y: number; z: number },
@@ -339,7 +345,7 @@ export class PhysicsWorld {
   ): { body: RAPIER.RigidBody; collider: RAPIER.Collider } | null {
     if (!this.world) return null;
 
-    const bodyDesc = RAPIER.RigidBodyDesc.kinematicPositionBased()
+    const bodyDesc = engine.RigidBodyDesc.kinematicPositionBased()
       .setTranslation(position.x, position.y, position.z);
     if (rotation) {
       bodyDesc.setRotation(rotation);
@@ -347,10 +353,10 @@ export class PhysicsWorld {
 
     const body = this.world.createRigidBody(bodyDesc);
 
-    const colliderDesc = RAPIER.ColliderDesc.cylinder(halfHeight, radius)
+    const colliderDesc = engine.ColliderDesc.cylinder(halfHeight, radius)
       .setRestitution(restitution)
       .setFriction(friction);
-    if(lowGrip) colliderDesc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    if(lowGrip) colliderDesc.setFrictionCombineRule(engine.CoefficientCombineRule.Min);
 
     const collider = this.createTrackedCollider(colliderDesc, body);
     this.kinematicBodies.push(body);
@@ -370,7 +376,7 @@ export class PhysicsWorld {
   ): RAPIER.Collider | null {
     if (!this.world) return null;
 
-    const colliderDesc = RAPIER.ColliderDesc.cylinder(halfHeight, radius)
+    const colliderDesc = engine.ColliderDesc.cylinder(halfHeight, radius)
       .setTranslation(position.x, position.y, position.z)
       .setRestitution(restitution)
       .setFriction(friction);
@@ -395,7 +401,7 @@ export class PhysicsWorld {
     if (!this.world) return null;
 
     try {
-      const colliderDesc = RAPIER.ColliderDesc.trimesh(vertices, indices)
+      const colliderDesc = engine.ColliderDesc.trimesh(vertices, indices)
         .setRestitution(restitution)
         .setFriction(friction);
 
@@ -445,6 +451,7 @@ export class PhysicsWorld {
   }
 
   destroy(): void {
+    this.destroyed=true;
     this.clearStageColliders();
     this.world?.free();
     this.world = undefined;

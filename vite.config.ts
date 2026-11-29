@@ -15,7 +15,7 @@ export default defineConfig({
         onlyExplicitManualChunks:true,
         manualChunks(id) {
           if(/StageRegistry\.ts|StageBudgets\.json/.test(id))return 'stage-index';
-          const stages=/world-(\d{2})\/level-\d{2}-stages\.ts/.exec(id);if(stages)return 'stages-'+stages[1];
+          const stages=/world-(\d{2})\/level-(\d{2})-stages\.ts/.exec(id);if(stages)return `stages-${stages[1]}-${stages[2]}`;
           if (id.includes("node_modules/three")) {
             return "three";
           }

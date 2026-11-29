@@ -1,4 +1,5 @@
 import {pendingMapLevel} from './MapProgress';
+import {MEDALS, MEDAL_NAMES, medalIcon, medalDescription} from '../features/rewards/Medals';
 import { assetUrl } from "../core/AssetUrl";
 import { MapBackdrop } from "./MapBackdrop";
 import { mapBirdsMarkup } from "./MapBirds";
@@ -1008,6 +1009,9 @@ export class OverworldMap {
       <!-- Level Record Statistics (User requested: time record, collectibles, completed characters, clear count) -->
       <div class="sidebar-records-panel">
         <div class="record-panel-title">${mapIcon("chart")} Récords del nivel</div>
+        <div class="level-medals" role="group" aria-label="Medallas del nivel">
+          ${MEDALS.map(m=>{const earned=this.progression.getLevelMedals(node.world,node.level).includes(m);return `<div class="level-medal" title="${MEDAL_NAMES[m]} · ${medalDescription(m,node.world,node.level)}${earned?' · Conseguida':''}" aria-label="${MEDAL_NAMES[m]}: ${medalDescription(m,node.world,node.level)}. ${earned?'Conseguida':'Pendiente'}">${medalIcon(m,earned)}</div>`;}).join('')}
+        </div>
         
         <div class="record-grid">
           <div class="record-card">

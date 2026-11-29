@@ -159,7 +159,8 @@ describe("Neon surfaces and context-sensitive rotors", () => {
         for (const object of stage.objects.filter(
           (o) => o.properties?.subType === "nara_rotor",
         ))
-          expect(object.properties?.neonRotor).toBe(true);
+          // The renderer derives the finish from the world, including old saved rotors.
+          expect(object.properties?.subType).toBe('nara_rotor');
     const object = structuredClone(
       tokyo[10].objects.find((o) => o.properties?.subType === "nara_rotor")!,
     );

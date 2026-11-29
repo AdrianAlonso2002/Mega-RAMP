@@ -11,7 +11,10 @@
     "outline:characters": "node scripts/normalize-character-outlines.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . --ext ts,tsx",
+    "lint": "eslint src scripts tests vite.config.ts",
+    "qa:serve": "vite --config scripts/qa/vite.config.ts",
+    "qa:ui": "node scripts/qa/check-responsive.mjs",
+    "qa:runtime": "node scripts/qa/check-runtime.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {

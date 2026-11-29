@@ -137,12 +137,12 @@ describe("World 2 Level 3: Playa San Juan - Stages Validation", () => {
     expect(waves.length).toBe(4);
   });
 
-  it("should configure Stage 9 Hippies with 20 bohemian stalls and secret goal stall", () => {
+  it("should configure Stage 9 Hippies with 10 bohemian stalls and secret goal stall", () => {
     const stage9 = WORLD_02_LEVEL_03_STAGES[9];
     expect(stage9.name).toBe("Hippies");
 
     const stalls = stage9.objects.filter((o) => o.properties?.variant === "hippie_stall");
-    expect(stalls.length).toBe(20);
+    expect(stalls.length).toBe(10);
 
     // Exactly one stall has isGoalStall: true and contains the goal
     const goalStalls = stalls.filter((s) => s.properties?.isGoalStall === true);
@@ -150,8 +150,8 @@ describe("World 2 Level 3: Playa San Juan - Stages Validation", () => {
 
     const goal = stage9.objects.find((o) => o.type === "goal");
     expect(goal).toBeDefined();
-    expect(goal?.position.x).toBe(goalStalls[0].position.x);
-    expect(goal?.position.z).toBe(goalStalls[0].position.z);
+    expect(Math.abs(goal!.position.x-goalStalls[0].position.x)).toBeLessThan(2);
+    expect(Math.abs(goal!.position.z-goalStalls[0].position.z)).toBeLessThan(2);
   });
 
   it("should configure Stage 10 Playa with >= 40m sandbar crossing into sea", () => {

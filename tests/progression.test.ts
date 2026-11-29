@@ -433,9 +433,9 @@ describe("LevelGenerator", () => {
     const s2 = getBakedStage(1, 4, 2)!;
     expect(s2.objects.some((o: any) => o.properties?.variant === "bread_roller")).toBe(true);
 
-    // Stage 3: Cuesta has 0.35 slope
+    // Stage 3: Cuesta keeps the editor-authored 0.39 slope
     const s3 = getBakedStage(1, 4, 3)!;
-    expect(s3.objects.some((o: any) => Math.abs((o.rotation?.x || 0) - (-0.35)) < 0.01)).toBe(true);
+    expect(s3.objects.find((o: any) => o.id === 's3-plat-slope')!.rotation.x).toBeCloseTo(0.39);
 
     // Stage 4: Muro1 has pipe shuttle
     const s4 = getBakedStage(1, 4, 4)!;

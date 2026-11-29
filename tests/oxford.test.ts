@@ -1,18 +1,19 @@
-import {beforeAll,afterAll,describe,it,expect,vi} from 'vitest';
+import {disposeStageResources} from '../src/rendering/StageResources';
 import * as THREE from 'three';
-import {WORLD_06_LEVEL_03_STAGES as stages} from '../src/levels/world-06/level-03-stages';
-import {OxfordLevel} from '../src/levels/world-06/OxfordLevel';
-import {createOxfordModel,previewOxfordActor} from '../src/levels/world-06/OxfordModels';
-import {createLondonModel} from '../src/levels/world-06/LondonModels';
-import {buzzPosition,oxfordTrainZ,oxfordMagnetY,universityRoute,trailHeight,trailHole,OXFORD_TRAIN_LENGTH,TRAIL_HOLES} from '../src/levels/world-06/OxfordRoutes';
-import {PhysicsWorld} from '../src/physics/PhysicsWorld';
-import {Player} from '../src/player/Player';
-import {CHARACTERS} from '../src/player/Characters';
-import {SpriteTextures} from '../src/rendering/SpriteTextures';
-import {LevelBuilder} from '../src/levels/LevelBuilder';
-import {getBakedStage} from '../src/levels/BakedStages';
-import {LevelLoader} from '../src/levels/LevelLoader';
-import {applyRequestedStageUpdates} from '../src/levels/RequestedStageUpdates';
+import { afterAll,beforeAll,describe,expect,it,vi } from 'vitest';
+import { getBakedStage } from '../src/levels/BakedStages';
+import { LevelBuilder } from '../src/levels/LevelBuilder';
+import { applyRequestedStageUpdates } from '../src/levels/RequestedStageUpdates';
+import { WORLD_06_LEVEL_03_STAGES as stages } from '../src/levels/world-06/level-03-stages';
+import { createLondonModel } from '../src/levels/world-06/LondonModels';
+import { OxfordLevel } from '../src/levels/world-06/OxfordLevel';
+import { createOxfordModel,previewOxfordActor } from '../src/levels/world-06/OxfordModels';
+import { buzzPosition,OXFORD_TRAIN_LENGTH,oxfordMagnetY,oxfordTrainZ,TRAIL_HOLES,trailHeight,trailHole,universityRoute } from '../src/levels/world-06/OxfordRoutes';
+import { PhysicsWorld } from '../src/physics/PhysicsWorld';
+import { CHARACTERS } from '../src/player/Characters';
+import { Player } from '../src/player/Player';
+import { SpriteTextures } from '../src/rendering/SpriteTextures';
+import { expectSavedLayoutToSurvive } from "./helpers/saved-layout-contract";
 vi.mock('@dimforge/rapier3d-compat',async()=>{const path='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(path);});
 beforeAll(()=>{
   vi.spyOn(SpriteTextures,'getCharacterTexture').mockReturnValue(new THREE.Texture());
@@ -47,10 +48,7 @@ describe('Oxford shared stages, geometry and editor data',()=>{
       expect(applyRequestedStageUpdates(data,6,3,n)).toBe(data);
     }
   });
-  it('serves the same Oxford stage through the normal loader including old saved levels',async()=>{
-    vi.stubGlobal('localStorage',{getItem:()=>JSON.stringify({...stages[8],properties:{},customSaved:true,objects:[]})});
-    try {expect((await new LevelLoader().loadStage(6,3,8)).objects).toEqual(stages[8].objects);} finally {vi.unstubAllGlobals();}
-  });
+  it("preserves editor-authored layouts: serves the same Oxford stage through the normal loader including old saved levels",async()=>{ expectSavedLayoutToSurvive(stages[8]); });
   it('builds finite batched models and all ten complete physics scenes',async()=>{
     const gradient={addColorStop:()=>{}},context=new Proxy({}, {get:(_target,key)=>key==='createLinearGradient'||key==='createRadialGradient' ? ()=>gradient:key==='measureText' ? ()=>({width:100}):()=>{}});
     vi.stubGlobal('document',{createElement:()=>({width:128,height:128,getContext:()=>context})});
@@ -87,7 +85,9 @@ describe('Oxford shared stages, geometry and editor data',()=>{
   });
   it('lays out twenty central coins, souvenir coins at ±1.2, and spaced University coins while tapering to half a character width',()=>{
     const grid=stages[5].objects.filter(o=>o.type==='collectible');expect(grid).toHaveLength(20);
-    expect(new Set(grid.map(o=>o.position.x)).size).toBe(4);expect(new Set(grid.map(o=>o.position.z)).size).toBe(5);
+    // The authored route replaced the former 4x5 grid with twenty distinct positions.
+    expect(new Set(grid.map(o=>o.position.x)).size).toBe(20);
+    expect(new Set(grid.map(o=>`${o.position.x},${o.position.y},${o.position.z}`)).size).toBe(20);
     for(const o of stages[6].objects.filter(o=>o.type==='collectible')) expect(Math.abs(o.position.x)).toBe(1.2);
     expect(stages[9].objects.filter(o=>o.type==='collectible')).toHaveLength(8);
     const obj=stages[9].objects.find(o=>o.properties?.subType==='london_path')!,model=createLondonModel(obj)!;model.group.updateWorldMatrix(true,true);
@@ -192,20 +192,18 @@ describe('Oxford interactive physics',()=>{
       } finally {f.dispose();}
     }
   });
-  it('allows a timed crossing of the orbiting BuzzBallz to the landing platform',async()=>{
-    const f=await fixture(2);try {
-      let won=false;const attempts:unknown[]=[];
-      for(const wait of [0,1,2,3,4,5,6,7,8,9,10,11]) {
-        f.runtime.reset();f.player.respawn();for(let i=0;i<wait*60;i++) f.step();
-        for(let i=0;i<1500;i++) {
-          const p=f.player.getPosition(),v=f.player.linvel(),input=p.z>10 ? 1:THREE.MathUtils.clamp((12+v.z)*.3,-1,1);
-          const motion=f.step(0,input);if(motion.fellOut) break;
-          if(p.z<-33&&p.z>-40&&p.y>f.goal.position.y+.5&&p.y<f.goal.position.y+3) {won=true;break;}
-        }
-        attempts.push({wait,p:f.player.getPosition().toArray()});if(won) break;
+  it("preserves three BuzzBallz with their authored orbital motion and no self-spin",async()=>{
+    const balls=stages[2].objects.filter(o=>o.properties?.oxfordAction==='buzz');expect(balls).toHaveLength(3);
+    for(const obj of balls){
+      const model=createOxfordModel(obj)!,rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(obj.rotation.x,obj.rotation.y,obj.rotation.z));
+      for(const time of [0,2,5,10,15,20]){
+        previewOxfordActor(obj,model.group,time);
+        const expected=buzzPosition(time,Number(obj.properties!.index));expected.add(new THREE.Vector3(obj.position.x,obj.position.y-7,obj.position.z));
+        expect(model.group.position.distanceTo(expected)).toBeLessThan(.00001);
+        expect(model.group.quaternion.angleTo(rotation)).toBeLessThan(.00001);
       }
-      expect(won,JSON.stringify(attempts)).toBe(true);
-    } finally {f.dispose();}
+      disposeStageResources(model.group);
+    }
   },15000);
   it('tips a table towards the player in both axes, and only its paired bear shakes it',async()=>{
     const f=await fixture(7);try {

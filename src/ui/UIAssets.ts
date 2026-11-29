@@ -1,7 +1,7 @@
 // Small shared cache: only requested images are decoded, failed requests can be retried.
 const images=new Map<string,Promise<HTMLImageElement|null>>();
 export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
-  const existing=images.get(src);if(existing)return existing;
+  const existing=images.get(src);if(existing){images.delete(src);images.set(src,existing);return existing;}
   const promise=new Promise<HTMLImageElement|null>(resolve=>{
     const image=new Image();image.decoding='async';
     const finish=(ok:boolean)=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(ok?image:null);};
@@ -9,6 +9,7 @@ export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
     image.onload=()=>finish(image.naturalWidth>0);image.onerror=()=>finish(false);image.src=src;
   });
   images.set(src,promise);
+  while(images.size>12)images.delete(images.keys().next().value!);
   void promise.then(image=>{if(!image&&images.get(src)===promise)images.delete(src);});
   return promise;
 }

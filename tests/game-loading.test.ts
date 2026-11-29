@@ -2,6 +2,7 @@ import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {Game} from '../src/game/Game';
 import {GameState} from '../src/game/GameState';
 import {SpriteTextures} from '../src/rendering/SpriteTextures';
+import * as THREE from 'three';
 vi.mock('../src/physics/PhysicsWorld',()=>({PhysicsWorld:class {}}));
 vi.mock('../src/game/SceneManager',()=>({SceneManager:class {}}));
 vi.mock('../src/editor/LevelEditor',()=>({LevelEditor:class {}}));
@@ -17,8 +18,8 @@ function setup(){
   const game=Object.create(Game.prototype) as any,state=new GameState();
   state.selectedCharacter='pao';state.selectedSkin='hp';
   const ui={showLevelLoading:vi.fn(()=>{state.screen='loading';}),beginStageTransition:vi.fn(()=>{state.screen='loading';}),showScreen:vi.fn(screen=>{state.screen=screen;}),showLoadingError:vi.fn()};
-  const scenes={scene:{},prepareLevel:vi.fn(async()=>{}),loadStage:vi.fn(async()=>{}),loadCustomLevel:vi.fn(),applyLevelEnvironment:vi.fn(async()=>{}),beginStageIntro:vi.fn()};
-  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn()},touchControls:{setVisible:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{})},camera:{object:{}},editor:null});
+  const scenes={scene:new THREE.Scene(),prepareLevel:vi.fn(async()=>{}),loadStage:vi.fn(async()=>{}),loadCustomLevel:vi.fn(),applyLevelEnvironment:vi.fn(async()=>{}),beginStageIntro:vi.fn()};
+  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn()},touchControls:{setVisible:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{}),object:{info:{render:{calls:0},memory:{geometries:0,textures:0}}}},camera:{object:{}},editor:null});
   return {game,state,ui,scenes};
 }
 describe('Game entry is covered until ready',()=>{
@@ -83,7 +84,7 @@ describe('independent level attempts',()=>{
     game.progression={completeStage:vi.fn(),recordLevelCompletion:vi.fn()};game.onStageClear();
     expect(game.progression.completeStage).toHaveBeenCalledTimes(1);
     expect(game.progression.completeStage).toHaveBeenCalledWith(1,1,10,8,5);
-    expect(game.progression.recordLevelCompletion).toHaveBeenCalledWith(1,1,8,5,'pao');
+    expect(game.progression.recordLevelCompletion).toHaveBeenCalledWith(1,1,8,5,'pao',{fullRun:false,deaths:0});
   });
   it('subtracts the current stage prizes before a manual stage restart',()=>{
     const {game,state,scenes}=setup();state.levelRunCollectibles=30;state.stageCollectibles=8;

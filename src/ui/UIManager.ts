@@ -8,6 +8,7 @@ import type { ProgressionManager } from "../progression/ProgressionManager";
 import type { GameState, GameScreen } from "../game/GameState";
 import { AudioManager } from "../audio/AudioManager";
 import { SpriteTextures } from "../rendering/SpriteTextures";
+import {MEDALS, MEDAL_NAMES, MEDAL_COLORS, BALL_UNLOCK_COUNT, medalIcon, type BallFinish} from '../features/rewards/Medals';
 import { OverworldMap } from "./OverworldMap";
 import { CharacterPreview } from "./CharacterPreview";
 import {getCharacterSkins, getCharacterSkin} from '../player/CharacterSkins';
@@ -362,6 +363,12 @@ export class UIManager {
             <div class="menu-header">
               <button class="btn btn-back" id="btn-back">⬅ Volver</button>
               <h2>Elige a tu Personaje</h2>
+              <div class="ball-finish-picker" role="group" aria-label="Color de la bola">
+                ${(['clear',...MEDALS] as BallFinish[]).map(finish=>{
+                  const unlocked=this.progression.isBallUnlocked(finish),name=finish==='clear'?'Transparente':MEDAL_NAMES[finish];
+                  return `<button type="button" class="ball-finish-option ball-${finish}" data-ball-finish="${finish}" style="--ball-color:${MEDAL_COLORS[finish]}" aria-label="Bola ${name}${unlocked?'':` · Requiere ${BALL_UNLOCK_COUNT} medallas de ${name}`}" title="${name}${unlocked?'':` · ${this.progression.getMedalCount(finish as typeof MEDALS[number])}/${BALL_UNLOCK_COUNT} medallas`}" aria-pressed="${this.progression.getBallFinish()===finish}" ${unlocked?'':'disabled'}><span></span></button>`;
+                }).join('')}
+              </div>
             </div>
 
             <div class="char-grid-compact">
@@ -463,7 +470,17 @@ export class UIManager {
           this.updateCardSelectionVisuals(charId);
         }
       }, this.progression.getSelectedSkin(activeCharId),this.progression.getGraphicsQuality());
+      this.characterPreview.setBallFinish(this.progression.getBallFinish());
     }
+
+    this.root.querySelectorAll<HTMLButtonElement>('[data-ball-finish]').forEach(button=>button.addEventListener('click',()=>{
+      const finish=button.dataset.ballFinish as BallFinish;
+      this.progression.setBallFinish(finish);
+      this.characterPreview?.setBallFinish(this.progression.getBallFinish());
+      this.callbacks.onSelectCharacter(this.state.selectedCharacter);
+      this.root.querySelectorAll<HTMLButtonElement>('[data-ball-finish]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+      this.audio.playClick();
+    }));
 
     this.root.querySelector("#btn-back")?.addEventListener("click", () => {
       if (this.charSelectOrigin === "pause") {
@@ -685,6 +702,7 @@ export class UIManager {
   // 6.5. Level Clear Celebration Screen (When beating Stage 10!)
   private renderLevelClearScreen(): void {
     const skinRewards=this.progression.getUnannouncedSkinRewards(this.state.selectedWorld);
+    const rewards=this.state.levelRewards;
     if (this.confettiAnimationId !== null) {
       cancelAnimationFrame(this.confettiAnimationId);
       this.confettiAnimationId = null;
@@ -714,7 +732,7 @@ export class UIManager {
 
     this.root.innerHTML = `
       <section class="screen victory-screen level-clear-screen">
-        <div class="modal-card victory-card level-clear-card ${skinRewards.length?'has-skin-reward':''}" style="position: relative; overflow: hidden; max-width: 520px; border: 2px solid #ffd700; box-shadow: 0 0 35px rgba(255, 215, 0, 0.45);">
+        <div class="modal-card victory-card level-clear-card ${skinRewards.length?'has-skin-reward':''} ${skinRewards.length||rewards.medals.length||rewards.balls.length?'has-rewards':''}" style="position: relative; overflow: hidden; max-width: 520px; border: 2px solid #ffd700; box-shadow: 0 0 35px rgba(255, 215, 0, 0.45);">
           <canvas id="confetti-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></canvas>
           
           <div class="level-clear-content" style="position: relative; z-index: 2;">
@@ -726,6 +744,9 @@ export class UIManager {
               ¡Has superado con éxito las <strong>10 etapas</strong> del Nivel ${this.state.selectedLevel} en <strong>${worldDef.name}</strong>!
             </p>
 
+            <div class="level-rewards" ${skinRewards.length||rewards.medals.length||rewards.balls.length?'':'hidden'}>
+            ${rewards.medals.length?`<div class="medal-reward"><strong>¡${rewards.medals.length===1?'Nueva medalla':`${rewards.medals.length} nuevas medallas`}!</strong><div class="reward-medals">${rewards.medals.map(m=>`<div>${medalIcon(m)}<span>${MEDAL_NAMES[m]}</span></div>`).join('')}</div></div>`:''}
+            ${rewards.balls.length?`<div class="ball-reward"><strong>¡${rewards.balls.length===1?'Nueva bola desbloqueada':'Nuevas bolas desbloqueadas'}!</strong><div>${rewards.balls.map(m=>`<span class="ball-reward-item"><i class="reward-orb ball-${m}" style="--ball-color:${MEDAL_COLORS[m]}"></i>${MEDAL_NAMES[m]}</span>`).join('')}</div></div>`:''}
             ${skinRewards.map(reward=>{
               const rewardCharacter=getCharacterById(reward.characterId),rewardSkin=getCharacterSkin(reward.characterId,reward.skinId);
               return `<div class="skin-reward-card" role="status" aria-live="polite">
@@ -733,6 +754,7 @@ export class UIManager {
                 <div><p class="skin-reward-heading">¡Nueva skin desbloqueada!</p><p class="skin-reward-name">${rewardCharacter.name} · ${rewardSkin.name}</p><p class="skin-reward-detail">Has conseguido el 80 % de los coleccionables de ${worldDef.name}.</p></div>
               </div>`;
             }).join('')}
+            </div>
             <div class="victory-stats">
               <div class="vstat-item">
                 <span class="vstat-label">Tiempo de este Intento</span>
@@ -775,7 +797,7 @@ export class UIManager {
       const ctx = canvas.getContext("2d");
       if (ctx) {
         const colors = ["#ff1744", "#ffd700", "#00e5ff", "#00e676", "#d500f9", "#ff9100", "#ffffff"];
-        const confettiPieces = Array.from({ length: 90 }, () => ({
+        const confettiPieces = Array.from({ length: this.progression.getVisualEffects()==='reduced'?18:70 }, () => ({
           x: Math.random() * canvas.width,
           y: Math.random() * -canvas.height,
           size: 5 + Math.random() * 6,
@@ -1021,6 +1043,9 @@ export class UIManager {
                 </select>
               </label>
             </div>
+            <label class="options-camera-row" for="select-visual-effects"><span>Efectos visuales:</span>
+              <select id="select-visual-effects"><option value="normal" ${this.progression.getVisualEffects()==='normal'?'selected':''}>Normales</option><option value="reduced" ${this.progression.getVisualEffects()==='reduced'?'selected':''}>Reducidos</option></select>
+            </label>
             <label class="options-camera-row" for="select-camera-mode"><span>Cámara:</span>
               <select id="select-camera-mode" aria-describedby="camera-1-description camera-2-description">
                 <option value="1" ${this.progression.getCameraMode()===1?'selected':''}>Cámara 1</option>
@@ -1095,6 +1120,11 @@ export class UIManager {
     this.root.querySelector("#select-fps-limit")?.addEventListener("change", e => {
       const limit = (e.target as HTMLInputElement).value as "60" | "30";
       this.progression.setFPSLimit(limit);
+    });
+    this.root.querySelector<HTMLSelectElement>('#select-visual-effects')?.addEventListener('change',event=>{
+      const value=(event.target as HTMLSelectElement).value==='reduced'?'reduced':'normal';
+      this.progression.setVisualEffects(value);
+      window.dispatchEvent(new CustomEvent('mega-ramp-effects-change',{detail:value}));
     });
 
     this.root.querySelector("#select-graphics-quality")?.addEventListener("change", e => {

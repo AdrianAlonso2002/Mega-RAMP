@@ -6,7 +6,7 @@ export function setStageNormalizer(callback: (data: LevelData) => void): void {
   normalize = callback;
   for (const data of stages.values()) callback(data);
 }
-const pending = new Map<number, Promise<void>>();
+const pending = new Map<string, Promise<void>>();
 export function registerStageSet(
   world: number,
   level: number,
@@ -90,15 +90,21 @@ const loaders: Record<number, Array<() => Promise<unknown>>> = {
 };
 export async function loadWorldStages(world: number): Promise<void> {
   if (!loaders[world]) throw new Error("Mundo desconocido");
-  let promise = pending.get(world);
+  await Promise.all(loaders[world].map((_,i)=>loadLevelStages(world,i+1)));
+}
+export async function loadLevelStages(world:number, level:number):Promise<void> {
+  const load=loaders[world]?.[level-1];
+  if(!load)throw new Error('Nivel desconocido');
+  const key=`${world}-${level}`;
+  let promise = pending.get(key);
   if (!promise) {
-    promise = Promise.all(loaders[world].map((load) => load()))
+    promise = load()
       .then(() => {})
       .catch((error) => {
-        pending.delete(world);
+        pending.delete(key);
         throw error;
       });
-    pending.set(world, promise);
+    pending.set(key, promise);
   }
   await promise;
 }

@@ -6,12 +6,13 @@ vi.mock('../src/ui/UIAssets',()=>({revealUIBackdrop:vi.fn(async()=>{})}));
 beforeEach(()=>{
   vi.useFakeTimers();
   vi.stubGlobal('window',{matchMedia:()=>({matches:false})});
+  vi.stubGlobal('document',{activeElement:null});
   vi.spyOn(SpriteTextures,'getCharacterAvatarCanvas').mockImplementation(()=>({style:{}} as HTMLCanvasElement));
 });
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
 function setup(){
   const state=new GameState(),audio={startMenuBGM:vi.fn(),stopMenuBGM:vi.fn(),playClick:vi.fn(),updateRoll:vi.fn()};
-  const makeNode=()=>({inert:false,isConnected:true,style:{},innerHTML:'',focus:vi.fn(),appendChild:vi.fn(),addEventListener:vi.fn(),removeAttribute:vi.fn(),setAttribute:vi.fn(),classList:{remove:vi.fn()}});
+  const makeNode=()=>({inert:false,isConnected:true,style:{},innerHTML:'',focus:vi.fn(),blur:vi.fn(),contains:vi.fn(()=>false),appendChild:vi.fn(),addEventListener:vi.fn(),removeAttribute:vi.fn(),setAttribute:vi.fn(),classList:{remove:vi.fn()}});
   const screen=makeNode(),panel=makeNode(),entry=makeNode(),play=makeNode(),avatar=makeNode(),backdrop=makeNode();
   let writes=0,html='';
   const root={

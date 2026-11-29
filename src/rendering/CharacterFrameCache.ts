@@ -23,6 +23,7 @@ export const CHARACTER_FRAME_SIZE=1024;
 /** Native-resolution GPU storage, retained only for the currently selected skin. */
 export class CharacterFrameCache {
   private readonly frames=new Map<string,Frame>();
+  releaseGPUResources():void {for(const frame of this.frames.values()){frame.texture.dispose();frame.texture.needsUpdate=true;}}
   constructor(private readonly sources:FrameSources) {}
   /** Called after the old player is destroyed, before preparing the next selected skin. */
   keepSkin(character:string,skinId:string):void{const base=getCharacterSkin(character,skinId).spriteBase;for(const [key,frame]of this.frames)if(frame.base!==base){frame.texture.dispose();this.frames.delete(key);}}

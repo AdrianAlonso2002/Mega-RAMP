@@ -1,7 +1,6 @@
 import type { LevelData } from "./LevelTypes";
 import {stageStorage as localStorage} from '../storage/StageStorage';
-import {getRegisteredStage as getBakedStage,loadWorldStages,stageMetadata} from './StageRegistry';
-import { applyRequestedStageUpdates } from "./RequestedStageUpdates";
+import {getRegisteredStage as getBakedStage,loadLevelStages,stageMetadata} from './StageRegistry';
 import {applyCollectibleBalance} from './CollectibleBalance';
 import {preferPublishedStage} from './PublishedStageVersion';
 
@@ -10,7 +9,8 @@ export class LevelLoader {
    * Loads a stage either by fetching local JSON, baked stages, or generating it deterministically.
    */
   async loadStage(world: number, level: number, stage: number): Promise<LevelData> {
-    await loadWorldStages(world);
+    const {applyRequestedStageUpdates}=await import('./RequestedStageUpdates');
+    await loadLevelStages(world,level);
     const baked = getBakedStage(world, level, stage);
 
     // 1. Check if custom override exists in localStorage (active development mode)
@@ -153,10 +153,6 @@ export class LevelLoader {
               return baked.objects.filter(o=>o.type==='collectible').length;
             if((world>=1&&world<=6&&level>=1&&level<=4)||(world===7&&level<=4)||(world===8&&(level>=1&&level<=4))) {
               return applyCollectibleBalance(parsed as LevelData,world,level,stage).objects.filter(o=>o.type==='collectible').length;
-            }
-            if(world===5 && (level===2 || level===3 || level===4) || world===6&&level<=3) {
-              const updated=applyRequestedStageUpdates(parsed as LevelData,world,level,stage);
-              return updated.objects.filter(object=>object.type==="collectible").length;
             }
             if (world === 5 && (level === 1 || level === 2) && baked && !parsed.customSaved && !parsed.properties?.userSaved &&
                 !parsed.objects.some((object: { id?: string }) => object.id?.startsWith("obj-custom"))) {

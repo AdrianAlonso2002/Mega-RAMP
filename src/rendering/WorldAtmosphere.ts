@@ -1,10 +1,17 @@
 import * as THREE from 'three';
+import {BackgroundDepth} from './BackgroundDepth';
+import {InteractionEffects, type InteractionEffect} from './InteractionEffects';
 import type {ArtDirection} from './ArtDirection';
 import type {GraphicsQuality} from './GraphicsQuality';
 import type {ActiveGoal} from '../levels/LevelBuilder';
 
 /** Fixed, small pools: no physical objects, gameplay lights, or per-frame allocations. */
 export class WorldAtmosphere {
+  private readonly horizon=new BackgroundDepth();
+  private intensity=1;
+  private effects:InteractionEffects;
+  burst(position:THREE.Vector3,kind:InteractionEffect):void {if(this.quality!=='low')this.effects.emit(position,kind,this.intensity);}
+  setIntensity(value:number):void{this.intensity=THREE.MathUtils.clamp(value,0,1);}
   readonly group=new THREE.Group();
   private readonly positions=new Float32Array(96*3);
   private readonly geometry=new THREE.BufferGeometry();
@@ -28,14 +35,17 @@ export class WorldAtmosphere {
     const goalGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(this.goalPositions,3).setUsage(THREE.DynamicDrawUsage));
     this.goalParticles=new THREE.Points(goalGeometry,new THREE.PointsMaterial({map:this.glowTexture,color:0xffd790,size:.11,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.goalParticles.frustumCulled=false;
     this.halo=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:0xa8dbed,transparent:true,opacity:.11,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.halo.scale.set(6,6,1);this.halo.renderOrder=6;
-    this.group.name='visual-world-atmosphere';this.group.userData.graphicsOnly=true;this.group.add(this.particles,this.goalParticles,this.halo);
+    this.effects=new InteractionEffects(this.glowTexture);
+    this.group.name='visual-world-atmosphere';this.group.userData.graphicsOnly=true;this.group.add(this.particles,this.goalParticles,this.halo,this.horizon.group,this.effects.points);
     for(let i=0;i<4;i++) {const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.cloudTexture,color:0xe9eff2,opacity:.18,transparent:true,depthWrite:false,fog:false,toneMapped:false}));sprite.scale.set(70+i*12,35+i*6,1);this.clouds.push(sprite);this.group.add(sprite);}
   }
-  configure(palette:ArtDirection):void {this.palette=palette;this.time=0;this.particles.material.color.setHex(palette.weather==='snow' ? 0xeaf5ff:palette.weather==='petals' ? 0xf2bfd3:0xe0d4a9);this.particles.material.size=palette.weather==='snow' ? .12:.07;}
+  configure(palette:ArtDirection,world=1):void {this.palette=palette;this.time=0;this.horizon.configure(world,palette.ground,palette.horizon,palette.interior||palette.dark);this.particles.material.color.setHex(palette.weather==='snow' ? 0xeaf5ff:palette.weather==='petals' ? 0xf2bfd3:0xe0d4a9);this.particles.material.size=palette.weather==='snow' ? .12:.07;}
   setQuality(quality:GraphicsQuality):void {this.quality=quality;}
   update(delta:number,focus:THREE.Vector3,goal?:ActiveGoal|null):void {
     this.time+=Math.min(delta,.05);const p=this.palette;if(!p) {this.group.visible=false;return;}this.group.visible=!p.dark;
-    const count=this.quality==='high' ? 96:this.quality==='medium' ? 32:0;
+    this.horizon.update(focus,this.quality);
+    this.effects.update(delta,this.intensity);
+    const count=Math.floor((this.quality==='high' ? 96:this.quality==='medium' ? 32:0)*this.intensity);
     this.geometry.setDrawRange(0,count);this.particles.visible=p.weather!=='none'&&count>0;
     if(this.particles.visible) {
       const speed=p.weather==='snow' ? 1.1:p.weather==='petals' ? .4:-.12;
@@ -51,10 +61,10 @@ export class WorldAtmosphere {
     this.halo.visible=showGoal;this.goalParticles.visible=showGoal;
     if(showGoal&&goal) {
       this.halo.position.copy(goal.position);this.halo.position.y+=1.6;this.halo.material.opacity=(goal.reached ? .2:.1)+Math.sin(this.time*1.5)*.012;
-      const n=this.quality==='high' ? 16:6;this.goalParticles.geometry.setDrawRange(0,n);
+      const n=Math.floor((this.quality==='high' ? 16:6)*this.intensity);this.goalParticles.geometry.setDrawRange(0,n);
       for(let i=0;i<n;i++) {const a=i*2.399+this.time*.25;this.goalPositions[i*3]=goal.position.x+Math.cos(a)*(1.9+i%3*.18);this.goalPositions[i*3+1]=goal.position.y+.3+(i*.31+this.time*.38)%3.5;this.goalPositions[i*3+2]=goal.position.z+Math.sin(a)*.7;}
       this.goalParticles.geometry.getAttribute('position').needsUpdate=true;
     }
   }
-  dispose():void {this.geometry.dispose();this.particles.material.dispose();this.goalParticles.geometry.dispose();this.goalParticles.material.dispose();this.halo.material.dispose();for(const c of this.clouds) c.material.dispose();this.glowTexture.dispose();this.cloudTexture.dispose();}
+  dispose():void {this.effects.dispose();this.horizon.dispose();this.geometry.dispose();this.particles.material.dispose();this.goalParticles.geometry.dispose();this.goalParticles.material.dispose();this.halo.material.dispose();for(const c of this.clouds) c.material.dispose();this.glowTexture.dispose();this.cloudTexture.dispose();}
 }

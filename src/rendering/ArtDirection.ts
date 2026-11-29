@@ -26,10 +26,13 @@ export function artDirection(world:number,level:number,data?:LevelData|null):Art
   if(world===7&&level===4)return {sky:0x99b9df,ground:0x1f2e49,sun:0xd2e5ff,fill:0xe7aed0,horizon:0x314762,ambient:1.05,sunIntensity:.9,fillIntensity:.35,exposure:1.05,sunOffset:[-24,38,18],interior:false,dark:false,weather:'none'};
   if(world===7&&level===3)return {sky:0x99b8dd,ground:0x19253e,sun:0xc2d5f1,fill:0xda8fc5,horizon:0x263753,ambient:.95,sunIntensity:.85,fillIntensity:.32,exposure:1.04,sunOffset:[-24,38,18],interior:false,dark:false,weather:'none'};
   const mood=[['warm','warm','clear','dusk'],['clear','warm','clear','dusk'],['warm','clear','forest','forest'],['warm','dusk','forest','interior'],['dusk','warm','forest','cold'],['cold','interior','warm','dusk']][world-1]?.[level-1]??'warm';
-  const tint=mood==='dusk'?0xffcca2:mood==='cold'?0xd7eaff:mood==='forest'?0xd8eee1:mood==='interior'?0xffdab6:p[2];
-  const fill=mood==='dusk'?0x9da9db:mood==='forest'?0xa4d4c4:mood==='interior'?0xa8bfd6:p[3];
+  const sunColors=[0xffdeb0,0xffd49a,0xe1edc4,0xffc7ad,0xd3e6d6,0xd9e4f4,0xffd2bd,0xd3ecff];
+  const sunStrength=[1.5,1.9,1.25,1.3,1.05,1.1,1.25,1.25];
+  const fillColors=[0xaac6db,0x86c5e3,0x8dbdb2,0x9faed4,0x86b9b3,0x9db3d4,0xbc9fd1,0x86b8ce];
+  const tint=mood==='dusk'?0xffc298:mood==='interior'?0xffdab6:sunColors[world-1]??p[2];
+  const fill=mood==='interior'?0xa8bfd6:fillColors[world-1]??p[3];
   return {sky:neon ? 0x8eb3d1:p[0],ground:p[1],sun:tint,fill:neon ? 0xd89bd4:fill,horizon:p[4],
-    ambient:interior ? .95:mood==='dusk'?1:1.08,sunIntensity:interior ? .65:world===2 ? 1.85:1.65,fillIntensity:interior ? .28:.32,
+    ambient:interior ? .95:world===5?1.15:mood==='dusk'?.92:1.02,sunIntensity:interior ? .65:sunStrength[world-1]??1.4,fillIntensity:interior ? .28:world===5?.45:.36,
     exposure:dark ? 1:interior ? 1.08:1.02,sunOffset:interior ? [16,32,10]:mood==='dusk'?[-30,22,22]:world===6 ? [-24,32,18]:[24,38,18],
     interior,dark,weather:interior||dark ? 'none':world===6||world===8 ? 'snow':world===7&&level<3 ? 'petals':'motes'};
 }
@@ -51,10 +54,10 @@ export function surfaceFamily(hint:string):SurfaceFamily {
 }
 export const SURFACE_STYLES:Record<Exclude<SurfaceFamily,'neutral'>,{roughness:number;metalness:number;reflectivity:number}>={
   ice:{roughness:.25,metalness:.08,reflectivity:.52},
-  wood:{roughness:.78,metalness:0,reflectivity:.16},stone:{roughness:.88,metalness:0,reflectivity:.12},
-  metal:{roughness:.32,metalness:.68,reflectivity:.45},paintedMetal:{roughness:.42,metalness:.22,reflectivity:.3},
-  food:{roughness:.69,metalness:0,reflectivity:.14},plastic:{roughness:.43,metalness:0,reflectivity:.26},
-  cloth:{roughness:.94,metalness:0,reflectivity:.08},glass:{roughness:.14,metalness:0,reflectivity:.5},liquid:{roughness:.22,metalness:0,reflectivity:.34},foliage:{roughness:.86,metalness:0,reflectivity:.12}
+  wood:{roughness:.72,metalness:0,reflectivity:.18},stone:{roughness:.82,metalness:0,reflectivity:.12},
+  metal:{roughness:.28,metalness:.68,reflectivity:.45},paintedMetal:{roughness:.42,metalness:.22,reflectivity:.3},
+  food:{roughness:.73,metalness:0,reflectivity:.12},plastic:{roughness:.36,metalness:0,reflectivity:.26},
+  cloth:{roughness:.94,metalness:0,reflectivity:.08},glass:{roughness:.12,metalness:0,reflectivity:.5},liquid:{roughness:.22,metalness:0,reflectivity:.34},foliage:{roughness:.8,metalness:0,reflectivity:.12}
 };
 
 

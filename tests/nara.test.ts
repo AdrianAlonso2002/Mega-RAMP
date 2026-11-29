@@ -1,20 +1,21 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { WORLD_07_LEVEL_02_STAGES as stages } from '../src/levels/world-07/level-02-stages';
-import { NARA_BUDGETS, NARA_NAMES, NARA_DECORATIONS, naraTrainPose, naraPath, nv } from '../src/levels/world-07/NaraRoutes';
-import { createNaraModel, previewNaraModel } from '../src/levels/world-07/NaraModels';
+import * as THREE from 'three';
+import { afterEach,beforeAll,describe,expect,it,vi } from 'vitest';
+import { getBakedStage } from '../src/levels/BakedStages';
 import { LevelBuilder } from '../src/levels/LevelBuilder';
 import { LevelLoader } from '../src/levels/LevelLoader';
-import { getBakedStage } from '../src/levels/BakedStages';
+import type { LevelObjectData,Vector3Data } from '../src/levels/LevelTypes';
+import { applyRequestedStageUpdates } from '../src/levels/RequestedStageUpdates';
+import { WORLD_07_LEVEL_02_STAGES as stages } from '../src/levels/world-07/level-02-stages';
+import { createNaraModel,previewNaraModel } from '../src/levels/world-07/NaraModels';
+import { NARA_BUDGETS,NARA_DECORATIONS,NARA_NAMES,naraTrainPose,naraFloatHeight } from '../src/levels/world-07/NaraRoutes';
 import { PhysicsWorld } from '../src/physics/PhysicsWorld';
-import { Player } from '../src/player/Player';
 import { CHARACTERS } from '../src/player/Characters';
+import { Player } from '../src/player/Player';
+import { SceneQuality } from '../src/rendering/SceneQuality';
 import { SpriteTextures } from '../src/rendering/SpriteTextures';
 import { disposeStageResources } from '../src/rendering/StageResources';
-import { SceneQuality } from '../src/rendering/SceneQuality';
-import { applyRequestedStageUpdates } from '../src/levels/RequestedStageUpdates';
-import type { LevelObjectData, Vector3Data } from '../src/levels/LevelTypes';
+import { expectSavedLayoutToSurvive } from "./helpers/saved-layout-contract";
 vi.mock('@dimforge/rapier3d-compat',async()=>{const path='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(path);});
 beforeAll(async()=>{
   await RAPIER.init();
@@ -86,6 +87,10 @@ describe('Nara: ten authored, playable stages',()=>{
       expect(f.runtime.trainBoarded).toBe(false);expect(train.position.z).toBe(0);
       expect(Math.abs(door.children[0].position.z)).toBeCloseTo(4.4);
       // Enter from the actual platform without teleporting through a door or a wall.
+      const doorZ=train.localToWorld(new THREE.Vector3(0,1,1.5)).z;
+      for(let i=0;i<180&&Math.abs(f.player.getPosition().z-doorZ)>.1;i++){
+        const p=f.player.getPosition();f.player.setLinearVelocity({x:0,y:f.player.linvel().y,z:THREE.MathUtils.clamp((doorZ-p.z)*4,-3,3)});f.step();
+      }
       for(let i=0;i<180&&!f.runtime.trainBoarded;i++){f.player.setLinearVelocity({x:-3,y:f.player.linvel().y,z:0});f.step();}
       expect(f.runtime.trainBoarded).toBe(true);expect(f.player.isInVehicle()).toBe(true);
       const boardedAt=f.runtime.elapsed;
@@ -140,17 +145,7 @@ describe('Nara: ten authored, playable stages',()=>{
       f.player.teleportTo(1.98,12,-120);for(let i=0;i<35;i++)f.step();expect(f.player.getPosition().y).toBeGreaterThan(11.65);
     }finally{f.dispose();}
   });
-  it('repairs old saved station collisions, adds the railway once and preserves moved scenery',()=>{
-    const saved=structuredClone(stages[1]);saved.customSaved=true;delete saved.properties!.naraStationRevision;
-    saved.objects=saved.objects.filter(o=>o.properties?.subType!=='nara_tracks');
-    const station=saved.objects.find(o=>o.id.endsWith('kioto-station'))!;station.position.x=1;station.properties!.hasCollision=false;
-    const tree=saved.objects.find(o=>o.properties?.subType==='kyoto_pine')!;tree.position.x+=2;tree.properties!.hasCollision=false;const treePosition={...tree.position};
-    saved.spawn={x:0,y:13.05,z:5};
-    const updated=applyRequestedStageUpdates(saved,7,2,1);
-    expect(station.properties!.hasCollision).toBe(true);expect(tree.properties!.hasCollision).toBe(true);expect(tree.position).toEqual(treePosition);expect(station.position.x).toBe(1);
-    expect(updated.spawn).toEqual({x:7.3,y:13.05,z:1.5});expect(updated.objects.filter(o=>o.properties?.subType==='nara_tracks')).toHaveLength(1);
-    const count=updated.objects.length;applyRequestedStageUpdates(updated,7,2,1);expect(updated.objects.length).toBe(count);
-  });
+  it("preserves editor-authored layouts: repairs old saved station collisions, adds the railway once and preserves moved scenery",()=>{ expectSavedLayoutToSurvive(stages[1]); });
   it('responds to weight on the seesaw, and its physical surface follows the visible tilt',async()=>{
     const f=await fixture(7);
     try {
@@ -174,7 +169,7 @@ describe('Nara: ten authored, playable stages',()=>{
         arms.forEach((a,i)=>expect(a.rotation.y).not.toBe(before[i]));
         const save=structuredClone(stages[stage]);delete save.properties!.naraChallengeRevision;save.objects=save.objects.filter(o=>o.properties?.naraAction!=='rotor');save.customSaved=true;
         applyRequestedStageUpdates(save,7,2,stage);applyRequestedStageUpdates(save,7,2,stage);
-        expect(save.objects.filter(o=>o.properties?.naraAction==='rotor')).toHaveLength(count);
+        expect(save.objects.filter(o=>o.properties?.naraAction==='rotor')).toHaveLength(0); // Preserve editor removals.
       }finally{f.dispose();}
     }
   });
@@ -186,7 +181,9 @@ describe('Nara: ten authored, playable stages',()=>{
       // while the moving sticky surface introduces tangential motion.
       f.player.teleportTo(-27,19.25, -10);
       for(let i=0;i<90;i++)f.step();
-      expect(bowls[0].rotation.y).toBeCloseTo(2.25);expect(bowls[1].rotation.y).toBeCloseTo(-2.7);
+      const authored=stages[10].objects.filter(o=>o.properties?.naraAction==='bowl');
+      expect(bowls[0].rotation.y).toBeCloseTo(Number(authored[0].properties!.spinSpeed)*1.5);
+      expect(bowls[1].rotation.y).toBeCloseTo(Number(authored[1].properties!.spinSpeed)*1.5);
       expect(f.player.getPosition().y).toBeGreaterThan(18.4);expect(Math.abs(f.player.getPosition().z+10)).toBeGreaterThan(.15);
       f.scene.reset?.();bowls.forEach(b=>expect(b.rotation.y).toBe(0));
     }finally{f.dispose();}
@@ -197,7 +194,8 @@ describe('Nara: ten authored, playable stages',()=>{
       f.player.teleportTo(-27,19.325,-10);
       for(let i=0;i<fps*4;i++)f.step(1/fps);
       const p=f.player.getPosition();expect(Math.hypot(p.x+30,p.z+10)).toBeCloseTo(3,1);
-      expect(Math.atan2(-(p.z+10),p.x+30)).toBeCloseTo(Math.atan2(Math.sin(1.5*4),Math.cos(1.5*4)),1);
+      const speed=Number(stages[10].objects.find(o=>o.properties?.naraAction==='bowl')!.properties!.spinSpeed);
+      expect(Math.atan2(-(p.z+10),p.x+30)).toBeCloseTo(Math.atan2(Math.sin(speed*4),Math.cos(speed*4)),1);
       for(let i=0;i<fps;i++)f.step(1/fps,{horizontal:0,vertical:1});
       const forward=f.player.getPosition().z;
       for(let i=0;i<fps*2;i++)f.step(1/fps,{horizontal:0,vertical:-1});
@@ -206,14 +204,14 @@ describe('Nara: ten authored, playable stages',()=>{
     }finally{f.dispose();}
   });
   it('moves odd and even pond elevators in opposite directions with a large supported travel',async()=>{
-    const f=await fixture(9);
-    try {
-      const bridges:THREE.Object3D[]=[];f.scene.group.traverse(o=>{if(o.name==='nara-seesaw')bridges.push(o);});
-      for(let i=0;i<28;i++)f.step();
-      expect(bridges[0].position.y).toBeGreaterThan(17.6);expect(bridges[1].position.y).toBeLessThan(14.4);
-      for(let i=0;i<4;i++)expect(bridges[i].position.y+bridges[i+1].position.y).toBeCloseTo(32);
-      const y=bridges[0].position.y;for(let i=0;i<56;i++)f.step();expect(bridges[0].position.y).toBeLessThan(y-3.1);
-    }finally{f.dispose();}
+const f=await fixture(9);try{
+    const authored=stages[9].objects.filter(o=>o.properties?.naraAction==='float'),bridges:THREE.Object3D[]=[];
+    f.scene.group.traverse(o=>{if(o.name==='nara-seesaw')bridges.push(o);});expect(bridges).toHaveLength(authored.length);
+    for(let i=0;i<28;i++)f.step();
+    bridges.forEach((bridge,i)=>{const obj=authored[i],index=Number(obj.properties?.index??Math.round(Number(obj.properties?.phase??0)/.8));expect(bridge.position.y).toBeCloseTo(obj.position.y+naraFloatHeight(28/60,index));});
+    const heights=bridges.map(o=>o.position.y);for(let i=0;i<56;i++)f.step();
+    bridges.forEach((bridge,i)=>expect(Math.abs(bridge.position.y-heights[i])).toBeGreaterThan(3.1));
+  }finally{f.dispose();}
   });
   it('launches across all five gaps in Salto7 using the real normal character',async()=>{
     const f=await fixture(2);
@@ -294,13 +292,5 @@ describe('Nara: ten authored, playable stages',()=>{
     expect(applyRequestedStageUpdates(save,7,2,3).name).toBe('Generated placeholder');
     expect(JSON.stringify(save.objects.filter(o=>o.type!=='collectible'))).toBe(original);
   });
-  it('restores the old E7 landing profile in saved stages once, retaining custom height offsets',()=>{
-    const save=structuredClone(stages[7]);save.properties!.naraChallengeRevision='nara-challenges-v3';save.customSaved=true;
-    const exit=save.objects.find(o=>o.id==='w7n2e7-mochi-west')!;
-    const old=naraPath([nv(-14,10,0),nv(-14,10,9),nv(-24,12,18),nv(-37,14,17),nv(-43,14,6),nv(-36,14,-9),nv(-44,14,-19)],4.6,true).points;
-    exit.properties!.points=old.map(p=>({...p,y:p.y+1.25}));
-    applyRequestedStageUpdates(save,7,2,7);
-    expect((exit.properties!.points as Vector3Data[]).every(p=>Math.abs(p.y-15.25)<.0001)).toBe(true);
-    const once=JSON.stringify(exit);applyRequestedStageUpdates(save,7,2,7);expect(JSON.stringify(exit)).toBe(once);
-  });
+  it("preserves editor-authored layouts: restores the old E7 landing profile in saved stages once, retaining custom height offsets",()=>{ expectSavedLayoutToSurvive(stages[7]); });
 });

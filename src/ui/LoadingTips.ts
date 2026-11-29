@@ -1,6 +1,15 @@
 /** Short, locally bundled text: no requests or timers during the three-second loading screen. */
 export const SKIN_LOADING_TIP='Consigue el 80 % de los coleccionables de un mundo para desbloquear una nueva skin de personaje.';
 export const GENERIC_LOADING_TIP='Cada curva es una nueva oportunidad. Ajusta tu velocidad y disfruta del recorrido.';
+export const MEDAL_LOADING_TIPS=[
+ 'Completa las diez etapas de un nivel en el mismo intento para conseguir su medalla de bronce.',
+ 'Cada nivel tiene cuatro medallas: bronce por completarlo, plata por los 100 objetos, oro sin perder vidas y platino por tiempo.',
+ 'Completa un nivel con los 100 coleccionables de ese intento para conseguir la medalla de plata.',
+ 'Supera las diez etapas sin perder ninguna vida para conseguir la medalla de oro. Las vidas extra no borran las caídas.',
+ 'Completa el nivel dentro de su tiempo objetivo para ganar platino. Puedes consultar el objetivo en sus medallas del mapa.',
+ 'Consigue diez medallas del mismo metal en niveles distintos para desbloquear una nueva apariencia de bola.',
+ 'Las cuatro medallas son independientes: puedes conseguirlas en intentos diferentes y conservarás las que ya tienes.'
+] as const;
 
 export const WORLD_CURIOSITIES:Readonly<Record<number,readonly string[]>>={
  1:[
@@ -290,7 +299,7 @@ export const LEVEL_CURIOSITIES:Readonly<Record<string,readonly string[]>>={
 };
 
 export function getLoadingTips(world:number,level:number):readonly string[]{
- return [...(WORLD_CURIOSITIES[world]??[]),...(LEVEL_CURIOSITIES[`${world}_${level}`]??[]),SKIN_LOADING_TIP,GENERIC_LOADING_TIP];
+ return [...(WORLD_CURIOSITIES[world]??[]),...(LEVEL_CURIOSITIES[`${world}_${level}`]??[]),...MEDAL_LOADING_TIPS,SKIN_LOADING_TIP,GENERIC_LOADING_TIP];
 }
 
 /** Visit every message before reshuffling, without repeating the last one at a bag boundary. */

@@ -20,7 +20,7 @@ import { SpriteTextures } from "../rendering/SpriteTextures";
 import {CollectibleVisual} from '../rendering/CollectibleVisual';
 import { LevelLoader } from "../levels/LevelLoader";
 import {PreparedLevel} from '../levels/PreparedLevel';
-import { LevelBuilder, type BuiltLevel } from "../levels/LevelBuilder";
+import type { LevelBuilder, BuiltLevel } from "../levels/LevelBuilder";
 import { getCharacterById } from "../player/Characters";
 import { getWorldById, getSkyThemeById } from "../levels/WorldDefinitions";
 import { AudioManager } from "../audio/AudioManager";
@@ -54,7 +54,13 @@ export class SceneManager {
   private context?: SceneContext;
   private readonly levelLoader = new LevelLoader();
   private readonly preparedLevel=new PreparedLevel((world,level,stage)=>this.levelLoader.loadStage(world,level,stage));
-  private readonly levelBuilder = new LevelBuilder();
+  private levelBuilder?: LevelBuilder;
+  private builderClass?:typeof LevelBuilder;
+  private builderReady?:Promise<void>;
+  prepareBuilder():Promise<void> {
+    return this.builderReady??=import('../levels/LevelBuilder').then(({LevelBuilder})=>{this.builderClass=LevelBuilder;this.levelBuilder=new LevelBuilder();}).catch(error=>{this.builderReady=undefined;throw error;});
+  }
+  releaseGraphicsCaches():void {for(const texture of this.skyboxTextureCache.values()){texture.dispose();texture.needsUpdate=true;}}
   private readonly audio = AudioManager.getInstance();
 
   private player: Player | null = null;
@@ -171,6 +177,7 @@ export class SceneManager {
   }> = [];
 
   private currentQuality: "low" | "medium" | "high" = "medium";
+  setEffectsIntensity(value:number):void {this.atmosphere.setIntensity(value);this.vfxGroup.visible=value>.1;}
   private currentSkyTexture: THREE.CanvasTexture | null = null;
 
   initialize(context: SceneContext): void {
@@ -274,7 +281,9 @@ export class SceneManager {
     );
 
     // 4. Build Level 3D meshes & physics colliders
-    this.currentLevel = this.levelBuilder.build(
+    await this.prepareBuilder();
+    if(options.signal?.aborted||!this.context)return;
+    this.currentLevel = this.levelBuilder!.build(
       levelData,
       this.context.physics,
       charDef.collectibleId,
@@ -287,9 +296,11 @@ export class SceneManager {
     this.player = new Player(
       charDef,
       this.context.physics,
-      this.currentLevel.spawnPoint
+      this.currentLevel.spawnPoint,
+      this.context.progression.getBallFinish()
     );
     this.scene.add(this.player.object);
+    this.player.onLand=position=>this.atmosphere.burst(position,'land');
 
     // 5.5. Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(world, level, stage, levelData);
@@ -316,6 +327,7 @@ export class SceneManager {
   beginStageIntro():void {this.startIntroAnimation();}
 
   async prepareLevel(world:number,level:number,signal?:AbortSignal):Promise<void> {
+    await this.prepareBuilder();
     const stages=await this.preparedLevel.prepare(world,level,signal);
     if(signal?.aborted)return;
     await Promise.all([this.applyLevelEnvironment(world,level),SpriteTextures.prepareLevelAssets(stages,texture=>{
@@ -353,6 +365,7 @@ export class SceneManager {
       isCustomTranvia1 ? "tranvia1" : isCustomTranvia2 ? "tranvia2" : isCustomBus35 ? "bus35" : isCustomBus34 ? "bus34" : isCustomMina ? "mina" : isCustomPadel3 ? "fixed_padel" : null
     );
 
+    if(!this.levelBuilder)throw new Error('El constructor de niveles todavía no está preparado.');
     this.currentLevel = this.levelBuilder.build(
       data,
       this.context.physics,
@@ -365,9 +378,11 @@ export class SceneManager {
     this.player = new Player(
       charDef,
       this.context.physics,
-      this.currentLevel.spawnPoint
+      this.currentLevel.spawnPoint,
+      this.context.progression.getBallFinish()
     );
     this.scene.add(this.player.object);
+    this.player.onLand=position=>this.atmosphere.burst(position,'land');
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
     if(!options.preserveMusic){if(data.musicTrack)this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
@@ -395,6 +410,7 @@ export class SceneManager {
    * updating the player ball, stats, stage collectibles, and HUD icon.
    */
   changeCharacter(charId: string): void {
+    if(this.context)this.player?.setBallFinish(this.context.progression.getBallFinish());
     if (!this.context) return;
     this.context.state.selectedSkin=this.context.progression.getSelectedSkin(charId);
     const charDef = getCharacterById(charId, this.context.state.selectedSkin);
@@ -585,7 +601,7 @@ export class SceneManager {
 
     // Update Level animations (collectibles hover, goal ribbon, interactive padel racket)
     const stageRespawn = this.currentLevel.update(delta, false, playerPos, this.player);
-    if (stageRespawn) this.goalSampleValid=false;
+    if (stageRespawn) {this.goalSampleValid=false;this.atmosphere.burst(playerPos,'activate');}
     if (stageRespawn) this.context.camera.snapTo(playerPos, this.currentLevel.collidableMeshes);
     // Moving geometry must be current before probing camera obstructions.
     const cinematicCanoe=this.currentLevelData?.world===5 && this.currentLevelData.level===3 &&
@@ -608,6 +624,7 @@ export class SceneManager {
         if (this.tempDiff.lengthSq() < 2.0) {
           item.collected = true;
           item.mesh.visible = false;
+          this.atmosphere.burst(item.position,'collect');
 
           this.context.progression.recordCollectedItem(
             this.context.state.selectedWorld,this.context.state.selectedLevel,this.context.state.selectedStage,item.id
@@ -671,6 +688,7 @@ export class SceneManager {
         this.player.setHappy(true);
         this.audio.updateRoll(0);
         this.audio.playGoal();
+        this.atmosphere.burst(playerPos,'goal');
         this.audio.playTeleport();
 
         // Project the 3D Goal's top lintel beam into screen coordinates so confetti erupts from above the portal
@@ -1026,7 +1044,7 @@ export class SceneManager {
 
           // La llama verde aparece en el destino alrededor del personaje
           if (!this.flooDestFlameGroup && this.currentLevel?.group) {
-            this.flooDestFlameGroup = LevelBuilder.createFlooFlameGroup();
+            this.flooDestFlameGroup = this.builderClass!.createFlooFlameGroup();
             this.currentLevel.group.add(this.flooDestFlameGroup);
           }
           if (this.flooDestFlameGroup) {
@@ -1609,7 +1627,7 @@ export class SceneManager {
     const ctx = canvas.getContext("2d")!;
 
     // 1. Soft atmospheric depth blur so foreground track & player ball stand out with great contrast
-    ctx.filter = "blur(3.5px)";
+    ctx.filter = "blur(2px)";
 
     // Seamless 360 wrap: draw image mirrored horizontally
     // Left half (0 to 1024)
@@ -1623,6 +1641,12 @@ export class SceneManager {
     ctx.restore();
 
     ctx.filter = "none";
+
+    // A gentle base blur separates the panorama from the track; stronger mist stays below.
+    const blurred=document.createElement('canvas');blurred.width=2048;blurred.height=1024;
+    const blur=blurred.getContext('2d')!;blur.filter='blur(22px)';blur.drawImage(canvas,0,0);blur.filter='none';
+    const mask=blur.createLinearGradient(0,480,0,1024);mask.addColorStop(0,'rgba(0,0,0,0)');mask.addColorStop(.55,'rgba(0,0,0,.7)');mask.addColorStop(1,'#000');
+    blur.globalCompositeOperation='destination-in';blur.fillStyle=mask;blur.fillRect(0,0,2048,1024);ctx.drawImage(blurred,0,0);
 
     if(world===7&&level===3){ctx.fillStyle='rgba(6,14,37,0.66)';ctx.fillRect(0,0,2048,1024);}
 
@@ -1643,7 +1667,8 @@ export class SceneManager {
     const bottomHaze = ctx.createLinearGradient(0, 700, 0, 1024);
     bottomHaze.addColorStop(0, "rgba(0, 0, 0, 0)");
     bottomHaze.addColorStop(0.5, hazeColor);
-    bottomHaze.addColorStop(1, "rgba(15, 23, 42, 0.85)");
+    const depthColor=artDirection(world,level).horizon;
+    bottomHaze.addColorStop(1, `rgba(${depthColor>>16},${(depthColor>>8)&255},${depthColor&255},0.9)`);
     ctx.fillStyle = bottomHaze;
     ctx.fillRect(0, 700, 2048, 324);
 
@@ -1714,7 +1739,8 @@ export class SceneManager {
     this.ambientLight.color.setHex(art.sky);this.ambientLight.groundColor.setHex(art.ground);this.ambientLight.intensity=art.ambient;
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
-    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art);
+    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world);
+    this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.interior||art.dark?0:world===5?.003:world===8?.0028:.0018;
   }
 
   private updateKitsuneLighting(active:boolean):void {

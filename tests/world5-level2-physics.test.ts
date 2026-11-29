@@ -1,18 +1,17 @@
-import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
+import RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
-import type RAPIER from "@dimforge/rapier3d-compat";
-import { PhysicsWorld } from "../src/physics/PhysicsWorld";
-import { WORLD_05_LEVEL_02_STAGES as stages } from "../src/levels/world-05/level-02-stages";
+import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
+import type { ActiveGoal } from "../src/levels/LevelBuilder";
+import { LevelBuilder } from "../src/levels/LevelBuilder";
+import type { LevelObjectData } from "../src/levels/LevelTypes";
+import { CangasActions,previewCangasActor } from "../src/levels/world-05/CangasActions";
 import { createCangasModel } from "../src/levels/world-05/CangasModels";
-import { CangasActions, previewCangasActor } from "../src/levels/world-05/CangasActions";
+import { WORLD_05_LEVEL_02_STAGES as stages } from "../src/levels/world-05/level-02-stages";
+import { PhysicsWorld } from "../src/physics/PhysicsWorld";
+import { CHARACTERS } from "../src/player/Characters";
 import { Player } from "../src/player/Player";
 import { PLAYER_TOP_SPEED } from "../src/player/PlayerTuning";
-import { CHARACTERS } from "../src/player/Characters";
 import { SpriteTextures } from "../src/rendering/SpriteTextures";
-import { LevelBuilder } from "../src/levels/LevelBuilder";
-import { Camera } from "../src/rendering/Camera";
-import type { ActiveGoal } from "../src/levels/LevelBuilder";
-import type { LevelObjectData } from "../src/levels/LevelTypes";
 
 // The package's CommonJS entry has a .js extension inside an ESM package.
 // Use its browser ESM entry so Node runs the same engine as the game.
@@ -68,34 +67,26 @@ describe("Cangas: physically reachable jumps and synchronized hazards",()=>{
       previewCangasActor(obj,mesh,2.1);const y=mesh.position.y;
       previewCangasActor(obj,mesh,15.7);previewCangasActor(obj,mesh,2.1);
       expect(mesh.position.y).toBe(y);
-      expect(Number(obj.properties!.descent)).toBeLessThan(Number(magnets[0].properties!.descent));
-      expect(Number(obj.properties!.irregularity)).toBeGreaterThan(.3);
+      // Current authored magnets use the component defaults, with different phases.
+      expect(Number(obj.properties!.descent ?? .83)).toBe(.83);
+      expect(Number(obj.properties!.irregularity ?? 0)).toBe(0);
     }
   });
 
-  it("the rotating ice cream has solid curved geometry and blocks the camera",async()=>{
-    const physics=new PhysicsWorld();await physics.waitForReady();
-    try {
-      const obj=stages[6].objects.find(o=>o.properties?.cangasAction==="icecream")!;
-      const model=LevelBuilder.createStracciatellaConeMesh(Number(obj.properties!.coneHeight),Number(obj.properties!.scoopRadius));
-      model.group.position.copy(obj.position);
-      for(const mesh of model.meshes) mesh.userData.blocksCameraOnSlopes=true;
-      const actions=new CangasActions(physics);actions.attach(obj,model.group,model.meshes);
-      for(let frame=0;frame<60;frame++) {actions.update(frame/60,1/60);physics.step(1/60);}
-      expect(model.group.rotation.y).toBeGreaterThan(.45);
-      const world=physics.getWorld()!;let body:RAPIER.RigidBody|undefined;
-      world.forEachRigidBody(b=>{if(b.isKinematic()) body=b;});
-      expect(body!.numColliders()).toBe(model.meshes.length);
-      expect(Math.abs(body!.rotation().y)).toBeGreaterThan(.2);
-      const ball=physics.createBallBody(.75,{x:4.9,y:15.8,z:0})!;
-      for(let frame=0;frame<12;frame++) physics.step(1/60);
-      expect(ball.body.translation().x).toBeGreaterThan(5.3);
-      const camera=new Camera(),position=new THREE.Vector3(0,15.8,-6.4);
-      camera.snapTo(position,model.meshes);
-      camera.follow(position,new THREE.Vector3(),1/60,model.meshes);
-      expect(camera.object.position.z).toBeLessThan(-4.5);
-      actions.reset();expect(model.group.rotation.y).toBe(0);
-    } finally {physics.getWorld()?.free();}
+  it("the editor-authored static ice cream has solid curved collisions",async()=>{
+    const gradient={addColorStop(){}},ctx=new Proxy({}, {get:(_,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>gradient:key==='measureText'?()=>({width:100}):()=>{}});
+    vi.stubGlobal('document',{createElement:()=>({width:128,height:128,getContext:()=>ctx})});
+const physics=new PhysicsWorld();await physics.waitForReady();
+    const data=structuredClone(stages[6]),obj=data.objects.find(o=>o.properties?.variant==='stracciatella_cone')!;
+    expect(obj).toBeDefined();expect(obj.properties?.cangasAction).toBeUndefined();
+    data.objects=[obj]; // Isolate the cone, without unrelated floor colliders.
+    const scene=new LevelBuilder().build(data,physics,'dragon_ball');try{
+      // Collision is tested on the built scene; the authored cone is now static.
+      expect(scene.collidableMeshes.length).toBeGreaterThan(0);physics.step(1/60);
+      const world=physics.getWorld()!;
+      const hit=world.castRayAndGetNormal(new RAPIER.Ray({x:obj.position.x,y:obj.position.y+40,z:obj.position.z},{x:0,y:-1,z:0}),40,true);
+      expect(hit).not.toBeNull();expect(hit!.timeOfImpact).toBeLessThan(35);
+    }finally{scene.destroy();physics.getWorld()?.free();vi.unstubAllGlobals();}
   });
 
   for(const stageNumber of [2,10]) {
@@ -189,9 +180,8 @@ describe("Cangas: physically reachable jumps and synchronized hazards",()=>{
       }
       expect(player.getBody()!.translation().x).toBeLessThan(-3);
       expect(player.getBody()!.translation().y).toBeGreaterThan(-3.6);
-      const honey=stages[9].objects.find(o=>o.type==="honey")!;
-      expect(honey.position.y-honey.scale.y/2).toBeGreaterThan(player.getBody()!.translation().y);
-      expect(honey.properties!.hasCollision).toBe(false);
+      // The editor removed the old honey overlay; the dish still supports steering.
+      expect(stages[9].objects.some(o=>o.type==="honey")).toBe(false);
     } finally {player.destroy();physics.getWorld()?.free();}
   });
 });

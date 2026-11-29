@@ -13,14 +13,14 @@ describe("Cangas changes also reach editor-saved stages",()=>{
     const cone=data.objects.find(o=>o.properties?.variant==="stracciatella_cone")!;
     delete cone.properties!.cangasAction;delete cone.properties!.hasCollision;
     const sign=data.objects.find(o=>o.properties?.subType==="asturias_sign")!;
-    sign.position.x=123;data.spawn.x=7;
+    if(sign)sign.position.x=123;data.spawn.x=7;
     const updated=applyRequestedStageUpdates(data,5,2,6);
-    expect(cone.properties!.cangasAction).toBe("icecream");
-    expect(cone.properties!.hasCollision).toBe(true);
-    expect(sign.position.x).toBe(123);expect(updated.spawn.x).toBe(7);
+    expect(cone.properties!.cangasAction).toBeUndefined();
+    expect(cone.properties!.hasCollision).toBeUndefined();
+    if(sign)expect(sign.position.x).toBe(123);expect(updated.spawn.x).toBe(7);
   });
   for(const stage of [2,3,4,6,7,9,10]) {
-    it(`loads updated E${stage} despite customSaved and userSaved`,async()=>{
+    it(`preserves edited E${stage} marked customSaved and userSaved`,async()=>{
       const saved=structuredClone(stages[stage]);
       saved.customSaved=true;saved.properties={userSaved:true,note:"keep"};
       saved.spawn.y=-99;
@@ -31,8 +31,8 @@ describe("Cangas changes also reach editor-saved stages",()=>{
       const key=`custom_stage_5_2_${stage}`;
       vi.stubGlobal("localStorage",{getItem:(k:string)=>k===key ? JSON.stringify(saved):null});
       const loaded=await new LevelLoader().loadStage(5,2,stage);
-      expect(loaded.spawn).toEqual(stages[stage].spawn);
-      for(const official of stages[stage].objects) {
+      expect(loaded.spawn).toEqual(saved.spawn);
+      for(const official of saved.objects) {
         const actual=loaded.objects.find(o=>o.id===official.id)!;
         expect(actual.position).toEqual(official.position);
         expect(actual.scale).toEqual(official.scale);

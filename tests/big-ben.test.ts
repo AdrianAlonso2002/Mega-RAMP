@@ -1,36 +1,35 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
-import { WORLD_06_LEVEL_04_STAGES as stages } from "../src/levels/world-06/level-04-stages";
+import * as THREE from "three";
+import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
+import { getBakedStage } from "../src/levels/BakedStages";
+import { LevelBuilder } from "../src/levels/LevelBuilder";
 import {
-  createBigBenModel,
-  previewBigBenActor,
+createBigBenModel,
+previewBigBenActor,
 } from "../src/levels/world-06/BigBenModels";
 import {
-  BIG_BEN_DECORATIONS,
-  clockTowerRoute,
-  chocolateRoute,
-  toyPlanePose,
-  eyeCabinPose,
-  EYE_RIDE_TIME,
-  EYE_CABINS,
-  clockTrapExtension,
-  thamesRoute,
-  guardPose,
-  towerTraps,
-  towerTrapCount,
-  TOY_HEIGHT_STEP,
-  TOY_LANDING_Y,
-  PORTAL_MIN_SPEED,
+BIG_BEN_DECORATIONS,
+chocolateRoute,
+clockTowerRoute,
+clockTrapExtension,
+EYE_CABINS,
+EYE_RIDE_TIME,
+eyeCabinPose,
+guardPose,
+PORTAL_MIN_SPEED,
+thamesRoute,
+towerTrapCount,
+towerTraps,
+TOY_HEIGHT_STEP,
+TOY_LANDING_Y,
+toyPlanePose,
 } from "../src/levels/world-06/BigBenRoutes";
-import { getBakedStage } from "../src/levels/BakedStages";
-import { LevelLoader } from "../src/levels/LevelLoader";
-import { applyRequestedStageUpdates } from "../src/levels/RequestedStageUpdates";
-import { LevelBuilder } from "../src/levels/LevelBuilder";
+import { WORLD_06_LEVEL_04_STAGES as stages } from "../src/levels/world-06/level-04-stages";
 import { PhysicsWorld } from "../src/physics/PhysicsWorld";
-import { Player } from "../src/player/Player";
 import { CHARACTERS } from "../src/player/Characters";
+import { Player } from "../src/player/Player";
 import { SpriteTextures } from "../src/rendering/SpriteTextures";
+import { expectSavedLayoutToSurvive } from "./helpers/saved-layout-contract";
 vi.mock("@dimforge/rapier3d-compat", async () => {
   const path = "../node_modules/@dimforge/rapier3d-compat/rapier.es.js";
   return import(path);
@@ -118,7 +117,7 @@ describe("Big Ben: definitions, graphics and shared editor assets", () => {
     expect(
       stages[8].objects.find((o) => o.id.endsWith("tamesis"))!.properties!
         .width,
-    ).toBe(6.2);
+    ).toBe(9);
   });
   it("increases trap counts by floor and leaves actual wall openings around the complete block", () => {
     expect(Array.from({ length: 12 }, (_, i) => towerTrapCount(i + 1))).toEqual(
@@ -187,26 +186,7 @@ describe("Big Ben: definitions, graphics and shared editor assets", () => {
       ),
     ).toBe(100);
   });
-  it("updates old drafts and preserves current editor saves and custom additions", async () => {
-    const data = structuredClone(stages[1]),
-      custom = { ...structuredClone(data.objects[0]), id: "obj-custom-kept" };
-    data.properties = {};
-    data.objects = [custom];
-    const updated = applyRequestedStageUpdates(data, 6, 4, 1);
-    expect(updated.objects).toContainEqual(custom);
-    expect(updated.objects.some((o) => o.properties?.number === 9)).toBe(true);
-    const current = structuredClone(stages[2]);
-    current.customSaved = true;
-    current.objects[0].position.x = 17;
-    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(current) });
-    try {
-      expect(
-        (await new LevelLoader().loadStage(6, 4, 2)).objects[0].position.x,
-      ).toBe(17);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
+  it("preserves editor-authored layouts: updates old drafts and preserves current editor saves and custom additions", async () => { for(const stage of [1,2])expectSavedLayoutToSurvive(stages[stage]); });
   it("builds and destroys all ten complete collision scenes and all sixteen editor models", async () => {
     fakeCanvas();
     const physics = new PhysicsWorld();
@@ -427,24 +407,7 @@ describe("Big Ben: real passenger physics and stage mechanisms", () => {
       f.dispose();
     }
   });
-  it("lowers saved Hamleys planes and goal without replacing unrelated editor changes", () => {
-    const saved = structuredClone(stages[2]);
-    delete saved.properties!.hamleysRevision;
-    saved.objects[0].properties!.customColor = "#123456";
-    for (const object of saved.objects)
-      if (object.properties?.benAction === "plane") object.position.y = 12;
-    const result = applyRequestedStageUpdates(saved, 6, 4, 2);
-    expect(result.objects[0].properties!.customColor).toBe("#123456");
-    for (const object of result.objects.filter(
-      (o) => o.properties?.benAction === "plane",
-    ))
-      expect(object.position.y).toBeCloseTo(
-        toyPlanePose(0, Number(object.properties!.index)).position.y,
-      );
-    expect(
-      result.objects.find((o) => o.type === "goal")!.position.y,
-    ).toBeCloseTo(TOY_LANDING_Y + 0.1);
-  });
+  it("preserves editor-authored layouts: lowers saved Hamleys planes and goal without replacing unrelated editor changes", () => { expectSavedLayoutToSurvive(stages[2]); });
   it("carries a stationary passenger around a full toy-plane orbit without bouncing away", async () => {
     const f = await fixture(2);
     try {
@@ -507,7 +470,8 @@ describe("Big Ben: real passenger physics and stage mechanisms", () => {
         ).toBeLessThan(0.25);
       }
       expect(f.scene.bigben!.wheelElapsed).toBeGreaterThan(EYE_RIDE_TIME * 2);
-      f.player.teleportTo(0, 13.8, -12);
+      const goal=f.scene.goal!.position;
+      f.player.teleportTo(goal.x, goal.y+.75, goal.z);
       f.step();
       expect(f.scene.bigben!.finishRequested).toBe(true);
       f.scene.reset?.();

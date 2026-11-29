@@ -1,4 +1,5 @@
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
+import {instanceStaticDecorations} from '../rendering/StaticInstances';
 import {isCachopoStage,cachopoPivot,poseCachopo} from './world-05/CachopoMotion';
 import {DecorationBodies} from "./DecorationBodies";
 import {decorationHasCollision} from "./DecorationCollision";
@@ -6872,6 +6873,8 @@ export class LevelBuilder {
       root.traverse(node=>node.userData.naraSetQuality?.(newQuality));
       for(const item of collectibles)if(item.mesh instanceof CollectibleVisual)item.mesh.setQuality(newQuality);
     };
+    const staticIds=new Set(data.objects.filter(o=>o.type==='decoration'&&['tree','bush','bench','lamp','lamppost','asturias_lamp','asturias_bench','asturias_shelf'].includes(String(o.properties?.subType))).map(o=>o.id));
+    instanceStaticDecorations(root,staticIds);
     const destroy = () => {
       norway?.destroy();
       tokyo?.destroy();

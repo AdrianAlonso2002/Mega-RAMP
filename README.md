@@ -107,3 +107,7 @@ El proyecto está diseñado bajo una estricta separación de responsabilidades:
 - `src/progression/`: Sistema de persistencia y desbloqueo progresivo versionado en LocalStorage.
 - `src/audio/`: Sintetizador Web Audio API para efectos de sonido retro sin dependencias externas.
 - `src/ui/`: Pantallas de inicio, selección de personajes, selección de mundo/nivel, HUD y menús contextuales.
+
+## Recompensas y comprobaciones
+
+La configuración y las reglas de medallas, bolas, carga y QA se documentan en [docs/medallas-y-rendimiento.md](docs/medallas-y-rendimiento.md).

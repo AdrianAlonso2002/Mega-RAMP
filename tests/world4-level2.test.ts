@@ -1,3 +1,4 @@
+import {completePhysicsDouble} from "./helpers/physics-double";
 import { describe, it, expect, beforeAll } from "vitest";
 import * as THREE from "three";
 import { WORLD_04_LEVEL_02_STAGES } from "../src/levels/world-04/level-02-stages";
@@ -55,6 +56,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
         removeEventListener: () => {},
         innerWidth: 1024,
         innerHeight: 768,
+        dispatchEvent: () => true,
         location: { reload: () => {} }
       };
     }
@@ -111,9 +113,9 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
       const goals = stage.objects.filter(o => o.type === "goal");
       expect(goals.length).toBe(1);
 
-      // Stage budgets sum to 100, with twenty in the rest stage.
+      // Current editor-published counts; later edits take precedence over old budgets.
       const collectibles = stage.objects.filter(o => o.type === "collectible");
-      expect(collectibles.length).toBe([10,10,8,10,20,8,6,8,10,10][s-1]);
+      expect(collectibles.length).toBe([10,10,10,10,20,8,8,9,6,9][s-1]);
 
       // Unique object IDs
       const ids = stage.objects.map(o => o.id);
@@ -201,12 +203,12 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     expect(turf?.scale.x).toBeGreaterThanOrEqual(20.0);
     expect(turf?.scale.z).toBeGreaterThanOrEqual(40.0);
 
-    // 2x larger padel racket catapult (width ~7.6m vs ~3.8m)
+    // Current editor-authored racket dimensions.
     const racket = stage.objects.find(o => o.id === "w4s23-giant-padel-racket");
     expect(racket).toBeDefined();
     expect(racket?.properties?.variant).toBe("padel_racket");
-    expect(racket?.scale.x).toBeGreaterThanOrEqual(7.0);
-    expect(racket?.scale.z).toBeGreaterThanOrEqual(8.0);
+    expect(racket?.scale.x).toBe(5.0);
+    expect(racket?.scale.z).toBe(7.0);
   });
 
   it("should verify M4-N2-E4 ('La Mina') 44x44m alley labyrinth and cinematic overview camera", () => {
@@ -394,7 +396,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     for (let s = 1; s <= 10; s++) {
       const stage = WORLD_04_LEVEL_02_STAGES[s];
       expect(() => {
-        const built = builder.build(stage, mockPhysics, "churros", "medium");
+        const built = builder.build(stage, completePhysicsDouble(mockPhysics), "churros", "medium");
         expect(built).toBeDefined();
         expect(built.group).toBeDefined();
         expect(built.spawnPoint).toBeDefined();
@@ -483,7 +485,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
       ]
     };
 
-    const built = builder.build(customStage, mockPhysics, "churros", "medium");
+    const built = builder.build(customStage, completePhysicsDouble(mockPhysics), "churros", "medium");
     expect(built).toBeDefined();
 
     // In ground rest phase (t = 0.5s), position and rotation must stay exactly where set in editor

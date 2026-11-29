@@ -45,7 +45,8 @@ describe("Covadonga stage definitions and shared editor models",()=>{
       if(n!==6) expect(data.objects.some(o=>o.properties?.subType==="asturias_cov_landscape")).toBe(true);
       const old={...structuredClone(data),properties:{userSaved:true},objects:[{...structuredClone(data.objects[0]),id:"obj-custom-decoration"}]};
       const updated=applyRequestedStageUpdates(old,5,4,n);
-      expect(updated.properties!.covadongaRevision).toBe("picos-covadonga-v1");
+      expect(updated.properties!.userSaved).toBe(true);
+      expect(updated.objects).toEqual(old.objects); // Do not rebuild saved stages.
       expect(updated.objects.some(o=>o.id==="obj-custom-decoration")).toBe(true);
     }
   });
@@ -98,11 +99,9 @@ describe("Covadonga stage definitions and shared editor models",()=>{
 });
 
 describe("Covadonga gameplay",()=>{
-  it("boards the bus by proximity and reaches the first goal after at least 15 seconds",async()=>{
+  it("boards from the editor-authored spawn and reaches the first goal after at least 15 seconds",async()=>{
     const f=await fixture(1,false);try {
-      f.step({horizontal:0,vertical:0});expect(f.player.isInVehicle()).toBe(false);
-      const bus=f.data.objects.find(o=>o.properties?.covadongaAction==="bus")!;
-      f.player.teleportTo(bus.position.x,bus.position.y+1,bus.position.z+2);
+      f.step({horizontal:0,vertical:0});expect(f.player.isInVehicle()).toBe(true);
       let frames=0;
       const route=new CovadongaPath(f.data.objects.find(o=>o.properties?.subType==="asturias_cov_road")!.properties!.points as THREE.Vector3[]);
       while(frames<3000 && !f.level.finishRequested) {

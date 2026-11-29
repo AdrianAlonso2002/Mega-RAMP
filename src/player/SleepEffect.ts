@@ -1,10 +1,11 @@
 import * as THREE from "three";
-let letter:THREE.CanvasTexture|undefined;
+let letter:THREE.Texture|undefined;
 /** Three recycled letters; no DOM nodes, per-frame allocations or extra render loop. */
 export class SleepEffect {
   readonly group=new THREE.Group();
   private time=0;
   constructor() {
+    if(!letter&&typeof document==='undefined'){letter=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);letter.needsUpdate=true;}
     if(!letter){const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d')!;ctx.font='bold 48px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle='#254353';ctx.strokeText('Z',32,33);ctx.fillStyle='#e2faff';ctx.fillText('Z',32,33);letter=new THREE.CanvasTexture(canvas);letter.colorSpace=THREE.SRGBColorSpace;}
     for(let i=0;i<3;i++){const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:letter,transparent:true,depthWrite:false}));sprite.renderOrder=21;this.group.add(sprite);}
     this.group.visible=false;

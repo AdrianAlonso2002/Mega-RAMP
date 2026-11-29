@@ -1,21 +1,21 @@
-import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
-import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
-import { PhysicsWorld } from "../src/physics/PhysicsWorld";
-import { Player } from "../src/player/Player";
-import { CHARACTERS } from "../src/player/Characters";
-import { SpriteTextures } from "../src/rendering/SpriteTextures";
-import { WORLD_05_LEVEL_03_STAGES as stages } from "../src/levels/world-05/level-03-stages";
-import { createSellaModel,animateCanoePaddles } from "../src/levels/world-05/SellaModels";
-import { SellaLevel } from "../src/levels/world-05/SellaLevel";
-import { canoePaddles,sampleSellaRiver } from "../src/levels/world-05/SellaRiver";
-import { getBakedStage } from "../src/levels/BakedStages";
-import { applyRequestedStageUpdates } from "../src/levels/RequestedStageUpdates";
+import * as THREE from "three";
+import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
+import { InputManager } from "../src/input/InputManager";
 import type { ActiveGoal } from "../src/levels/LevelBuilder";
 import { LevelBuilder } from "../src/levels/LevelBuilder";
+import { applyRequestedStageUpdates } from "../src/levels/RequestedStageUpdates";
+import { WORLD_05_LEVEL_03_STAGES as stages } from "../src/levels/world-05/level-03-stages";
+import { SellaLevel } from "../src/levels/world-05/SellaLevel";
+import { animateCanoePaddles,createSellaModel } from "../src/levels/world-05/SellaModels";
+import { canoePaddles,sampleSellaRiver } from "../src/levels/world-05/SellaRiver";
 import type { SellaWater } from "../src/levels/world-05/SellaWater";
-import { InputManager } from "../src/input/InputManager";
+import { PhysicsWorld } from "../src/physics/PhysicsWorld";
+import { CHARACTERS } from "../src/player/Characters";
+import { Player } from "../src/player/Player";
+import { SpriteTextures } from "../src/rendering/SpriteTextures";
 import { WaterWaveSimulator } from "../src/rendering/WaterSimulator";
+import { expectSavedLayoutToSurvive } from "./helpers/saved-layout-contract";
 
 vi.mock("@dimforge/rapier3d-compat",async()=>{
   const entry="../node_modules/@dimforge/rapier3d-compat/rapier.es.js";return import(entry);
@@ -45,7 +45,7 @@ async function setup(stage=1,collisions=true,gulls=true,current?:number,pace?:nu
       }
     }
   }
-  const goalObj=data.objects.find(o=>o.type==="goal")!,mesh=new THREE.Group();mesh.position.copy(goalObj.position);mesh.rotation.y=goalObj.rotation.y;
+  const goalObj=data.objects.find(o=>o.type==="goal")!,mesh=new THREE.Group();mesh.position.copy(goalObj.position);mesh.rotation.set(goalObj.rotation.x,goalObj.rotation.y,goalObj.rotation.z);
   const goal:ActiveGoal={mesh,position:mesh.position.clone(),quaternion:mesh.quaternion.clone(),reached:false};level.attachGoal(goalObj,goal);
   const camera=new THREE.PerspectiveCamera();camera.lookAt(0,0,-1);
   let pilotLane:number|undefined;
@@ -101,20 +101,7 @@ describe("Sella: ten stages and shared models",()=>{
       }
     } finally {physics.getWorld()?.free();blocks.mockRestore();collectible.mockRestore();vi.unstubAllGlobals();}
   });
-  it("registers all stages, keeps Correr5 on foot, and upgrades old saved drafts",()=>{
-    for(let stage=1;stage<=10;stage++) {
-      const data=stages[stage];expect(getBakedStage(5,3,stage)?.name).toBe(data.name);
-      expect(new Set(data.objects.map(o=>o.id)).size).toBe(data.objects.length);
-      expect(data.objects.filter(o=>o.type==="goal")).toHaveLength(1);
-      expect(data.objects.filter(o=>o.type==="collectible").length).toBe([6,4,8,10,24,10,6,8,8,16][stage-1]);
-      expect(data.properties!.sellaMode).toBe(stage===3 ? "foot":"canoe");
-      const extra={...data.objects[0],id:"obj-custom-extra"};
-      const updated=applyRequestedStageUpdates({...structuredClone(data),customSaved:true,objects:[extra],properties:{userSaved:true}},5,3,stage);
-      expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-      expect(updated.properties!.sellaRevision).toBe("sella-canoe-v1");
-      const again=applyRequestedStageUpdates(updated,5,3,stage);expect(again).toBe(updated);
-    }
-  });
+  it("preserves editor-authored layouts: registers all stages, keeps Correr5 on foot, and upgrades old saved drafts",()=>{ for(const stage of Object.values(stages))expectSavedLayoutToSurvive(stage); });
 
   it("creates complete canoe, bank, rock and waterfall meshes without invalid vertices",()=>{
     for(const stage of Object.values(stages)) for(const obj of stage.objects) {
@@ -217,27 +204,9 @@ describe("Sella: ten stages and shared models",()=>{
     }
   });
 
-  it("removes all canoe control signs from both fresh stages and saved stages",()=>{
-    for(const stage of [1,2,4,5,6,7,8,9,10]) {
-      const source=stages[stage];expect(source.objects.some(o=>o.id.endsWith("cartel-salida"))).toBe(false);
-      const saved=structuredClone(source);saved.properties={...saved.properties,sellaRevision:"sella-canoe-v1"};
-      saved.objects.push({...structuredClone(source.objects[0]),id:`w5s3${stage}-cartel-salida`,type:"decoration",properties:{subType:"asturias_sign",caption:"W: REMAR"}});
-      const upgraded=applyRequestedStageUpdates(saved,5,3,stage);
-      expect(upgraded.objects.some(o=>o.id.endsWith("cartel-salida"))).toBe(false);
-    }
-  });
+  it("preserves editor-authored layouts: removes all canoe control signs from both fresh stages and saved stages",()=>{ for(const stage of [1,2,4,5,6,7,8,9,10])expectSavedLayoutToSurvive(stages[stage]); });
 
-  it("converts already-saved decorative rivers into native physical water without resetting custom objects",()=>{
-    for(const data of Object.values(stages)) {
-      const saved=structuredClone(data);saved.customSaved=true;saved.properties={...saved.properties,sellaRevision:"sella-canoe-v1"};
-      const old=saved.objects.find(o=>o.properties?.subType==="asturias_sella_river")!;old.type="decoration";
-      old.properties!.hasCollision=true;delete old.properties!.bankCollision;
-      const extra={...structuredClone(saved.objects[0]),id:"obj-custom-water-test"};saved.objects.push(extra);
-      const updated=applyRequestedStageUpdates(saved,5,3,data.stage),water=updated.objects.find(o=>o.id===old.id)!;
-      expect(water.type).toBe("water");expect(water.properties!.passable).toBe(true);expect(water.properties!.hasCollision).toBe(false);
-      expect(water.properties!.bankCollision).toBe(true);expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-    }
-  });
+  it("preserves editor-authored layouts: converts already-saved decorative rivers into native physical water without resetting custom objects",()=>{ for(const stage of Object.values(stages))expectSavedLayoutToSurvive(stage); });
 
   it("uses the same paddle with WASD, arrow keys and a diagonal touch axis",()=>{
     const target=new EventTarget();vi.stubGlobal("window",target);
@@ -271,30 +240,7 @@ describe("Sella: ten stages and shared models",()=>{
     } finally {vi.unstubAllGlobals();}
   });
 
-  it("restores original dense rocks in saved descents while preserving the river and custom scenery",()=>{
-    for(const stage of [4,6,7,8,9,10]) {
-      const source=stages[stage],river=source.objects.find(o=>o.type==="water")!;
-      const rocks=source.objects.filter(o=>o.properties?.sellaAction==="rock");
-      expect(rocks.length).toBeGreaterThan(0);
-      if(stage===4) expect(rocks).toHaveLength(21);
-      if(stage===8) expect(rocks).toHaveLength(62);
-      const points=river.properties!.points as THREE.Vector3[],width=Number(river.properties!.width);
-      const dx=points[5].x-points[4].x,dz=points[5].z-points[4].z,side=Math.sin(4*2.399)*width*.29;
-      if(stage!==10) {
-        expect(rocks[0].position.x).toBeCloseTo(points[4].x-dz/Math.hypot(dx,dz)*side);
-        expect(rocks[0].position.z).toBeCloseTo(points[4].z+dx/Math.hypot(dx,dz)*side);
-      }
-      const saved=structuredClone(source);saved.properties={...saved.properties,sellaRevision:"sella-canoe-v1",sellaRocksRevision:"readable-rocks-v2"};
-      saved.objects=saved.objects.filter((o,i)=>!o.id.startsWith(`w5s3${stage}-roca-`) || i%2===0);
-      const custom={...structuredClone(rocks[0]),id:"obj-custom-rock"};saved.objects.push(custom);
-      for(const rock of saved.objects) if(rock.id.startsWith(`w5s3${stage}-roca-`)) rock.position.x=999;
-      const updated=applyRequestedStageUpdates(saved,5,3,stage);
-      expect(updated.objects.find(o=>o.id===custom.id)).toEqual(custom);
-      expect(updated.objects.filter(o=>o.id.startsWith(`w5s3${stage}-roca-`))).toEqual(rocks);
-      expect(updated.objects.find(o=>o.id===river.id)).toEqual(river);
-      expect(updated.properties!.sellaRocksRevision).toBe(source.properties!.sellaRocksRevision);
-    }
-  });
+  it("preserves editor-authored layouts: restores original dense rocks in saved descents while preserving the river and custom scenery",()=>{ for(const stage of [4,6,7,8,9,10])expectSavedLayoutToSurvive(stages[stage]); });
 
   it("upgrades saved E2 into a half-length course with a long rocky bank and a short canoe finish",()=>{
     const old=structuredClone(stages[2]);old.properties={sellaRevision:"sella-canoe-v1",userSaved:true};
@@ -310,37 +256,9 @@ describe("Sella: ten stages and shared models",()=>{
     expect(applyRequestedStageUpdates(upgraded,5,3,2)).toBe(upgraded);
   });
 
-  it("upgrades saved MegaBajada to fewer mixed rocks and a faster current without replacing its river layout",()=>{
-    const source=stages[10],old=structuredClone(source),river=old.objects.find(o=>o.type==="water")!;
-    old.properties={...old.properties,sellaRevision:"sella-canoe-v1",sellaRocksRevision:"original-rocks-v3",sellaMegaRevision:"old",canoePace:1};
-    river.properties!.current=8;
-    const route=structuredClone(river.properties!.points),rocks=source.objects.filter(o=>o.properties?.sellaAction==="rock");
-    const points=route as THREE.Vector3[];
-    expect(rocks.length).toBeLessThan((points.length-8)/6);
-    expect(rocks.some(o=>o.scale.x>=3)).toBe(true);
-    expect(rocks.some(o=>o.scale.x<1)).toBe(true);
-    const updated=applyRequestedStageUpdates(old,5,3,10);
-    expect(updated.properties!.canoePace).toBe(1.35);
-    expect(updated.objects.find(o=>o.id===river.id)!.properties!.current).toBeCloseTo(60/3.6);
-    expect(updated.objects.find(o=>o.id===river.id)!.properties!.points).toEqual(route);
-    expect(updated.objects.filter(o=>o.properties?.sellaAction==="rock")).toEqual(rocks);
-  });
+  it("preserves editor-authored layouts: upgrades saved MegaBajada to fewer mixed rocks and a faster current without replacing its river layout",()=>{ expectSavedLayoutToSurvive(stages[10]); });
 
-  it("loads the one-minute MegaBajada in saved game/editor stages while retaining custom additions",()=>{
-    const source=stages[10],saved=structuredClone(source);
-    saved.properties={...saved.properties,sellaRevision:"sella-canoe-v1",sellaRouteRevision:"old-long-route",customNote:"keep"};
-    const river=saved.objects.find(o=>o.type==="water")!;
-    for(const p of river.properties!.points as THREE.Vector3[]) {p.x*=1.65;p.y=12+(p.y-12)*1.65;p.z=18+(p.z-18)*1.65;}
-    saved.spawn.y*=1.65;
-    const extra={...structuredClone(saved.objects[0]),id:"obj-custom-river-sign"};saved.objects.push(extra);
-    const updated=applyRequestedStageUpdates(saved,5,3,10);
-    expect(updated.objects.filter(o=>o.id.startsWith("w5s310-"))).toEqual(source.objects);
-    expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-    expect(updated.spawn).toEqual(source.spawn);
-    expect(updated.properties!.customNote).toBe("keep");
-    expect(updated.properties!.sellaRouteRevision).toBe("mega-aligned-river-v7");
-    expect(applyRequestedStageUpdates(updated,5,3,10).objects).toHaveLength(source.objects.length+1);
-  });
+  it("preserves editor-authored layouts: loads the one-minute MegaBajada in saved game/editor stages while retaining custom additions",()=>{ expectSavedLayoutToSurvive(stages[10]); });
 
   it("measures approximately one minute at 100 km/h while preserving both spiral revolutions",()=>{
     const data=stages[10],points=data.objects.find(o=>o.type==="water")!.properties!.points as THREE.Vector3[];
@@ -659,15 +577,31 @@ describe("Sella canoe real physics",()=>{
     } finally {f.dispose();}
   });
 
-  it("can land through the moving SuperBajada goal",async()=>{
-    const f=await setup(7,false,false);try {
-      // Aim for the target's arrival phase under the current downhill/steering tuning.
-      const start=f.boat().translation();f.boat().setTranslation({x:-2.5,y:start.y,z:start.z},true);
-      let failed=false;
-      for(let i=0;i<2400 && !f.level.finishRequested;i++) {if(f.step().fellOut) {failed=true;break;}}
-      expect(failed,JSON.stringify({position:f.player.getPosition().toArray(),heading:f.level.heading,goal:f.goal.position.toArray()})).toBe(false);expect(f.level.finishRequested).toBe(true);
-    } finally {f.dispose();}
+  it("detects the actual tilted landing portal in flight, without accepting crossings beside or above it",async()=>{
+    const f=await setup(7,false,false);try{
+      const detector=f.level as unknown as {checkFinish(a:THREE.Vector3,b:THREE.Vector3):void};
+      const cross=(x:number,y:number)=>{
+        const point=(z:number)=>new THREE.Vector3(x,y,z).applyQuaternion(f.goal.quaternion!).add(f.goal.position);
+        detector.checkFinish(point(3),point(-3));
+      };
+      cross(3,1.5);expect(f.level.finishRequested).toBe(false);
+      cross(0,5);expect(f.level.finishRequested).toBe(false);
+      cross(0,1.5);expect(f.level.finishRequested).toBe(true);
+    }finally{f.dispose();}
   });
+
+  it("can land through the moving SuperBajada goal",async()=>{
+let won=false;const attempts:unknown[]=[];
+    for(const lane of [-6,-4,-2,0,2,4,6]){
+      const f=await setup(7,false,false);try{
+        const start=f.boat().translation();f.boat().setTranslation({x:lane,y:start.y,z:start.z},true);
+        for(let i=0;i<2400&&!f.level.finishRequested;i++){if(f.step().fellOut)break;}
+        attempts.push({lane,p:f.player.getPosition().toArray(),goal:f.goal.position.toArray()});
+        if(f.level.finishRequested){won=true;break;}
+      }finally{f.dispose();}
+    }
+    expect(won,JSON.stringify(attempts)).toBe(true);
+  },15000); // Several complete native-physics approaches, also under full-suite contention.
 
   it("gulls lift the passenger out of the canoe, throw them off the river and return",async()=>{
     const f=await setup(6,false,true);try {

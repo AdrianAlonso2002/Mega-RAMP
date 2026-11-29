@@ -3,6 +3,7 @@ import type { GameProgress, StageProgress, LevelRecord, SkinReward } from "./Pro
 import { LevelLoader } from "../levels/LevelLoader";
 import {getCharacterSkin, CHARACTER_SKINS} from '../player/CharacterSkins';
 import {stageMetadata} from '../levels/StageRegistry';
+import {MEDALS, BALL_UNLOCK_COUNT, medalTarget, earnedMedals, type Medal, type BallFinish, type LevelRewards} from '../features/rewards/Medals';
 const getCollectibleBudget=(w:number,l:number,s:number)=>stageMetadata(w,l,s)?.count;
 
 const STORAGE_KEY = "monkey-ball-progress-v1";
@@ -70,6 +71,24 @@ export class ProgressionManager {
   exportBackup():string{return JSON.stringify({format:'mega-ramp-progress',version:1,createdAt:new Date().toISOString(),progress:this.data},null,2);}
   importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();}
   getSummary(){let completed=0,collectibles=0,time=0;for(const levels of Object.values(this.data.worlds))for(const stages of Object.values(levels))for(const stage of Object.values(stages)){if(stage.completed)completed++;collectibles+=stage.collectibles;time+=stage.bestTime??0;}return {completed,collectibles,time,characters:new Set(Object.values(this.data.levelRecords??{}).flatMap(r=>r.completedCharacters)).size};}
+  getLevelMedals(world:number,level:number):Medal[] {
+    const record=this.data.levelRecords?.[`${world}-${level}`];
+    // Legacy records prove completion and a 100-item run, never a death-free run.
+    const medals=new Set(record?.medals??[]);
+    if(record?.completed&&record.medals===undefined){medals.add('bronze');if(record.totalCollectibles>=100)medals.add('silver');}
+    return MEDALS.filter(m=>medals.has(m));
+  }
+  getMedalCount(medal:Medal):number {
+    let count=0;for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)if(this.getLevelMedals(w,l).includes(medal))count++;
+    return count;
+  }
+  isBallUnlocked(finish:BallFinish):boolean{return finish==='clear'||this.getMedalCount(finish)>=BALL_UNLOCK_COUNT;}
+  getBallFinish():BallFinish {const finish=this.data.ballFinish??'clear';return this.isBallUnlocked(finish)?finish:'clear';}
+  setBallFinish(finish:BallFinish):void {
+    if(finish!=='clear'&&!MEDALS.includes(finish))return;
+    if(!this.isBallUnlocked(finish))return;
+    this.data.ballFinish=finish;this.save();
+  }
   getStage(
     world: number,
     level: number,
@@ -318,8 +337,11 @@ export class ProgressionManager {
     level: number,
     time: number,
     collectibles: number,
-    characterId: string
-  ): void {
+    characterId: string,
+    attempt?:{fullRun:boolean;deaths:number}
+  ): LevelRewards {
+    const before=this.getLevelMedals(world,level);
+    const counts=Object.fromEntries(MEDALS.map(m=>[m,this.getMedalCount(m)])) as Record<Medal,number>;
     if (!this.data.levelRecords) {
       this.data.levelRecords = {};
     }
@@ -336,16 +358,23 @@ export class ProgressionManager {
       ? prev.completedCharacters
       : [...prev.completedCharacters, characterId];
 
+    const medals=new Set(before);
+    if(attempt?.fullRun&&Number.isFinite(time)&&time>0){
+      for(const medal of earnedMedals(collectibles,attempt.deaths))medals.add(medal);
+      if(time<=medalTarget(world,level))medals.add('platinum');
+    }
     this.data.levelRecords[key] = {
       completed: true,
       bestTime: prev.bestTime === null ? time : Math.min(prev.bestTime, time),
       // Time and prizes are independent personal bests from individual runs.
       totalCollectibles: Math.max(this.levelRecordCollectibles(world,level,prev.totalCollectibles),this.levelRecordCollectibles(world,level,collectibles)),
       completedCharacters: newCharacters,
-      clearCount: (prev.clearCount || 0) + 1
+      clearCount: (prev.clearCount || 0) + 1,
+      medals:MEDALS.filter(m=>medals.has(m))
     };
 
     this.save();
+    return {medals:MEDALS.filter(m=>medals.has(m)&&!before.includes(m)),balls:MEDALS.filter(m=>counts[m]<BALL_UNLOCK_COUNT&&this.getMedalCount(m)>=BALL_UNLOCK_COUNT)};
   }
 
   completeLevel(
@@ -595,6 +624,9 @@ export class ProgressionManager {
   }
 
   private graphicsQualityMemory: "low" | "medium" | "high" = "medium";
+  private visualEffectsMemory:'normal'|'reduced'='normal';
+  getVisualEffects():'normal'|'reduced' {try{const value=localStorage.getItem('mega-ramp-visual-effects');return value==='reduced'?'reduced':value==='normal'?'normal':this.visualEffectsMemory;}catch{return this.visualEffectsMemory;}}
+  setVisualEffects(value:'normal'|'reduced'):void {this.visualEffectsMemory=value;try{localStorage.setItem('mega-ramp-visual-effects',value);}catch{/* Keep the session preference. */}}
   private cameraModeMemory:1|2=1;
   getCameraMode():1|2 {
     try {

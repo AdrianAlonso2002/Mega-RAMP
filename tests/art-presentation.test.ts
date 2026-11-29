@@ -18,7 +18,7 @@ describe('Art direction and visual-only presentation',()=>{
     expect(surfaceFamily('market-sign')).not.toBe('liquid');expect(surfaceFamily('panel')).not.toBe('food');
     expect(SURFACE_STYLES.stone.roughness).toBeGreaterThan(SURFACE_STYLES.metal.roughness);expect(SURFACE_STYLES.foliage.metalness).toBe(0);
     const source=new THREE.MeshStandardMaterial({roughness:.3,metalness:.6});source.userData.graphicsSurface='wood';const mesh=new THREE.Mesh(new THREE.BoxGeometry(),source),quality=new SceneQuality();quality.setQuality('high');quality.prepare(mesh);
-    expect(mesh.material.roughness).toBe(.78);expect(mesh.material.metalness).toBe(0);expect(source.roughness).toBe(.3);expect(source.metalness).toBe(.6);quality.dispose();
+    expect(mesh.material.roughness).toBe(SURFACE_STYLES.wood.roughness);expect(mesh.material.metalness).toBe(0);expect(source.roughness).toBe(.3);expect(source.metalness).toBe(.6);quality.dispose();
   });
   it('adds a clear coat and restrained rim to the player only at high quality, retaining its transparent shell and sprite',()=>{
     const source=new THREE.MeshPhongMaterial({transparent:true,opacity:.55,depthWrite:false});source.userData.graphicsSurface='glass';source.userData.graphicsPlayerBall=true;

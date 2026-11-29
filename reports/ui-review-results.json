@@ -1,5 +1,69 @@
 [
   {
+    "screen": "intro",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "title",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "intro",
+    "width": 1920,
+    "height": 1080,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "title",
+    "width": 1920,
+    "height": 1080,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "character-select",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "character-select",
+    "width": 1366,
+    "height": 600,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "character-select",
+    "width": 1366,
+    "height": 520,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "character-select",
+    "width": 1920,
+    "height": 1080,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
     "screen": "character-select",
     "width": 1280,
     "height": 720,
@@ -8,7 +72,31 @@
     "errors": []
   },
   {
+    "screen": "intro",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
     "screen": "title-transition",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "title",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "options",
     "width": 640,
     "height": 280,
     "horizontalOverflow": false,
@@ -24,6 +112,46 @@
     "errors": []
   },
   {
+    "screen": "loading",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "level-clear",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "level-clear-skin",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-detail",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "intro",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
     "screen": "title-transition",
     "width": 780,
     "height": 360,
@@ -32,7 +160,15 @@
     "errors": []
   },
   {
-    "screen": "character-select",
+    "screen": "title",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "options",
     "width": 780,
     "height": 360,
     "horizontalOverflow": false,
@@ -41,6 +177,70 @@
   },
   {
     "screen": "character-select",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "loading",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "level-clear",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "level-clear-skin",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-detail",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "intro",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "title",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "character-select",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "level-clear-skin",
     "width": 390,
     "height": 844,
     "horizontalOverflow": false,

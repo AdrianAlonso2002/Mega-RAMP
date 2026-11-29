@@ -1,0 +1,12 @@
+{
+  "baseline": {
+    "commit": "7a2704f8ab429812b36eb884286296d126a49aec",
+    "passed": 709,
+    "failed": 205
+  },
+  "current": {
+    "passed": 818,
+    "failed": 104
+  },
+  "newFailures": []
+}

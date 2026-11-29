@@ -27,6 +27,9 @@ export class Renderer {
   private readonly shadowFocus = new THREE.Vector3();
   private readonly shadowDirection = new THREE.Vector3();
   private readonly shadowGrid = new ShadowTexelGrid();
+  private contextLost=false;
+  private readonly onContextLost=(event:Event):void=>{event.preventDefault();this.contextLost=true;this.visuals.releaseGPUResources();this.container.dispatchEvent(new Event('mega-ramp-context-lost'));};
+  private readonly onContextRestored=():void=>{this.contextLost=false;this.container.dispatchEvent(new Event('mega-ramp-context-restored'));};
 
   constructor(private readonly container: HTMLElement) {
     this.object = new THREE.WebGLRenderer({
@@ -45,6 +48,8 @@ export class Renderer {
     );
 
     this.container.appendChild(this.object.domElement);
+    this.object.domElement.addEventListener('webglcontextlost',this.onContextLost);
+    this.object.domElement.addEventListener('webglcontextrestored',this.onContextRestored);
 
     this.resize();
 
@@ -94,11 +99,13 @@ export class Renderer {
   };
 
   async prepareScene(scene:THREE.Scene,camera:THREE.Camera):Promise<void>{
+    if(this.contextLost)throw new Error('El contexto gráfico se está recuperando.');
     this.visuals.prepare(scene);
     await this.object.compileAsync(scene,camera);
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera): void {
+    if(this.contextLost)return;
     this.visuals.prepare(scene);
     const art = scene.userData.artDirection as
       { exposure: number; sunOffset: [number, number, number] } | undefined;
@@ -151,6 +158,8 @@ export class Renderer {
   }
 
   destroy(): void {
+    this.object.domElement.removeEventListener('webglcontextlost',this.onContextLost);
+    this.object.domElement.removeEventListener('webglcontextrestored',this.onContextRestored);
     this.visuals.dispose();
     window.removeEventListener("resize", this.resize);
 

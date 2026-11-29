@@ -1,4 +1,6 @@
 import {SleepEffect} from './SleepEffect';
+import {applyBallFinish} from '../features/rewards/BallAppearance';
+import type {BallFinish} from '../features/rewards/Medals';
 import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type { CharacterDefinition } from "./PlayerTypes";
@@ -11,6 +13,9 @@ import { PLAYER_TOP_SPEED, PLAYER_DRIVE_FORCE, PLAYER_ROLLING_TORQUE } from "./P
 export class Player {
   readonly object = new THREE.Group();
   readonly radius = 0.75;
+  onLand?: (position:THREE.Vector3)=>void;
+  private previouslyGrounded=true;
+  private previousVerticalSpeed=0;
   private fallHeight=-12;
   setFallHeight(height:number):void {this.fallHeight=height;}
   private readonly baseScale = this.radius * 1.85;
@@ -75,7 +80,8 @@ export class Player {
   constructor(
     private character: CharacterDefinition,
     private readonly physics: PhysicsWorld,
-    spawnPos?: { x: number; y: number; z: number }
+    spawnPos?: { x: number; y: number; z: number },
+    finish:BallFinish='clear'
   ) {
     if (spawnPos) {
       this.spawnPosition.set(spawnPos.x, spawnPos.y, spawnPos.z);
@@ -106,6 +112,7 @@ export class Player {
       side: THREE.FrontSide
     });
     sphereMaterial.userData.graphicsSurface='glass';sphereMaterial.userData.graphicsPlayerBall=true;
+    applyBallFinish(sphereMaterial,finish);
 
     this.ballMesh = new THREE.Mesh(sphereGeometry, sphereMaterial);
     this.ballMesh.renderOrder = 21; // Ensure glossy outer ball renders above character sprite and water
@@ -122,6 +129,7 @@ export class Player {
       // Rolling resistance is configured once by PhysicsWorld; releasing input preserves momentum.
     }
   }
+  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMesh.material as THREE.MeshPhongMaterial,finish);}
 
   private frozen = false;
 
@@ -252,6 +260,8 @@ export class Player {
     this.currentVel.set(lv.x, lv.y, lv.z);
     const speed = Math.hypot(lv.x, lv.z);
     const ground=this.physics.getGroundContact(this.body,this.radius+.12);
+    if(ground&&!this.previouslyGrounded&&this.previousVerticalSpeed<-3)this.onLand?.(this.object.position);
+    this.previouslyGrounded=!!ground;this.previousVerticalSpeed=this.currentVel.y;
     let downhill=0;
     if(ground && ground.normal.y>.2 && ground.normal.y<.995) {
       const normal=ground.normal,slope=Math.hypot(normal.x,normal.z);

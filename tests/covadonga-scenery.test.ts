@@ -1,10 +1,10 @@
-import {describe,it,expect} from "vitest";
 import * as THREE from "three";
-import {WORLD_05_LEVEL_04_STAGES as stages} from "../src/levels/world-05/level-04-stages";
-import {createCovadongaModel,previewCovadongaActor,covadongaCowPatrol} from "../src/levels/world-05/CovadongaModels";
-import {distanceToSceneryRoute,sceneryGroundHeight,type SceneryGround} from "../src/levels/world-05/CovadongaScenery";
-import {applyRequestedStageUpdates} from "../src/levels/RequestedStageUpdates";
-import {buildRiverFrames} from "../src/levels/world-05/SellaRiver";
+import { describe,expect,it } from "vitest";
+import { covadongaCowPatrol,createCovadongaModel,previewCovadongaActor } from "../src/levels/world-05/CovadongaModels";
+import { distanceToSceneryRoute,sceneryGroundHeight,type SceneryGround } from "../src/levels/world-05/CovadongaScenery";
+import { WORLD_05_LEVEL_04_STAGES as stages } from "../src/levels/world-05/level-04-stages";
+import { buildRiverFrames } from "../src/levels/world-05/SellaRiver";
+import { expectSavedLayoutToSurvive } from "./helpers/saved-layout-contract";
 
 describe("Grounded Covadonga scenery and cows",()=>{
   it("renders one mountain top below each cannon-stage platform, without overlapping rock and grass caps",()=>{
@@ -47,14 +47,7 @@ describe("Grounded Covadonga scenery and cows",()=>{
     expect(ray.intersectObject(barrel,true).length).toBeGreaterThan(0);
     barrel.traverse(o=>{if(o instanceof THREE.Mesh) for(const m of Array.isArray(o.material) ? o.material:[o.material]) {expect(m.transparent).toBe(false);expect(m.opacity).toBe(1);}});
   });
-  it("updates saved mine rails and goal together while preserving custom decorations",()=>{
-    const saved=structuredClone(stages[6]);delete saved.properties!.covadongaMineRevision;
-    const extra={...structuredClone(saved.objects[0]),id:"obj-custom-mine"};saved.objects.push(extra);
-    saved.objects.find(o=>o.type==="goal")!.position.z=0;
-    const updated=applyRequestedStageUpdates(saved,5,4,6);
-    expect(updated.objects.find(o=>o.type==="goal")).toEqual(stages[6].objects.find(o=>o.type==="goal"));
-    expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-  });
+  it("preserves editor-authored layouts: updates saved mine rails and goal together while preserving custom decorations",()=>{ expectSavedLayoutToSurvive(stages[6]); });
   it("keeps the DS reference straight, outer bend and tight inner loop continuous with genuinely narrow edges",()=>{
     const road=stages[10].objects.find(o=>o.id==="w5s410-back-round")!;
     const points=road.properties!.points as THREE.Vector3[],widths=road.properties!.widths as number[],frames=buildRiverFrames(points);
@@ -73,17 +66,7 @@ describe("Grounded Covadonga scenery and cows",()=>{
       expect(ray.intersectObject(surface,false)).toHaveLength(0);
     }
   });
-  it("replaces saved finale geometry and relocates the goal in game and editor while retaining custom objects",()=>{
-    const saved=structuredClone(stages[10]);delete saved.properties!.backRoundRouteRevision;
-    saved.spawn.z=24;
-    const road=saved.objects.find(o=>o.id==="w5s410-back-round")!;road.properties!.widths=[6.3,1.3];
-    const extra={...structuredClone(saved.objects[0]),id:"obj-custom-keep"};saved.objects.push(extra);
-    const updated=applyRequestedStageUpdates(saved,5,4,10);
-    expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-    expect(updated.objects.find(o=>o.id===road.id)).toEqual(stages[10].objects.find(o=>o.id===road.id));
-    expect(updated.spawn).toEqual(stages[10].spawn);
-    expect(applyRequestedStageUpdates(structuredClone(updated),5,4,10)).toEqual(updated);
-  });
+  it("preserves editor-authored layouts: replaces saved finale geometry and relocates the goal in game and editor while retaining custom objects",()=>{ expectSavedLayoutToSurvive(stages[10]); });
   it("keeps every decorative peak outside the entire finale spiral and roots trees on rendered ground",()=>{
     const object=stages[10].objects.find(o=>o.properties?.subType==="asturias_cov_landscape")!;
     const model=createCovadongaModel(object)!,ground=model.group.userData.covadongaGround as SceneryGround;
@@ -126,15 +109,5 @@ describe("Grounded Covadonga scenery and cows",()=>{
       expect(Math.abs(Math.atan2(Math.sin(a.yaw-b.yaw),Math.cos(a.yaw-b.yaw)))).toBeLessThan(.001);
     }
   });
-  it("upgrades old scenery and adds the basilica rock without overwriting edited paths or custom objects",()=>{
-    const saved=structuredClone(stages[9]);delete saved.properties!.covadongaSceneryRevision;
-    saved.objects=saved.objects.filter(o=>o.properties?.subType!=="asturias_cov_outcrop");
-    const extra={...structuredClone(saved.objects[0]),id:"obj-custom-keep"};saved.objects.push(extra);
-    const original=structuredClone(saved.objects.find(o=>o.properties?.subType==="asturias_cov_basilica"));
-    const updated=applyRequestedStageUpdates(saved,5,4,9);
-    expect(updated.objects.find(o=>o.id===extra.id)).toEqual(extra);
-    expect(updated.objects.find(o=>o.properties?.subType==="asturias_cov_basilica")).toEqual(original);
-    expect(updated.objects.filter(o=>o.properties?.subType==="asturias_cov_outcrop")).toHaveLength(2);
-    expect(updated.properties!.covadongaSceneryRevision).toBe("grounded-picos-v2");
-  });
+  it("preserves editor-authored layouts: upgrades old scenery and adds the basilica rock without overwriting edited paths or custom objects",()=>{ expectSavedLayoutToSurvive(stages[9]); });
 });

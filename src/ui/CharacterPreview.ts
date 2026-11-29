@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import {applyBallFinish} from '../features/rewards/BallAppearance';
+import type {BallFinish} from '../features/rewards/Medals';
 import {createCharacterSpriteMaterial} from '../rendering/CharacterOutline';
 import { getCharacterById } from "../player/Characters";
 import type { CharacterDefinition } from "../player/PlayerTypes";
@@ -130,15 +132,6 @@ export class CharacterPreview {
         <div class="char-preview-canvas-wrap">
           <canvas class="char-preview-canvas"></canvas>
 
-          <!-- Controls Guide Overlay -->
-          <div class="char-preview-guide">
-            <span class="guide-key">W</span>
-            <span class="guide-key">A</span>
-            <span class="guide-key">S</span>
-            <span class="guide-key">D</span>
-            <span class="guide-sep">/</span>
-            <span class="guide-text">Flechas o Arrastra el ratón / táctil</span>
-          </div>
 
           <!-- Virtual Joystick Indicator for Pointer Drag -->
           <div class="char-preview-joystick" style="display: none;">
@@ -404,6 +397,7 @@ export class CharacterPreview {
     this.spawnSparkleBurst(this.ballGroup.position, 14, this.currentChar.themeColor);
     this.callbacks.onCharacterChanged?.(charId);
   }
+  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMesh.material as THREE.MeshPhongMaterial,finish);}
 
   private setAnimationState(state: CharacterState): void {
     if (this.currentTextureKey === state) return;
