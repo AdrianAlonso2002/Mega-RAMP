@@ -17,17 +17,19 @@ function setup(){
   let writes=0,html='';
   const root={
     get innerHTML(){return html;},set innerHTML(value:string){html=value;writes++;panel.inert=value.includes('inert aria-hidden="true"');},
-    querySelector:(selector:string)=>({'#btn-enter-menu':html.includes('id="btn-enter-menu"')?entry:null,'#btn-play-game':play,'.title-screen-refined':screen,'.title-menu-panel':panel,'#title-char-avatar':avatar,'.menu-landscape':backdrop}[selector]??null),
+    querySelector:(selector:string)=>({'#btn-enter-menu':html.includes('id="btn-enter-menu"')?entry:null,'#btn-world-select':play,'.title-screen-refined':screen,'.title-menu-panel':panel,'#title-char-avatar':avatar,'.menu-landscape':backdrop}[selector]??null),
     querySelectorAll:()=>[],removeAttribute:vi.fn(),remove:vi.fn(),
   };
   const ui=Object.create(UIManager.prototype) as any;
-  Object.assign(ui,{root,state,audio,titleEntered:false,progression:{getSelectedSkin:()=> 'normal',isSkinUnlocked:()=>true},overworldMap:null,characterPreview:null,charSelectOrigin:'title'});
+  Object.assign(ui,{root,state,audio,titleEntered:false,progression:{getSelectedSkin:()=> 'normal',isSkinUnlocked:()=>true,isAdmin:()=>false},overworldMap:null,characterPreview:null,charSelectOrigin:'title'});
   return {ui,state,audio,root,screen,panel,entry,play,writes:()=>writes};
 }
 describe('First website entry',()=>{
   it('opens with the large title and one Play gate, then keeps the orbit DOM through the menu reveal',()=>{
     const f=setup();f.ui.showScreen('title');
-    expect(f.root.innerHTML).toContain('has-title-entry is-title-intro');expect(f.root.innerHTML).toContain('Rony Adri Misi Pao');
+    expect(f.root.innerHTML).toContain('has-title-entry is-title-intro');expect(f.root.innerHTML).toContain('<span>Rony</span> <span>Adri</span> <span>Misi</span> <span>Pao</span>');
+    expect(f.root.innerHTML).toContain('<span>Jugar</span>');expect(f.root.innerHTML).not.toContain('id="btn-play-game"');
+    expect(f.root.innerHTML).not.toContain('id="btn-open-editor"');
     expect(f.entry.focus).toHaveBeenCalledOnce();expect(f.panel.inert).toBe(true);expect(f.audio.startMenuBGM).not.toHaveBeenCalled();
     const renders=f.writes();const handler=f.entry.addEventListener.mock.calls.find(c=>c[0]==='click')![1];handler();
     expect(f.audio.startMenuBGM).toHaveBeenCalledOnce();expect(f.screen.classList.remove).toHaveBeenCalledWith('is-title-intro');expect(f.panel.inert).toBe(false);

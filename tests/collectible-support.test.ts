@@ -23,7 +23,10 @@ it('supports every new surface prize with actual collisions, and keeps vehicle/l
     if(!coin){removed.push(extra.id);continue;}checked++;
     if(extra.reason==='canoe-river-centre'){
      const river=data.objects.find(o=>o.properties?.subType==='asturias_sella_river')!,points=river.properties!.points as {x:number;y:number;z:number}[],sample=sampleSellaRiver(points,coin.position,river.properties!.breaks as number[]);
-     expect(sample,extra.id).not.toBeNull();expect(Math.abs(sample!.side),extra.id).toBeLessThan(.01);expect(coin.position.y-sample!.y,extra.id).toBeCloseTo(.8,4);continue;
+     // The historical audit placed these on the centreline; later editor placements may use either lane.
+     expect(sample,extra.id).not.toBeNull();
+     expect(Math.abs(sample!.side)+Math.max(coin.scale.x,coin.scale.z)/2,extra.id).toBeLessThan(Number(river.properties!.width)/2);
+     expect(coin.position.y-sample!.y,extra.id).toBeCloseTo(.8,4);continue;
     }
     if(extra.reason==='mine-cart-route'){expect(coin.position.z).toBeLessThan(-500);expect(coin.position.z).toBeGreaterThan(-1700);continue;}
     if(extra.reason==='padel-launch-arc'||extra.reason==='geyser-ascent'){expect(coin.position.x).toBe(0);expect(coin.position.y).toBeGreaterThan(1);continue;}

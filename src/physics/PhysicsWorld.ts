@@ -7,6 +7,18 @@ export class PhysicsWorld {
   private destroyed=false;
   private staticColliders: RAPIER.Collider[] = [];
   private kinematicBodies: RAPIER.RigidBody[] = [];
+  private readonly beforeStepListeners=new Set<()=>void>();
+  private readonly afterStepListeners=new Set<()=>void>();
+
+  /** Sample impact data before the solver changes velocities. Unsubscribe when the owner is released. */
+  onBeforeStep(listener:()=>void):()=>void {
+    this.beforeStepListeners.add(listener);
+    return ()=>{this.beforeStepListeners.delete(listener);};
+  }
+  onAfterStep(listener:()=>void):()=>void {
+    this.afterStepListeners.add(listener);
+    return ()=>{this.afterStepListeners.delete(listener);};
+  }
 
   private colliderCapture?: RAPIER.Collider[];
 
@@ -95,7 +107,9 @@ export class PhysicsWorld {
     this.accumulator += Math.min(delta, 0.1);
     while (this.accumulator >= this.fixedDt) {
       this.world.timestep = this.fixedDt;
+      for(const listener of this.beforeStepListeners)listener();
       this.world.step();
+      for(const listener of this.afterStepListeners)listener();
       this.accumulator -= this.fixedDt;
     }
   }
@@ -452,6 +466,8 @@ export class PhysicsWorld {
 
   destroy(): void {
     this.destroyed=true;
+    this.beforeStepListeners.clear();
+    this.afterStepListeners.clear();
     this.clearStageColliders();
     this.world?.free();
     this.world = undefined;

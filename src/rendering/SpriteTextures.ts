@@ -147,9 +147,9 @@ export class SpriteTextures {
    * Generates a high-definition circular avatar canvas for UI selection and title screen.
    * Accurately cropped to focus on the face and head of the real character artwork.
    */
-  static getCharacterAvatarCanvas(id: string, size: number = 128, skinId = "normal"): HTMLCanvasElement {
+  static getCharacterAvatarCanvas(id: string, size: number = 128, skinId = "normal", state: "normal" | "happy" = "normal"): HTMLCanvasElement {
     const normId = id.toLowerCase();
-    const cacheKey = `avatar_${getCharacterSkin(normId, skinId).spriteBase}_${size}`;
+    const cacheKey = `avatar_${getCharacterSkin(normId, skinId).spriteBase}_${size}_${state}`;
     const cached = this.cachedAvatarCanvases.get(cacheKey);
     if (cached) return cached;
 
@@ -173,7 +173,7 @@ export class SpriteTextures {
       let ready:()=>void=()=>{};
       this.avatarReadiness.set(cacheKey,new Promise<void>(resolve=>{ready=resolve;}));
       const img = new Image();
-      img.src = characterSpritePath(normId, skinId);
+      img.src = characterSpritePath(normId, skinId, state);
       const renderRealAvatar = () => {
         ctx.clearRect(0, 0, size, size);
 

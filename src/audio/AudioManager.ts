@@ -309,11 +309,17 @@ export class AudioManager {
     osc.stop(now + 0.22);
   }
 
-  playGoal(): void {
+  playGoal(challenge=false): void {
     const ctx = this.initContext();
-    if (!ctx) return;
+    if (!ctx || this.effectsBlocked) return;
 
     const now = ctx.currentTime;
+    if(challenge&&this.sfxGain){
+      // A short, brighter ascending chime, independently controlled by the effects volume.
+      for(const [frequency,offset,duration,volume]of [[784,0,.1,.12],[1046.5,.07,.1,.12],[1318.5,.14,.12,.12],[1568,.21,.14,.12],[2093,.32,.45,.13],[1046.5,.32,.45,.075]])
+        this.note(frequency,now+offset,duration,volume,'triangle',this.sfxGain);
+      return;
+    }
     const fanfare = [
       { f: 392.0, d: 0.1 },
       { f: 523.25, d: 0.1 },

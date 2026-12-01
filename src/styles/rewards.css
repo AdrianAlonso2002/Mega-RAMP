@@ -1,5 +1,11 @@
 .level-medals,.reward-medals{display:flex;justify-content:center;align-items:center;gap:12px;}
 .level-medals{margin:8px 0 12px;}
+.map-medal-totals{display:flex;align-items:center;gap:10px;padding:4px 9px;border:1px solid #ffffff24;border-radius:8px;background:#0a152bcc;color:#edf5fa;font-size:12px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;user-select:none;box-sizing:border-box;}
+.map-medal-totals.is-standalone{position:fixed;left:calc(14px + var(--safe-left,0px));bottom:calc(14px + var(--safe-bottom,0px));z-index:10000;}
+.map-medal-total{display:flex;align-items:center;gap:4px;}
+.map-medal-totals .medal-art.is-earned{width:16px;height:18px;filter:none;opacity:1;}
+.map-medal-totals .medal-art.is-earned .medal-spark{animation:none;}
+@media(max-width:480px),(max-height:400px){.map-medal-totals{gap:7px;padding:4px 7px;font-size:11px;}.map-medal-total{gap:3px;}.map-medal-totals .medal-art.is-earned{width:14px;height:16px;}}
 .medal-art{display:block;width:42px;height:47px;opacity:.5;}
 .medal-art.is-earned{opacity:1;filter:drop-shadow(0 0 2px #c98b5466);}
 .medal-silver.is-earned{filter:drop-shadow(0 0 4px #d4e6ef88);}

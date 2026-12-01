@@ -8,7 +8,9 @@ import type { ActiveGoal } from "../LevelBuilder";
 import { canoePaddles,paddlePulse,sampleSellaRiver,buildRiverFrames,type RiverFrame } from "./SellaRiver";
 import { animateCanoePaddles,previewSellaActor } from "./SellaModels";
 import type { SellaWater } from "./SellaWater";
-import { CANOE_SCALE,CANOE_PADDLE_X,CANOE_BLADE_REACH,CANOE_DESCENT_CRUISE,CANOE_BEND_CRUISE,MEGA_CANOE_MAX_SPEED,MEGA_CANOE_CURRENT_SPEED } from "./SellaCanoeTuning";
+import { CANOE_SCALE,CANOE_PADDLE_X,CANOE_BLADE_REACH,CANOE_DESCENT_CRUISE,CANOE_BEND_CRUISE,CANOE_SAFE_ROCK_SPEED_KMH,MEGA_CANOE_MAX_SPEED,MEGA_CANOE_CURRENT_SPEED,sellaGoalWidth } from "./SellaCanoeTuning";
+
+const SAFE_ROCK_SPEED_SQUARED=(CANOE_SAFE_ROCK_SPEED_KMH/3.6)**2;
 
 type Actor={obj:LevelObjectData;mesh:THREE.Object3D};
 export interface SellaMotion {position:THREE.Vector3;velocity:THREE.Vector3;fellOut:boolean}
@@ -16,6 +18,7 @@ export interface SellaMotion {position:THREE.Vector3;velocity:THREE.Vector3;fell
 export class SellaLevel {
   readonly points:Vector3Data[];
   readonly width:number;
+  readonly goalOpeningWidth:number;
   readonly breaks:number[];
   private readonly frames:RiverFrame[];
   finishRequested=false;
@@ -26,6 +29,11 @@ export class SellaLevel {
   private readonly continuousSupport:boolean;
   private readonly actors:Actor[]=[];
   private readonly hazards=new Set<number>();
+  private readonly rockHazards=new Set<number>();
+  private readonly slowRockProtection:boolean;
+  private stopImpactSampling?:()=>void;
+  private impactSpeedSquared=0;
+  private fatalRockImpact=false;
   private canoe?:Actor;
   private body?:RAPIER.RigidBody;
   private passenger?:Player;
@@ -65,6 +73,25 @@ export class SellaLevel {
     this.flow=Number(river?.properties?.current??1);
     this.pace=THREE.MathUtils.clamp(Number(data.properties?.canoePace??1),1,3);
     this.continuousSupport=data.world===5 && data.level===3 && data.stage===10;
+    this.goalOpeningWidth=sellaGoalWidth(data,this.width);
+    this.slowRockProtection=data.world===5&&data.level===3;
+    if(this.slowRockProtection){
+      const before=physics.onBeforeStep(()=>{
+        if(!this.rockHazards.size||this.fatalRockImpact||!this.body?.isEnabled())return;
+        const v=this.body.linvel();this.impactSpeedSquared=v.x*v.x+v.y*v.y+v.z*v.z;
+      });
+      const after=physics.onAfterStep(()=>{
+        if(!this.rockHazards.size||this.fatalRockImpact||this.impactSpeedSquared<=SAFE_ROCK_SPEED_SQUARED||!this.body?.isEnabled())return;
+        const world=physics.getWorld(),hull=this.body.collider(0);
+        // Retain a fast contact even if the solver stops/separates the hull before the next rendered frame.
+        world?.contactPairsWith(hull,other=>{
+          if(this.rockHazards.has(other.handle))world.contactPair(hull,other,manifold=>{
+            if(manifold.numSolverContacts()>0)this.fatalRockImpact=true;
+          });
+        });
+      });
+      this.stopImpactSampling=()=>{before();after();};
+    }
   }
 
   attach(obj:LevelObjectData,mesh:THREE.Object3D):void {
@@ -76,7 +103,9 @@ export class SellaLevel {
     if(this.water && this.canoe) {this.canoe.mesh.updateWorldMatrix(true,false);this.water.setCanoeTransform(this.canoe.mesh.matrixWorld);}
   }
 
-  addHazard(collider:RAPIER.Collider|null):void {if(collider) this.hazards.add(collider.handle);}
+  addHazard(collider:RAPIER.Collider|null,rock=false):void {
+    if(!collider)return;this.hazards.add(collider.handle);if(rock)this.rockHazards.add(collider.handle);
+  }
 
   attachGoal(obj:LevelObjectData,goal:ActiveGoal):void {
     this.goalObj=obj;this.goal=goal;
@@ -112,6 +141,7 @@ export class SellaLevel {
   }
 
   update(delta:number,input:InputAxis,player:Player):SellaMotion|undefined {
+    const fatalRockImpact=this.fatalRockImpact;this.fatalRockImpact=false;
     this.time+=delta;
     this.animate(this.time);
     if(this.capture) return this.carryGull(player);
@@ -125,7 +155,7 @@ export class SellaLevel {
       return undefined;
     }
     if(!this.body || !this.canoe) return undefined;
-    if(this.broken) return this.motion(player,true);
+    if(this.broken||fatalRockImpact) return this.fail(player);
     if(!player.isInVehicle()) {
       const boat=this.body.translation(),p=player.getPosition();
       if(this.data.properties?.boardAtSpawn || (Math.hypot(p.x-boat.x,p.z-boat.z)<3.2 && Math.abs(p.y-boat.y)<2.4)) {
@@ -274,6 +304,7 @@ export class SellaLevel {
     let contact=false;
     const world=this.physics.getWorld(),hull=body.collider(0);
     world?.contactPairsWith(hull,hazard=>{
+      if(this.slowRockProtection&&this.rockHazards.has(hazard.handle))return; // Classified at the actual physics substep.
       if(this.hazards.has(hazard.handle)) world.contactPair(hull,hazard,manifold=>{if(manifold.numSolverContacts()>0) contact=true;});
     });
     if(contact) return this.fail(player);
@@ -303,7 +334,7 @@ export class SellaLevel {
     const a=this.previousLocal,b=this.local;
     if(a.z*b.z<=0 && Math.abs(a.z-b.z)>.0001) {
       const t=a.z/(a.z-b.z),x=THREE.MathUtils.lerp(a.x,b.x,t),y=THREE.MathUtils.lerp(a.y,b.y,t);
-      if(Math.abs(x)<1.42 && y>.1 && y<3.2) this.finishRequested=true;
+      if(Math.abs(x)<this.goalOpeningWidth/2-.06 && y>.1 && y<3.2) this.finishRequested=true;
     }
   }
 
@@ -328,6 +359,8 @@ export class SellaLevel {
   stop():void {this.body?.setEnabled(false);}
 
   reset():void {
+    this.impactSpeedSquared=0;
+    this.fatalRockImpact=false;
     this.passenger?.setVehicleMounted(false);this.passenger=undefined;
     this.finishRequested=false;this.broken=false;this.time=0;this.boardedAt=0;this.hint=-1;this.airborne=false;this.airborneTime=0;this.pitch=0;
     this.roll=0;this.wakeTimer=0;this.rowingSpeedAllowance=0;this.paddleWet.fill(false);this.water?.reset();
@@ -342,5 +375,9 @@ export class SellaLevel {
     this.animate(0);
   }
 
-  destroy():void {if(this.body) this.physics.removeRigidBody(this.body);this.body=undefined;}
+  destroy():void {
+    this.stopImpactSampling?.();this.stopImpactSampling=undefined;this.impactSpeedSquared=0;this.fatalRockImpact=false;
+    this.rockHazards.clear();this.hazards.clear();
+    if(this.body)this.physics.removeRigidBody(this.body);this.body=undefined;
+  }
 }

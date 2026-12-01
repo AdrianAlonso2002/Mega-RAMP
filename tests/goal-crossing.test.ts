@@ -14,6 +14,21 @@ describe('continuous portal detection',()=>{
     expect(crossesGoalOpening(new Vector3(0,1,5),new Vector3(6,1,-1))).toBe(false);
     expect(crossesGoalOpening(new Vector3(0,1,5),new Vector3(0,1,2))).toBe(false);
   });
+  it.each([30,60,120])('detects crossings across the wide river finish at %i FPS without widening other goals',fps=>{
+    const halfWidth=25/2-.06,distance=100/3.6/fps;
+    for(const x of [-11.5,0,11.5])expect(crossesGoalOpening(new Vector3(x,1,distance),new Vector3(x,1,-distance),halfWidth)).toBe(true);
+    expect(crossesGoalOpening(new Vector3(12.6,1,4),new Vector3(12.6,1,-4),halfWidth)).toBe(false);
+    expect(crossesGoalOpening(new Vector3(0,4,4),new Vector3(0,4,-4),halfWidth)).toBe(false);
+    expect(crossesGoalOpening(new Vector3(11.5,1,4),new Vector3(11.5,1,-4))).toBe(false);
+  });
+  it('accepts the added lateral opening of the 20% wider SuperBajada goal',()=>{
+    const halfWidth=2.96*1.2/2-.06;
+    for(const x of [-1.65,1.65]) {
+      expect(crossesGoalOpening(new Vector3(x,1,3),new Vector3(x,1,-3),halfWidth)).toBe(true);
+      expect(crossesGoalOpening(new Vector3(x,1,3),new Vector3(x,1,-3))).toBe(false);
+    }
+    expect(crossesGoalOpening(new Vector3(1.8,1,3),new Vector3(1.8,1,-3),halfWidth)).toBe(false);
+  });
   it('works with the local coordinates of a tilted, rotated and moving portal',()=>{
     const rotation=new Quaternion().setFromEuler(new Euler(.4,1.2,.2)),inverse=rotation.clone().invert();
     const oldOrigin=new Vector3(30,7,-12),newOrigin=oldOrigin.clone().add(new Vector3(2,0,0));

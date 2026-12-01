@@ -23,6 +23,12 @@ function setup(){
   return {game,state,ui,scenes};
 }
 describe('Game entry is covered until ready',()=>{
+  it('blocks editor entry for non-admin saves before loading or changing screens',async()=>{
+    const {game,state,ui}=setup();game.progression={isAdmin:()=>false};
+    await game.openEditor();
+    expect(state.screen).toBe('title');expect(ui.showScreen).not.toHaveBeenCalled();
+    expect(game.hud.setVisible).not.toHaveBeenCalled();
+  });
   it('holds gameplay, HUD and intro until readiness and three seconds, and ignores duplicate starts',async()=>{
     const {game,state,ui,scenes}=setup();let ready:()=>void=()=>{};
     game.physics.waitForReady.mockImplementation(()=>new Promise<void>(resolve=>{ready=resolve;}));

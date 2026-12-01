@@ -16,6 +16,8 @@ import {revealUIBackdrop,loadUIImage} from './UIAssets';
 import {CloudTransition} from './CloudTransition';
 import {menuIcon} from './MenuIcons';
 import {LoadingTipPicker} from './LoadingTips';
+import {bindMenuPortraits} from './MenuPortraits';
+import {exportSaveFile} from './SaveFile';
 
 export interface UICallbacks {
   onStartStage: (world: number, level: number, stage: number) => void;
@@ -41,6 +43,7 @@ export class UIManager {
   private charSelectOrigin: "title" | "pause" = "title";
   private titleEntered = false;
   private titleEntryFocusTimer?: ReturnType<typeof setTimeout>;
+  private cleanupTitlePortraits?:()=>void;
   private readonly clouds?:CloudTransition;
   private displayedScreen?:GameScreen;
   private screenReadiness:Promise<unknown>[]=[];
@@ -114,6 +117,7 @@ export class UIManager {
   }
 
   private renderScreen(screen:GameScreen):void {
+    this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.displayedScreen=screen;this.screenReadiness=[];
     if(this.titleEntryFocusTimer!==undefined){clearTimeout(this.titleEntryFocusTimer);this.titleEntryFocusTimer=undefined;}
     if(screen==='title'&&!this.titleEntered)this.audio.stopMenuBGM();
@@ -198,38 +202,33 @@ export class UIManager {
             <span class="logo-mega">MEGA</span>
             <span class="logo-ramp">RAMP</span>
           </h1>
-          <p class="title-tagline">Rony Adri Misi Pao</p>
+          <p class="title-tagline"><span>Rony</span> <span>Adri</span> <span>Misi</span> <span>Pao</span></p>
           </div>
-          <div class="title-character-orbit" aria-hidden="true">${orbitForms.map(({character,skin},i)=>`
-            <span class="title-character-ball" data-orbit-char="${character.id}" data-orbit-skin="${skin.id}" style="--orbit-phase:${i/orbitForms.length*100}%;animation-delay:${-i/orbitForms.length*48}s"><span class="title-ball-face"></span></span>`).join('')}</div>
+          <div class="title-character-orbit" role="group" aria-label="Personajes en órbita">${orbitForms.map(({character,skin},i)=>`
+            <button type="button" class="title-character-ball" data-orbit-char="${character.id}" data-orbit-skin="${skin.id}" aria-label="Hacer sonreír a ${character.name}, ${skin.name}" style="--orbit-phase:${i/orbitForms.length*100}%;animation-delay:${-i/orbitForms.length*48}s"><span class="title-ball-shell"><span class="title-ball-face"></span></span></button>`).join('')}</div>
           </div>
-          ${intro?`<button class="btn btn-main title-entry-play" id="btn-enter-menu" type="button" aria-label="Play: entrar al menú">${menuIcon('play')}<span>Play</span></button>`:''}
+          ${intro?`<button class="btn btn-main title-entry-play" id="btn-enter-menu" type="button" aria-label="Jugar: entrar al menú">${menuIcon('play')}<span>Jugar</span></button>`:''}
         </div>
         <div class="title-menu-panel" ${intro?'inert aria-hidden="true"':''}>
 
           <div class="active-char-preview">
-            <div class="char-avatar-ring" id="title-char-avatar">
-              <!-- Canvas rendered dynamically -->
-            </div>
+            <span class="char-avatar-ring title-ball-shell" id="title-char-avatar" data-character="${activeChar.id}" data-skin="${activeSkin.id}" role="img" aria-label="${activeChar.name}" tabindex="0"><span class="title-ball-face"></span></span>
             <div class="char-preview-info">
               <div class="char-preview-name">${activeChar.name}</div>
               <div class="char-preview-item">${activeSkin.name}</div>
             </div>
           </div>
 
-          <nav class="menu-button-group" aria-label="Acciones principales">
-            <button class="btn btn-main" id="btn-play-game">
-              ${menuIcon('play')}<span class="menu-action-copy"><strong>Jugar</strong></span>
+          <nav class="menu-button-group" aria-label="Acciones principales" style="--menu-action-count:${this.progression.isAdmin()?4:3}">
+            <button class="btn btn-main" id="btn-world-select">
+              ${menuIcon('map')}<span class="menu-action-copy"><strong>Mundos</strong></span>
             </button>
             <button class="btn btn-menu" id="btn-char-select">
               ${menuIcon('ball')}<span class="menu-action-copy"><strong>Personajes</strong></span>
             </button>
-            <button class="btn btn-menu" id="btn-world-select">
-              ${menuIcon('map')}<span class="menu-action-copy"><strong>Mundos</strong></span>
-            </button>
-            <button class="btn btn-menu" id="btn-open-editor">
+            ${this.progression.isAdmin()?`<button class="btn btn-menu" id="btn-open-editor">
               ${menuIcon('hammer')}<span class="menu-action-copy"><strong>Editor 3D</strong></span>
-            </button>
+            </button>`:''}
             <button class="btn btn-menu btn-secondary" id="btn-options">
               ${menuIcon('gear')}<span class="menu-action-copy"><strong>Opciones</strong></span>
             </button>
@@ -242,26 +241,10 @@ export class UIManager {
     const entryButton=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');
     entryButton?.addEventListener('click',()=>this.enterTitleMenu());
     entryButton?.focus({preventScroll:true});
-    this.root.querySelectorAll<HTMLElement>('.title-character-ball').forEach(ball=>{
-      ball.querySelector('.title-ball-face')!.appendChild(SpriteTextures.getCharacterAvatarCanvas(ball.dataset.orbitChar!,80,ball.dataset.orbitSkin!));
-    });
+    this.cleanupTitlePortraits=bindMenuPortraits(this.root);
     this.screenReadiness.push(revealUIBackdrop(this.root.querySelector<HTMLElement>('.menu-landscape')!,[
       getWorldById(this.state.selectedWorld).image??assetUrl('/assets/maps/overworld_master.jpg'),assetUrl('/assets/maps/overworld_master.jpg')
     ]));
-
-    // Render active character sprite thumbnail on title
-    const avatarRing = this.root.querySelector<HTMLElement>("#title-char-avatar");
-    if (avatarRing) {
-      avatarRing.innerHTML = "";
-      const c = SpriteTextures.getCharacterAvatarCanvas(activeChar.id, 96, activeSkin.id);
-      c.style.cssText =
-        "width: 48px; height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; display: block; position: static !important; pointer-events: none;";
-      avatarRing.appendChild(c);
-    }
-
-    this.root.querySelector("#btn-play-game")?.addEventListener("click", () => {
-      this.showScreen("world-select");
-    });
 
     this.root.querySelector("#btn-char-select")?.addEventListener("click", () => {
       this.charSelectOrigin='title';
@@ -273,6 +256,7 @@ export class UIManager {
     });
 
     this.root.querySelector("#btn-open-editor")?.addEventListener("click", () => {
+      if(!this.progression.isAdmin())return;
       this.callbacks.onOpenEditor();
     });
 
@@ -301,7 +285,7 @@ export class UIManager {
     const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
     this.titleEntryFocusTimer=setTimeout(()=>{
       this.titleEntryFocusTimer=undefined;
-      if(this.state.screen==='title'&&screen?.isConnected)this.root.querySelector<HTMLButtonElement>('#btn-play-game')?.focus({preventScroll:true});
+      if(this.state.screen==='title'&&screen?.isConnected)this.root.querySelector<HTMLButtonElement>('#btn-world-select')?.focus({preventScroll:true});
     },reduce?0:800);
   }
 
@@ -469,7 +453,7 @@ export class UIManager {
         onCharacterChanged: (charId) => {
           this.updateCardSelectionVisuals(charId);
         }
-      }, this.progression.getSelectedSkin(activeCharId),this.progression.getGraphicsQuality());
+      }, this.progression.getSelectedSkin(activeCharId),this.progression.getGraphicsQuality(),this.progression.getFPSLimit()==='30'?30:60);
       this.characterPreview.setBallFinish(this.progression.getBallFinish());
     }
 
@@ -983,7 +967,7 @@ export class UIManager {
     this.audio.playLifeUp();
   }
   private renderOptionsScreen(): void {
-    const allUnlocked = this.progression.isAllUnlocked();
+    const allUnlocked = this.progression.isAdmin() && this.progression.isAllUnlocked();
 
     this.root.innerHTML = `
       <section class="screen options-screen">
@@ -1058,14 +1042,15 @@ export class UIManager {
             <div class="options-camera-note ${this.progression.getCameraMode()===2?'is-active':''}" data-camera-note="2" id="camera-2-description"><strong>Cámara 2</strong><p>Mantiene el encuadre clásico durante el movimiento y se orienta al detenerte.</p></div>
           </div>
           <div class="options-group backup-options">
-            <h3>Tu partida</h3><p>Guarda una copia para conservar tus récords, coleccionables y personajes.</p>
-            <button class="btn btn-secondary" id="backup-export">Exportar partida</button>
-            <button class="btn btn-secondary" id="backup-pick">Importar partida</button>
-            <input id="backup-file" type="file" accept="application/json,.json" hidden />
+            <h3>Tu partida</h3>
+            <button class="btn btn-secondary" id="backup-export">Exportar Partida</button>
+            <button class="btn btn-secondary" id="backup-pick">Importar Partida</button>
+            <button class="btn btn-danger" id="backup-reset">Reiniciar Partida</button>
+            <input id="backup-file" type="file" accept=".json,application/json,text/plain" hidden />
             <p id="backup-preview" role="status" aria-live="polite"></p>
             <button class="btn btn-primary" id="backup-apply" hidden>Sustituir mi partida con esta copia</button>
           </div>
-          <div class="options-footer">
+          ${this.progression.isAdmin()?`<div class="options-footer">
             <button class="btn ${allUnlocked ? "btn-danger" : "btn-secondary"}" id="btn-cheat-unlock" style="width: 100%; font-weight: 800;">
               ${
                 allUnlocked
@@ -1073,8 +1058,17 @@ export class UIManager {
                   : "⭐ Desbloquear Todos los Niveles (Modo Test)"
               }
             </button>
-          </div>
+          </div>`:''}
         </div>
+        <dialog class="save-reset-dialog" id="save-reset-dialog" aria-labelledby="save-reset-heading" aria-describedby="save-reset-description">
+          <h2 id="save-reset-heading">Reiniciar Partida</h2>
+          <p id="save-reset-description">Vas a borrar tu partida, recuerda exportarla para guardarla, ¿Confirmar el borrado?</p>
+          <p id="save-reset-error" role="alert" hidden></p>
+          <div class="save-reset-actions">
+            <button type="button" class="btn btn-secondary" id="save-reset-no" autofocus>No</button>
+            <button type="button" class="btn btn-danger" id="save-reset-yes">Sí</button>
+          </div>
+        </dialog>
       </section>
     `;
 
@@ -1087,11 +1081,46 @@ export class UIManager {
     });
 
     let pendingBackup:string|undefined;
-    this.root.querySelector('#backup-export')?.addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([this.progression.exportBackup()],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=`Mega-RAMP-partida-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+    const resetDialog=this.root.querySelector<HTMLDialogElement>('#save-reset-dialog');
+    this.root.querySelector('#backup-reset')?.addEventListener('click',()=>{
+      const error=this.root.querySelector<HTMLElement>('#save-reset-error');if(error)error.hidden=true;
+      resetDialog?.showModal();
+    });
+    this.root.querySelector('#save-reset-no')?.addEventListener('click',()=>resetDialog?.close());
+    this.root.querySelector('#save-reset-yes')?.addEventListener('click',()=>{
+      try{this.progression.resetProgress();}
+      catch{
+        const error=this.root.querySelector<HTMLElement>('#save-reset-error');
+        if(error){error.hidden=false;error.textContent='No se ha podido borrar la partida guardada. Tu progreso sigue intacto.';}
+        return;
+      }
+      resetDialog?.close();
+      this.state.resetGame();this.state.selectedWorld=1;this.state.selectedLevel=1;this.state.selectedStage=1;
+      this.state.selectedCharacter=this.progression.getSelectedCharacter();
+      this.state.selectedSkin=this.progression.getSelectedSkin(this.state.selectedCharacter);
+      this.callbacks.onSelectCharacter(this.state.selectedCharacter);
+      this.callbacks.onReturnToMenu();
+    });
+    this.root.querySelector('#backup-export')?.addEventListener('click',()=>{
+      void exportSaveFile(this.progression.exportBackup(),`Mega-RAMP-partida-${new Date().toISOString().slice(0,10)}.json`)
+        .then(result=>{const message=this.root.querySelector<HTMLElement>('#backup-preview');if(message&&result!=='cancelled')message.textContent=result==='shared'?'Copia enviada al destino seleccionado.':'Copia preparada. Comprueba los archivos descargados de tu dispositivo.';})
+        .catch(()=>{const message=this.root.querySelector<HTMLElement>('#backup-preview');if(message)message.textContent='No se ha podido exportar la partida. Vuelve a intentarlo.';});
+    });
     const file=this.root.querySelector<HTMLInputElement>('#backup-file'),preview=this.root.querySelector<HTMLElement>('#backup-preview'),apply=this.root.querySelector<HTMLButtonElement>('#backup-apply');
-    this.root.querySelector('#backup-pick')?.addEventListener('click',()=>file?.click());
+    this.root.querySelector('#backup-pick')?.addEventListener('click',()=>{if(file){file.value='';file.click();}});
     file?.addEventListener('change',async()=>{pendingBackup=undefined;if(apply)apply.hidden=true;const selected=file.files?.[0];if(!selected)return;try{if(selected.size>2_000_000)throw new Error('La copia es demasiado grande.');const text=await selected.text(),data=readProgressBackup(text);let completed=0;for(const levels of Object.values(data.worlds))for(const stages of Object.values(levels))for(const stage of Object.values(stages))if(stage.completed)completed++;pendingBackup=text;if(preview)preview.textContent=`Copia válida: ${completed} ${completed===1?'etapa superada':'etapas superadas'}. Importarla sustituirá tu progreso actual. Puedes exportarlo antes de continuar.`;if(apply)apply.hidden=false;}catch(error){if(preview)preview.textContent=error instanceof Error?error.message:'No se ha podido leer la copia.';}});
-    apply?.addEventListener('click',()=>{if(!pendingBackup)return;try{this.progression.importBackup(pendingBackup);this.state.selectedCharacter=this.progression.getSelectedCharacter();this.state.selectedSkin=this.progression.getSelectedSkin(this.state.selectedCharacter);this.callbacks.onSelectCharacter(this.state.selectedCharacter);pendingBackup=undefined;apply.hidden=true;if(preview)preview.textContent='Partida importada y guardada correctamente.';}catch{if(preview)preview.textContent='No se ha podido guardar la copia. Tu partida anterior sigue intacta.';}});    const optSfxSlider = this.root.querySelector<HTMLInputElement>("#opt-slider-sfx");
+    apply?.addEventListener('click',()=>{
+      if(!pendingBackup)return;
+      try{this.progression.importBackup(pendingBackup);}
+      catch{if(preview)preview.textContent='No se ha podido guardar la copia. Tu partida anterior sigue intacta.';return;}
+      this.state.selectedCharacter=this.progression.getSelectedCharacter();
+      this.state.selectedSkin=this.progression.getSelectedSkin(this.state.selectedCharacter);
+      this.callbacks.onSelectCharacter(this.state.selectedCharacter);
+      this.renderOptionsScreen();
+      const notice=this.root.querySelector<HTMLElement>('#backup-preview');
+      if(notice)notice.textContent='Partida importada y guardada correctamente.';
+    });
+    const optSfxSlider = this.root.querySelector<HTMLInputElement>("#opt-slider-sfx");
     const optSfxVal = this.root.querySelector<HTMLElement>("#opt-val-sfx");
     optSfxSlider?.addEventListener("input", () => {
       const vol = Number(optSfxSlider.value) / 100;
@@ -1140,6 +1169,7 @@ export class UIManager {
     });
 
     this.root.querySelector("#btn-cheat-unlock")?.addEventListener("click", () => {
+      if(!this.progression.isAdmin())return;
       if (this.progression.isAllUnlocked()) {
         this.progression.resetToDefaultProgression();
         alert("¡Nubes restablecidas! Solo los niveles superados permanecen desbloqueados.");
@@ -1152,6 +1182,7 @@ export class UIManager {
   }
 
   destroy(): void {
+    this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.destroyed=true;this.clouds?.destroy();
     window.removeEventListener('mega-ramp-save-error',this.saveWarning);clearTimeout(this.noticeTimer);this.root.parentElement?.querySelector('.game-notice')?.remove();
     if(this.titleEntryFocusTimer!==undefined)clearTimeout(this.titleEntryFocusTimer);

@@ -61,7 +61,7 @@ export class Game {
     catch{if(this.recoveryNotice){this.recoveryNotice.textContent='No se pudieron recuperar los gráficos. ';const button=document.createElement('button');button.className='btn';button.textContent='Reintentar';button.onclick=()=>void this.restoreGraphics();this.recoveryNotice.append(button);}}
   }
   private readonly warmGameplay=(event:Event):void=>{
-    if(!(event.target instanceof Element)||!event.target.closest('#btn-play-game,#btn-world-select'))return;
+    if(!(event.target instanceof Element)||!event.target.closest('#btn-world-select'))return;
     void Promise.all([this.physics.waitForReady(),this.scenes.prepareBuilder()]).catch(()=>{/* Stage loading owns retry and the visible error. */});
   };
 
@@ -128,7 +128,22 @@ export class Game {
     if (document.hidden || event?.type === "blur") this.pauseGame();
     this.previousTime = performance.now();
   };
+  private readonly onGameplayKeyDown = (event: KeyboardEvent): void => {
+    this.handleGameplayKeyDown(event);
+  };
+  private handleGameplayKeyDown(event: KeyboardEvent): void {
+    if (this.state.screen !== "gameplay" || this.stageLoading) return;
+    const code = event.code || event.key;
+    if (code === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) this.pauseGame();
+    } else if (code.startsWith("Arrow")) {
+      // Keep game arrows from scrolling the page or changing a focused control.
+      event.preventDefault();
+    }
+  }
   private initialize(): void {
+    window.addEventListener("keydown", this.onGameplayKeyDown);
     window.addEventListener('mega-ramp-effects-change',this.onEffectsChanged);
     this.onEffectsChanged();
     this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
@@ -281,7 +296,7 @@ export class Game {
   }
 
   private async openEditor(): Promise<void> {
-    if (this.stageLoading || this.destroyed) return;
+    if (this.stageLoading || this.destroyed || !this.progression.isAdmin()) return;
     this.cancelStageLoad();
     this.hud.setVisible(false);
     this.touchControls.setVisible(false);
@@ -535,6 +550,7 @@ export class Game {
     }
 
     this.destroyed = true;
+    window.removeEventListener("keydown", this.onGameplayKeyDown);
     window.removeEventListener('mega-ramp-effects-change',this.onEffectsChanged);
     this.root.removeEventListener('mega-ramp-context-lost',this.onContextLost);
     this.root.removeEventListener('mega-ramp-context-restored',this.onContextRestored);

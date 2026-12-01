@@ -10,7 +10,11 @@ import type {LevelData} from '../src/levels/LevelTypes';
 describe('bomb clock',()=>{
  it('has explicit editable limits for every one of the 320 stages',()=>{
   expect(Object.keys(limits)).toHaveLength(320);
-  for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)for(let e=1;e<=10;e++)expect(stageTimeLimit({world:w,level:l,stage:e} as LevelData)).toBeGreaterThanOrEqual(60);
+  for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)for(let e=1;e<=10;e++){
+    const seconds=stageTimeLimit({world:w,level:l,stage:e} as LevelData);
+    expect(seconds).toBe((limits as Record<string,{seconds:number}>)[`${w}_${l}_${e}`].seconds);
+    expect(seconds).toBeGreaterThan(0); // Manual tuning may be below the generator's original 60 s default.
+  }
   expect(stageTimeLimit({world:1,level:1,stage:1,properties:{bombTimeLimit:123}} as unknown as LevelData)).toBe(123);
  });
  it('expires once, clamps remaining time and waits one active second before retry',()=>{
@@ -35,8 +39,8 @@ describe('bomb clock',()=>{
   scene.update(.02);expect(showTimeout).toHaveBeenCalledTimes(1);expect(state.lives).toBe(5);
   state.screen='pause';scene.update(20);expect(state.lives).toBe(5);expect(load).not.toHaveBeenCalled();
   state.screen='gameplay';scene.update(.99);expect(load).not.toHaveBeenCalled();scene.update(.02);
-  expect(state.lives).toBe(4);expect(state.levelRunCollectibles).toBe(5);expect(state.stageCollectibles).toBe(0);expect(load).toHaveBeenCalledTimes(1);expect(hud.showTimeout).toHaveBeenCalledTimes(1);expect(scene.audio.beginBombTimeout).toHaveBeenCalledTimes(1);
-  expect(load).toHaveBeenCalledWith(scene.currentLevelData,{preserveMusic:true});
+  expect(state.lives).toBe(4);expect(state.levelRunCollectibles).toBe(8);expect(state.stageCollectibles).toBe(3);expect(load).toHaveBeenCalledTimes(1);expect(hud.showTimeout).toHaveBeenCalledTimes(1);expect(scene.audio.beginBombTimeout).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledWith(scene.currentLevelData,{preserveMusic:true,preserveCollectibles:true});
  });
  it.each(['fall','lava','enemy','canoe','vehicle','cold','crush','painting','rex'])('resets the fuse and warnings on %s without resetting the total elapsed timer',reason=>{
   const state=new GameState();state.elapsedTime=55;state.stageCollectibles=4;state.levelRunCollectibles=8;

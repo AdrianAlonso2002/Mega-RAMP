@@ -1,0 +1,50 @@
+[
+  {
+    "screen": "menu-performance",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-static-low",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-static-low",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-static-reduced",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-static-reduced",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "map-video-high",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  }
+]

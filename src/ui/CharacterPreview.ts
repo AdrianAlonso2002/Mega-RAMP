@@ -9,6 +9,7 @@ import { SpriteTextures, type CharacterState } from "../rendering/SpriteTextures
 import { AudioManager } from "../audio/AudioManager";
 import {CollectibleVisual} from '../rendering/CollectibleVisual';
 import type {GraphicsQuality} from '../rendering/GraphicsQuality';
+import {FramePacer} from '../core/FramePacer';
 
 export interface CharacterPreviewCallbacks {
   onConfirm?: (characterId: string) => void;
@@ -72,6 +73,7 @@ export class CharacterPreview {
   private throttleFactor = 0;
   private collectedCount = 0;
   private lastTime = performance.now();
+  private readonly framePacer=new FramePacer();
   private simTime = 0;
 
   // Animation State (normal, move, scary, happy)
@@ -101,7 +103,8 @@ export class CharacterPreview {
     initialCharId: string,
     callbacks: CharacterPreviewCallbacks,
     initialSkinId = "normal",
-    private readonly graphicsQuality:GraphicsQuality='medium'
+    private readonly graphicsQuality:GraphicsQuality='medium',
+    private readonly fpsLimit:30|60=60
   ) {
     this.container = parent;
     this.callbacks = callbacks;
@@ -568,6 +571,10 @@ export class CharacterPreview {
   private startLoop(): void {
     const loop = (time: number) => {
       if (this.isDestroyed) return;
+      if(!this.framePacer.shouldRender(time,this.fpsLimit)) {
+        this.animRafId=requestAnimationFrame(loop);
+        return;
+      }
       const dt = Math.min(0.05, (time - this.lastTime) / 1000);
       this.lastTime = time;
       this.simTime += dt;

@@ -1,4 +1,4 @@
-import type RAPIER from "@dimforge/rapier3d-compat";
+import RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { afterAll,beforeAll,describe,expect,it,vi } from "vitest";
 import { InputManager } from "../src/input/InputManager";
@@ -7,6 +7,7 @@ import { LevelBuilder } from "../src/levels/LevelBuilder";
 import { applyRequestedStageUpdates } from "../src/levels/RequestedStageUpdates";
 import { WORLD_05_LEVEL_03_STAGES as stages } from "../src/levels/world-05/level-03-stages";
 import { SellaLevel } from "../src/levels/world-05/SellaLevel";
+import {sellaGoalWidth} from '../src/levels/world-05/SellaCanoeTuning';
 import { animateCanoePaddles,createSellaModel } from "../src/levels/world-05/SellaModels";
 import { canoePaddles,sampleSellaRiver } from "../src/levels/world-05/SellaRiver";
 import type { SellaWater } from "../src/levels/world-05/SellaWater";
@@ -41,7 +42,7 @@ async function setup(stage=1,collisions=true,gulls=true,current?:number,pace?:nu
       for(const mesh of model.meshes) {
         const geo=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld),points=geo.getAttribute("position");
         const index=geo.index ? new Uint32Array(geo.index.array) : Uint32Array.from({length:points.count},(_,i)=>i);
-        level.addHazard(physics.createTrimeshCollider(points.array as Float32Array,index,.035,.72));geo.dispose();
+        level.addHazard(physics.createTrimeshCollider(points.array as Float32Array,index,.035,.72),obj.properties?.subType==="asturias_sella_rock");geo.dispose();
       }
     }
   }
@@ -70,6 +71,12 @@ async function setup(stage=1,collisions=true,gulls=true,current?:number,pace?:nu
 }
 
 describe("Sella: ten stages and shared models",()=>{
+  it('shares the river-wide finish with the editor and follows saved river dimensions',()=>{
+    expect(sellaGoalWidth(stages[10])).toBe(25);expect(sellaGoalWidth(stages[9])).toBe(2.96);
+    expect(sellaGoalWidth(stages[7])).toBeCloseTo(2.96*1.2);
+    const custom=structuredClone(stages[10]),river=custom.objects.find(o=>o.properties?.subType==='asturias_sella_river')!;
+    river.scale.x=2;expect(sellaGoalWidth(custom)).toBe(50);
+  });
   it("builds all ten complete game scenes with their vehicle, collisions and collectibles",async()=>{
     const gradient={addColorStop:()=>{}};
     const context=new Proxy({}, {get:(_target,key)=>key==="createLinearGradient" || key==="createRadialGradient" ? ()=>gradient : key==="measureText" ? ()=>({width:100}) : ()=>{}});
@@ -86,6 +93,17 @@ describe("Sella: ten stages and shared models",()=>{
         expect(scene.collidableMeshes.length).toBeGreaterThan(1);
         expect(scene.waterBlocks).toHaveLength(1);
         expect(scene.waterBlocks[0].river).toBeDefined();expect(scene.waterBlocks[0].passable).toBe(true);
+        const portalWidth=(scene.goal!.portalMesh!.geometry as THREE.PlaneGeometry).parameters.width;
+        expect(portalWidth).toBeCloseTo(data.stage===10?scene.canoe!.width:data.stage===7?2.96*1.2:2.96);
+        expect(scene.canoe!.goalOpeningWidth).toBeCloseTo(portalWidth);
+        if(data.stage===10){
+          scene.group.updateMatrixWorld(true);physics.step(1/60);
+          for(const x of [-11.5,-1.7,0,1.7,11.5]){
+            const origin=scene.goal!.position.clone().add(new THREE.Vector3(x,1.5,2));
+            const ray=physics.getWorld()!.castRay(new RAPIER.Ray(origin,{x:0,y:0,z:-1}),4,true);
+            expect(ray,`MegaBajada: clear finish at x=${x}`).toBeNull();
+          }
+        }
         if(data.stage===3) {
           const leaves=scene.group.getObjectByName("sella-leaves") as THREE.InstancedMesh;
           const matrix=new THREE.Matrix4();leaves.getMatrixAt(leaves.count-1,matrix);matrix.premultiply(leaves.matrixWorld);
@@ -366,12 +384,14 @@ describe("Sella canoe real physics",()=>{
     [["KeyW","KeyA","KeyD"],0,true,true],
     [["KeyS","KeyA"],-1,true,false],
     [["KeyS","KeyD"],1,false,true],
-    [["KeyS","KeyA","KeyD"],0,true,true]
+    [["KeyS","KeyA","KeyD"],0,true,true],
+    [["ArrowUp","ArrowLeft","ArrowRight"],0,true,true],
+    [["ArrowDown","ArrowLeft","ArrowRight"],0,true,true]
   ] as const) it(`matches ${keys.join("+")} to the requested paddle animation, thrust and turn`,async()=>{
     const scene=await setup(1,false,false,0),target=new EventTarget();
     vi.stubGlobal("window",target);const input=new InputManager();
     try {
-      const braking=keys[0]==="KeyS";
+      const braking=keys[0]==="KeyS" || keys[0]==="ArrowDown";
       scene.step(0,0);
       if(braking) scene.boat().setLinvel({x:0,y:0,z:-8},true);
       for(const code of keys) target.dispatchEvent(Object.assign(new Event("keydown"),{code}));
@@ -550,16 +570,72 @@ describe("Sella canoe real physics",()=>{
     } finally {f.dispose();}
   });
 
-  it("breaks against rocks and shores and restores the vehicle on reset",async()=>{
+  it("breaks against rocks at speed and shores, and restores the vehicle on reset",async()=>{
     const f=await setup(4);try {
       f.step();const rock=f.data.objects.find(o=>o.properties?.sellaAction==="rock")!;
       f.boat().setTranslation({...rock.position,y:rock.position.y+.45},true);
+      f.boat().setLinvel({x:0,y:0,z:-8},true);
       let failed=false;for(let i=0;i<8;i++) if(f.step(0,0).fellOut) failed=true;
       expect(failed).toBe(true);expect(f.level.broken).toBe(true);
       f.level.reset();f.player.respawn();f.step(0,0);expect(f.level.broken).toBe(false);
       const p=f.boat().translation();f.boat().setTranslation({x:f.level.width/2,y:p.y,z:p.z},true);
       expect(f.step(0,0).fellOut).toBe(true);
     } finally {f.dispose();}
+  });
+
+  for(const fps of [30,60])for(const kmh of [0,5,9.9,10,10.1,20,100])it(`rock contact at ${kmh} km/h follows the safe threshold at ${fps} FPS`,async()=>{
+    const f=await setup(1,false,false,0);try{
+      f.step(0,0);const body=f.boat(),start=body.translation();
+      const rock=f.physics.createBoxCollider({x:start.x,y:start.y,z:start.z-2.4},{x:0,y:0,z:0,w:1},{x:3,y:2,z:.4},.2,.05)!;
+      f.level.addHazard(rock,true);body.setLinvel({x:0,y:0,z:-kmh/3.6},true);
+      f.physics.step(1/fps);
+      let contact=false;const world=f.physics.getWorld()!;
+      world.contactPair(body.collider(0),rock,manifold=>{if(manifold.numSolverContacts()>0)contact=true;});
+      // A fast collision may already have stopped the boat by this point; its incoming speed still counts.
+      if(kmh>=20)expect(Math.abs(body.linvel().z)*3.6).toBeLessThan(10);
+      if(kmh<=10)expect(contact).toBe(true);
+      const motion=f.level.update(1/fps,{horizontal:0,vertical:0},f.player);
+      expect(f.level.broken).toBe(kmh>10);expect(motion?.fellOut).toBe(kmh>10);
+      expect(body.isEnabled()).toBe(kmh<=10);
+      if(kmh<=10)expect(body.translation().z).toBeGreaterThan(start.z-.3); // Still a solid obstacle.
+    }finally{f.dispose();}
+  });
+
+  it('keeps banks and other hazards dangerous even when the canoe is stationary',async()=>{
+    const f=await setup(1,false,false,0);try{
+      f.step(0,0);const body=f.boat(),p=body.translation();
+      const bank=f.physics.createBoxCollider({x:p.x,y:p.y,z:p.z-2.4},{x:0,y:0,z:0,w:1},{x:3,y:2,z:.4},.2,.05)!;
+      f.level.addHazard(bank);body.setLinvel({x:0,y:0,z:0},true);f.physics.step(1/60);
+      expect(f.level.update(1/60,{horizontal:0,vertical:0},f.player)?.fellOut).toBe(true);expect(f.level.broken).toBe(true);
+    }finally{f.dispose();}
+  });
+
+  it('clears a pending fast impact when restarting the canoe',async()=>{
+    const f=await setup(1,false,false,0);try{
+      f.step(0,0);const body=f.boat(),p=body.translation();
+      const rock=f.physics.createBoxCollider({x:p.x,y:p.y,z:p.z-2.4},{x:0,y:0,z:0,w:1},{x:3,y:2,z:.4},.2,.05)!;
+      f.level.addHazard(rock,true);body.setLinvel({x:0,y:0,z:-8},true);f.physics.step(1/30);
+      f.level.reset();f.player.respawn();f.step(0,0);body.setLinvel({x:0,y:0,z:0},true);f.physics.step(1/60);
+      expect(f.level.update(1/60,{horizontal:0,vertical:0},f.player)?.fellOut).toBe(false);expect(f.level.broken).toBe(false);
+    }finally{f.dispose();}
+  });
+
+  it('samples every fixed physics substep and releases the callbacks',async()=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    try{
+      const phases:string[]=[],before=physics.onBeforeStep(()=>phases.push('before')),after=physics.onAfterStep(()=>phases.push('after'));
+      physics.step(1/30);expect(phases).toEqual(['before','after','before','after']);
+      before();after();physics.step(1/30);expect(phases).toHaveLength(4);
+    }finally{physics.destroy();}
+  });
+
+  it('does not install the slow-rock rule outside M5-N3',async()=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    try{
+      const before=vi.spyOn(physics,'onBeforeStep'),after=vi.spyOn(physics,'onAfterStep');
+      const data=structuredClone(stages[1]);data.level=4;const level=new SellaLevel(data,physics);
+      expect(before).not.toHaveBeenCalled();expect(after).not.toHaveBeenCalled();level.destroy();
+    }finally{physics.destroy();}
   });
 
   it("keeps Correr5 on foot and treats falling into the river as a loss",async()=>{
@@ -587,6 +663,18 @@ describe("Sella canoe real physics",()=>{
       cross(3,1.5);expect(f.level.finishRequested).toBe(false);
       cross(0,5);expect(f.level.finishRequested).toBe(false);
       cross(0,1.5);expect(f.level.finishRequested).toBe(true);
+    }finally{f.dispose();}
+  });
+
+  it('accepts both river lanes at the MegaBajada finish and rejects the outside of its frame',async()=>{
+    const f=await setup(10,false,false);try{
+      expect(f.level.goalOpeningWidth).toBe(f.level.width);
+      const detector=f.level as unknown as {checkFinish(a:THREE.Vector3,b:THREE.Vector3):void};
+      for(const [x,accepted]of [[-11.5,true],[11.5,true],[12.6,false]] as const){
+        f.level.finishRequested=false;
+        const point=(z:number)=>new THREE.Vector3(x,1.2,z).applyQuaternion(f.goal.quaternion!).add(f.goal.position);
+        detector.checkFinish(point(8),point(-8));expect(f.level.finishRequested).toBe(accepted);
+      }
     }finally{f.dispose();}
   });
 

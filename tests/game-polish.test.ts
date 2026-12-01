@@ -7,9 +7,43 @@ import { ProgressionManager } from "../src/progression/ProgressionManager";
 import { levelSound } from "../src/audio/LevelSound";
 import { Camera } from "../src/rendering/Camera";
 import * as THREE from "three";
+import { AudioManager } from "../src/audio/AudioManager";
 vi.mock("../src/physics/PhysicsWorld", () => ({ PhysicsWorld: class {} }));
 vi.mock("../src/game/SceneManager", () => ({ SceneManager: class {} }));
 afterEach(() => vi.unstubAllGlobals());
+
+it("pauses on Escape during gameplay, clears held controls and ignores repeats or menus", async () => {
+  const { Game } = await import("../src/game/Game");
+  const game = Object.create(Game.prototype) as any;
+  const reset = vi.fn(), visible = vi.fn(), showScreen = vi.fn();
+  const audio = vi.spyOn(AudioManager, "getInstance").mockReturnValue({ stopSnoring: vi.fn() } as any);
+  Object.assign(game, {
+    state: { screen: "gameplay" }, stageLoading: false,
+    input: { reset }, touchControls: { reset, setVisible: visible },
+    hud: { setVisible: visible }, ui: { showScreen },
+  });
+  const escape = (repeat = false) => Object.assign(new Event("keydown", { cancelable: true }), { code: "Escape", repeat });
+  try {
+    game.handleGameplayKeyDown(escape(true));
+    expect(game.state.screen).toBe("gameplay");
+    const event = escape(); game.handleGameplayKeyDown(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(game.state.screen).toBe("pause");
+    expect(reset).toHaveBeenCalledTimes(2);
+    expect(showScreen).toHaveBeenCalledExactlyOnceWith("pause");
+    for (const screen of ["pause", "title", "editor", "characters", "level-clear"]) {
+      game.state.screen = screen; game.handleGameplayKeyDown(escape());
+      expect(game.state.screen).toBe(screen);
+    }
+    expect(showScreen).toHaveBeenCalledOnce();
+    game.state.screen = "gameplay";
+    const arrow = Object.assign(new Event("keydown", { cancelable: true }), { key: "ArrowUp" });
+    game.handleGameplayKeyDown(arrow);
+    expect(arrow.defaultPrevented).toBe(true);
+    game.stageLoading = true; game.handleGameplayKeyDown(escape());
+    expect(game.state.screen).toBe("gameplay");
+  } finally { audio.mockRestore(); }
+});
 function performanceFixture() {
   let scale = 1;
   const renderer = {

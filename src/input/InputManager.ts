@@ -36,13 +36,18 @@ export class InputManager {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    this.keys.add(event.code);
+    this.keys.add(this.keyCode(event));
     this.pendingKeyPress = true;
   };
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.code);
+    this.keys.delete(this.keyCode(event));
   };
+
+  private keyCode(event: KeyboardEvent): string {
+    // Some virtual keyboards omit code, but still report the named arrow key.
+    return event.code || (event.key === "Shift" ? "ShiftLeft" : event.key);
+  }
 
   update(): void {
     this.frameKeyPress = this.pendingKeyPress;
@@ -68,9 +73,9 @@ export class InputManager {
 
     this.axis.horizontal = horizontal;
     this.axis.vertical = vertical;
-    this.axis.bothPaddles =
-      (this.keys.has("KeyA") || this.keys.has("ArrowLeft")) &&
-      (this.keys.has("KeyD") || this.keys.has("ArrowRight"));
+    const leftPaddle = this.keys.has("KeyA") || this.keys.has("ArrowLeft");
+    const rightPaddle = this.keys.has("KeyD") || this.keys.has("ArrowRight");
+    this.axis.bothPaddles = leftPaddle && rightPaddle;
   }
 
   getAxis(): InputAxis {

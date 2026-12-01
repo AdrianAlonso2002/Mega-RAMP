@@ -40,9 +40,17 @@ export class MapBackdrop {
       return;
     }
     this.reveal();
+    const source=this.video.dataset?.src;
+    if(source){
+      this.video.src=source;
+      delete this.video.dataset.src;
+      this.video.preload='auto';
+      this.video.load();
+    }
     // A rejection from a previous play request must never hide a newer successful frame.
     void this.video.play().then(() => {
-      if (generation === this.generation) this.reveal();
+      if(!this.wantsVideo())this.video.pause();
+      else if (generation === this.generation) this.reveal();
     }).catch(() => {
       if (generation === this.generation) this.video.style.opacity = '0';
     });

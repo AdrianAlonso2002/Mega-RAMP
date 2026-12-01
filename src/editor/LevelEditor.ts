@@ -16,6 +16,7 @@ import {stageStartYaw} from '../rendering/StageHeading';
 import {createSpawnMarker,SPAWN_SELECTION} from './SpawnMarker';
 import {stageStorage as localStorage,retireStageHistory} from '../storage/StageStorage';
 import {bikeWheelPose} from '../levels/BikeCourse';
+import {sellaGoalWidth} from '../levels/world-05/SellaCanoeTuning';
 import type { LevelData, LevelObjectData,Vector3Data } from "../levels/LevelTypes";
 import { LevelGenerator } from "../levels/LevelGenerator";
 import { getBakedStage } from "../levels/BakedStages";
@@ -2223,6 +2224,7 @@ export class LevelEditor {
         mesh=createOxfordSkyGoal();
       } else if (obj.type === "goal") {
         const group = new THREE.Group();
+        const openingWidth=sellaGoalWidth(this.levelData),postX=openingWidth/2+.22,beamWidth=2*postX+.5;
 
         const postMat = new THREE.MeshStandardMaterial({
           color: isSelected ? 0xffd700 : 0xd4af37,
@@ -2232,12 +2234,12 @@ export class LevelEditor {
 
         // Left post (square, sits on ground)
         const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
-        leftPost.position.set(-1.7, 1.59, 0);
+        leftPost.position.set(-postX, 1.59, 0);
         group.add(leftPost);
 
         // Right post (square, sits on ground)
         const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
-        rightPost.position.set(1.7, 1.59, 0);
+        rightPost.position.set(postX, 1.59, 0);
         group.add(rightPost);
 
         // Top lintel beam (depth 0.48 crowns posts cleanly at y=3.18 without z-fighting)
@@ -2246,12 +2248,12 @@ export class LevelEditor {
           metalness: 0.6,
           roughness: 0.3
         });
-        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.44, 0.48), beamMat);
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(beamWidth, 0.44, 0.48), beamMat);
         topBeam.position.set(0, 3.40, 0);
         group.add(topBeam);
 
         // Shimmering clean energy portal membrane inside (flush to ground)
-        const portalGeo = new THREE.PlaneGeometry(2.96, 3.16);
+        const portalGeo = new THREE.PlaneGeometry(openingWidth, 3.16);
         const portalMat = new THREE.MeshBasicMaterial({
           color: 0x00e5ff,
           transparent: true,
@@ -2265,7 +2267,7 @@ export class LevelEditor {
         group.add(portalMesh);
 
         if (isSelected) {
-          const goalBoxGeo = new THREE.BoxGeometry(3.9, 3.65, 0.6);
+          const goalBoxGeo = new THREE.BoxGeometry(beamWidth, 3.65, 0.6);
           const edges = new THREE.EdgesGeometry(goalBoxGeo);
           const lineMat = new THREE.LineBasicMaterial({ color: 0xffd700, linewidth: 2 });
           const wire = new THREE.LineSegments(edges, lineMat);

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Save controls QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {getWorldById} from '/src/levels/WorldDefinitions.ts';
+const errors=[];const check=(condition,message)=>{if(!condition)errors.push(message);};
+window.addEventListener('error',event=>errors.push(event.message));
+localStorage.clear();
+const progression=new ProgressionManager(),state=new GameState();let returned=0;
+const ui=new UIManager(document.querySelector('#app'),state,progression,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){returned++;}});
+const find=selector=>document.querySelector(selector);
+const setAdmin=admin=>{const backup=JSON.parse(progression.exportBackup());backup.progress.admin=admin;progression.importBackup(JSON.stringify(backup));};
+try{
+  ui.renderScreen('options');
+  check(!find('#btn-cheat-unlock'),'Non-admin sees unlock cheat');
+  check(!find('.backup-options').textContent.includes('Guarda una copia'),'Removed backup text remains');
+  check(['Exportar Partida','Importar Partida','Reiniciar Partida'].every(label=>find('.backup-options').textContent.includes(label)),'Save buttons missing');
+  setAdmin(true);ui.renderScreen('options');check(!!find('#btn-cheat-unlock'),'Admin unlock button absent');
+  const staleButton=find('#btn-cheat-unlock');setAdmin(false);staleButton.click();
+  check(!progression.isStageUnlocked(1,1,2),'Stale cheat bypasses admin check');
+  for(const admin of [false,true]){
+    setAdmin(admin);ui.renderScreen('world-select');
+    const map=ui.overworldMap;map.expandWorld(1,false,true);
+    const node=map.getLevelNodesForWorld(getWorldById(1))[0];map.selectLevelNode(node,false,true);
+    check(!!find('#btn-test-clear-level')===admin,'Map test button disagrees with admin flag');
+  }
+  progression.completeStage(1,1,1,12,8);state.levelRunCollectibles=8;
+  ui.renderScreen('options');
+  let before=localStorage.getItem('monkey-ball-progress-v1');
+  find('#backup-reset').click();
+  check(find('#save-reset-dialog').open,'Reset dialog failed to open');
+  check(document.activeElement===find('#save-reset-no'),'Cancel is not focused');
+  find('#save-reset-no').click();
+  check(!find('#save-reset-dialog').open,'No failed to close dialog');
+  check(localStorage.getItem('monkey-ball-progress-v1')===before&&returned===0,'No changed the save');
+  find('#backup-reset').click();
+  const original=Storage.prototype.setItem;
+  try{
+    Storage.prototype.setItem=function(key,value){if(key==='monkey-ball-progress-v1')throw Error('QA storage failure');return original.call(this,key,value);};
+    find('#save-reset-yes').click();
+    check(find('#save-reset-dialog').open&&!find('#save-reset-error').hidden,'Reset storage failure not shown');
+    check(localStorage.getItem('monkey-ball-progress-v1')===before&&progression.getStage(1,1,1).completed,'Failed reset lost progress');
+  }finally{Storage.prototype.setItem=original;}
+  find('#save-reset-yes').click();
+  check(returned===1&&!find('#save-reset-dialog').open,'Yes did not finish reset');
+  check(!progression.isAdmin()&&!new ProgressionManager().getStage(1,1,1).completed,'Reset was not persisted');
+  check(state.levelRunCollectibles===0&&state.selectedWorld===1&&state.selectedLevel===1,'Run state not reset');
+  ui.renderScreen('options');find('#backup-reset').click();
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+  const dialog=find('#save-reset-dialog'),rect=dialog.getBoundingClientRect();
+  check(rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,'Dialog outside viewport');
+  check(dialog.scrollWidth<=dialog.clientWidth,'Dialog horizontal overflow');
+  for(const id of ['#save-reset-no','#save-reset-yes']){
+    const r=find(id).getBoundingClientRect();check(r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,'Confirmation button clipped');
+  }
+}catch(error){errors.push(error.stack||error.message);}
+setTimeout(()=>{const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen:'save-controls',width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,outside:[],errors});document.body.append(output);},1800);
+</script></body></html>

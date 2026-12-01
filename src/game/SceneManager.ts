@@ -1,4 +1,4 @@
-import {StageClock,stageTimeLimit} from './StageClock';
+import {StageClock,stageTimeLimit,stageChallengeTime} from './StageClock';
 import {crossesCircularGoalOpening} from './CircularGoalCrossing';
 import { crossesGoalOpening } from "./GoalCrossing";
 import { assetUrl } from "../core/AssetUrl";
@@ -67,6 +67,7 @@ export class SceneManager {
   private currentLevel: BuiltLevel | null = null;
   private currentLevelData: LevelData | null = null;
   private stageClock = new StageClock(60);
+  private stageChallengeSeconds=0;
   private timeoutShown = false;
 
   private isStageCompleted = false;
@@ -263,6 +264,7 @@ export class SceneManager {
     if(options.signal?.aborted||!this.context)return;
     this.currentLevelData = levelData;
     this.stageClock = new StageClock(stageTimeLimit(levelData));
+    this.stageChallengeSeconds=stageChallengeTime(levelData);
     this.context.state.timeLimit=this.stageClock.limit;
     this.context.hud.setBombLimit(this.stageClock.limit);
     delete this.scene.userData.artPreviewData;this.artPreview=undefined;
@@ -335,13 +337,16 @@ export class SceneManager {
     })]);
   }
 
-  loadCustomLevel(data: LevelData,options:{deferIntro?:boolean;preserveMusic?:boolean}={}): void {
+  loadCustomLevel(data: LevelData,options:{deferIntro?:boolean;preserveMusic?:boolean;preserveCollectibles?:boolean}={}): void {
     if (!this.context) return;
 
+    const collectedIds=options.preserveCollectibles
+      ? new Set(this.currentLevel?.collectibles.filter(item=>item.collected).map(item=>item.id))
+      : undefined;
     this.isStageCompleted = false;
     this.respawnCooldown = 0;
     this.context.state.elapsedTime = 0;
-    this.context.state.stageCollectibles = 0;
+    if(!options.preserveCollectibles)this.context.state.stageCollectibles = 0;
     this.context.hud.clearBanner();
     this.cleanupCurrentStage();
 
@@ -349,6 +354,7 @@ export class SceneManager {
     const charDef = getCharacterById(this.context.state.selectedCharacter, this.context.state.selectedSkin);
     this.currentLevelData = data;
     this.stageClock = new StageClock(stageTimeLimit(data));
+    this.stageChallengeSeconds=stageChallengeTime(data);
     this.context.state.timeLimit=this.stageClock.limit;
     this.context.hud.setBombLimit(this.stageClock.limit);
     delete this.scene.userData.artPreviewData;this.artPreview=undefined;
@@ -372,6 +378,9 @@ export class SceneManager {
       charDef.collectibleId,
       this.currentQuality
     );
+    if(collectedIds)for(const item of this.currentLevel.collectibles) {
+      if(collectedIds.has(item.id)) {item.collected=true;item.mesh.visible=false;}
+    }
     this.scene.add(this.currentLevel.group);
     this.configureBusCamera();
 
@@ -551,9 +560,8 @@ export class SceneManager {
         if(clockState==="restart") {
           const data=this.currentLevelData;
           const gameOver=this.context.state.loseLife();
-          this.context.state.resetStage();
           if(gameOver) {this.isGameOverTriggered=true;this.isStageCompleted=true;this.context.onGameOver();}
-          else if(data)this.loadCustomLevel(data,{preserveMusic:true});
+          else if(data)this.loadCustomLevel(data,{preserveMusic:true,preserveCollectibles:true});
         }
         return;
       }
@@ -659,12 +667,12 @@ export class SceneManager {
       this.goalTeleportVersion=teleportVersion;
       const circle=goal.mesh.userData.goalCircle as {radius:number;centerY:number}|undefined;
       const from=this.goalSampleValid?this.previousGoalLocal:this.tempDiff;
-      const crossed=circle?crossesCircularGoalOpening(from,this.tempDiff,circle.radius,circle.centerY):crossesGoalOpening(from,this.tempDiff);
+      const crossed=circle?crossesCircularGoalOpening(from,this.tempDiff,circle.radius,circle.centerY):crossesGoalOpening(from,this.tempDiff,Number(goal.mesh.userData.goalHalfWidth??1.42));
       this.previousGoalLocal.copy(this.tempDiff);
       this.goalSampleValid = true;
 
       // Crossing through portal frame opening:
-      // Inner post clear width is |localX| <= 1.42
+      // Standard clear width is |localX| <= 1.42; wide finishes use their actual opening.
       // Vertical height opening is localY between 0.1 and 3.2
       // Half or more of the ball (radius 0.5) must cross the portal threshold: |localZ| <= 0.40
       if (
@@ -687,15 +695,17 @@ export class SceneManager {
         this.updateKitsuneLighting(false);
         this.player.setHappy(true);
         this.audio.updateRoll(0);
-        this.audio.playGoal();
+        const challengeBeaten=this.stageClock.beatsChallenge(this.stageChallengeSeconds);
+        this.audio.playGoal(challengeBeaten);
         this.atmosphere.burst(playerPos,'goal');
         this.audio.playTeleport();
 
         // Project the 3D Goal's top lintel beam into screen coordinates so confetti erupts from above the portal
         const goalQuat = goal.quaternion || this.tempGoalQuat.setFromEuler(new THREE.Euler(0, goal.rotationY ?? 0, 0, "YXZ"));
-        const leftWorld = new THREE.Vector3(-1.7, 3.45, 0).applyQuaternion(goalQuat).add(goal.position);
-        const rightWorld = new THREE.Vector3(1.7, 3.45, 0).applyQuaternion(goalQuat).add(goal.position);
-        const centerWorld = new THREE.Vector3(0, 3.45, 0).applyQuaternion(goalQuat).add(goal.position);
+        const postX=Number(goal.mesh.userData.goalPostX??1.7);
+        const leftWorld = new THREE.Vector3(-postX, 3.45, 0).multiply(goal.mesh.scale).applyQuaternion(goalQuat).add(goal.position);
+        const rightWorld = new THREE.Vector3(postX, 3.45, 0).multiply(goal.mesh.scale).applyQuaternion(goalQuat).add(goal.position);
+        const centerWorld = new THREE.Vector3(0, 3.45, 0).multiply(goal.mesh.scale).applyQuaternion(goalQuat).add(goal.position);
 
         const cam = this.context.camera.object;
         leftWorld.project(cam);
@@ -717,9 +727,9 @@ export class SceneManager {
             ? { left: leftScreen, right: rightScreen, center: centerScreen }
             : undefined;
 
-        this.context.hud.triggerConfetti(goalBeamOrigin);
-        this.context.hud.triggerTeleport(2500);
-        this.context.hud.showBanner("¡META!", 2100, "#ffd700");
+        this.context.hud.triggerConfetti(goalBeamOrigin,challengeBeaten);
+        this.context.hud.triggerTeleport(2500,challengeBeaten);
+        this.context.hud.showBanner(challengeBeaten?"¡RAPIDÍSIMO!":"¡META!",2100,challengeBeaten?"#ffcf54":"#ffd700");
 
         // Record stage metrics into the run accumulator (only committed upon completing stage 10)
         const currentStage = this.context.state.selectedStage;

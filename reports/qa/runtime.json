@@ -48,6 +48,58 @@
       {
         "name": "World 8 enters gameplay",
         "pass": true
+      },
+      {
+        "name": "Sella authored rocks register their collision category",
+        "pass": true
+      },
+      {
+        "name": "Slow rock contact keeps the canoe intact",
+        "pass": true
+      },
+      {
+        "name": "Fast rock contact breaks the canoe after solver slowdown",
+        "pass": true
+      },
+      {
+        "name": "MegaBajada portal matches the river width",
+        "pass": true
+      },
+      {
+        "name": "MegaBajada finish accepts river lane -11.5",
+        "pass": true
+      },
+      {
+        "name": "MegaBajada portal matches the river width",
+        "pass": true
+      },
+      {
+        "name": "MegaBajada finish accepts river lane 11.5",
+        "pass": true
+      },
+      {
+        "name": "Normal stage keeps standard celebration",
+        "pass": true
+      },
+      {
+        "name": "Normal goal retains blue effects",
+        "pass": true
+      },
+      {
+        "name": "Normal goal celebrates only once",
+        "pass": true
+      },
+      {
+        "name": "Fast stage uses challenge sound and banner",
+        "pass": true
+      },
+      {
+        "name": "Rapid goal uses warm orange effects",
+        "pass": true
+      },
+      {
+        "name": "Challenge goal celebrates only once",
+        "pass": true
       }
     ],
     "errors": [],
@@ -56,9 +108,9 @@
         "world": 1,
         "level": 1,
         "stage": 1,
-        "buildMs": 1122.6000000014901,
-        "compileMs": 597.5,
-        "totalMs": 2140.2999999988824,
+        "buildMs": 571.5999999977648,
+        "compileMs": 568.1999999992549,
+        "totalMs": 2041.5,
         "drawCalls": 163,
         "geometries": 152,
         "textures": 10,
@@ -68,96 +120,156 @@
         "world": 1,
         "level": 1,
         "stage": 2,
-        "buildMs": 42.90000000037253,
-        "compileMs": 103.39999999850988,
-        "totalMs": 279.80000000074506,
-        "drawCalls": 164,
-        "geometries": 125,
-        "textures": 10,
+        "buildMs": 43.100000001490116,
+        "compileMs": 101.5,
+        "totalMs": 277.0999999977648,
+        "drawCalls": 169,
+        "geometries": 126,
+        "textures": 11,
         "savedDecorationDraws": 0
       },
       {
         "world": 2,
         "level": 1,
         "stage": 1,
-        "buildMs": 78,
-        "compileMs": 40.40000000037253,
-        "totalMs": 185.19999999925494,
-        "drawCalls": 93,
-        "geometries": 86,
-        "textures": 15,
+        "buildMs": 67.19999999925494,
+        "compileMs": 40.80000000074506,
+        "totalMs": 175,
+        "drawCalls": 98,
+        "geometries": 87,
+        "textures": 16,
         "savedDecorationDraws": 0
       },
       {
         "world": 3,
         "level": 1,
         "stage": 1,
-        "buildMs": 64.70000000111759,
-        "compileMs": 54,
-        "totalMs": 209.90000000037253,
-        "drawCalls": 96,
-        "geometries": 89,
-        "textures": 20,
+        "buildMs": 82.90000000223517,
+        "compileMs": 39.599999997764826,
+        "totalMs": 209.80000000074506,
+        "drawCalls": 101,
+        "geometries": 90,
+        "textures": 21,
         "savedDecorationDraws": 0
       },
       {
         "world": 4,
         "level": 1,
         "stage": 1,
-        "buildMs": 74.80000000074506,
-        "compileMs": 77.40000000037253,
-        "totalMs": 258.2999999988824,
-        "drawCalls": 98,
-        "geometries": 91,
-        "textures": 25,
+        "buildMs": 77.10000000149012,
+        "compileMs": 396.80000000074506,
+        "totalMs": 565.6999999992549,
+        "drawCalls": 103,
+        "geometries": 92,
+        "textures": 26,
         "savedDecorationDraws": 11
       },
       {
         "world": 5,
         "level": 1,
         "stage": 1,
-        "buildMs": 94.79999999888241,
-        "compileMs": 200.90000000037253,
-        "totalMs": 383.6000000014901,
-        "drawCalls": 46,
-        "geometries": 39,
-        "textures": 33,
+        "buildMs": 92.5,
+        "compileMs": 297.5,
+        "totalMs": 485,
+        "drawCalls": 51,
+        "geometries": 40,
+        "textures": 34,
         "savedDecorationDraws": 0
       },
       {
         "world": 6,
         "level": 1,
         "stage": 1,
-        "buildMs": 160.5,
-        "compileMs": 55.20000000111759,
-        "totalMs": 311.09999999962747,
-        "drawCalls": 62,
-        "geometries": 60,
-        "textures": 39,
+        "buildMs": 179.30000000074506,
+        "compileMs": 57.5,
+        "totalMs": 342.3999999985099,
+        "drawCalls": 67,
+        "geometries": 61,
+        "textures": 40,
         "savedDecorationDraws": 0
       },
       {
         "world": 7,
         "level": 1,
         "stage": 1,
-        "buildMs": 179.19999999925494,
-        "compileMs": 35.20000000111759,
-        "totalMs": 286.7000000011176,
-        "drawCalls": 46,
-        "geometries": 44,
-        "textures": 37,
+        "buildMs": 134.40000000223517,
+        "compileMs": 42.69999999925494,
+        "totalMs": 259.5999999977648,
+        "drawCalls": 51,
+        "geometries": 45,
+        "textures": 38,
         "savedDecorationDraws": 0
       },
       {
         "world": 8,
         "level": 1,
         "stage": 1,
-        "buildMs": 91.80000000074506,
-        "compileMs": 39.59999999962747,
-        "totalMs": 223.30000000074506,
-        "drawCalls": 54,
-        "geometries": 52,
-        "textures": 44,
+        "buildMs": 81.70000000298023,
+        "compileMs": 45.399999998509884,
+        "totalMs": 230.30000000074506,
+        "drawCalls": 59,
+        "geometries": 53,
+        "textures": 45,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 3,
+        "stage": 4,
+        "buildMs": 136.60000000149012,
+        "compileMs": 103.5,
+        "totalMs": 324.70000000298023,
+        "drawCalls": 33,
+        "geometries": 27,
+        "textures": 41,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 3,
+        "stage": 10,
+        "buildMs": 120.5,
+        "compileMs": 50,
+        "totalMs": 198.30000000074506,
+        "drawCalls": 55,
+        "geometries": 50,
+        "textures": 40,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 3,
+        "stage": 10,
+        "buildMs": 85.69999999925494,
+        "compileMs": 55.19999999925494,
+        "totalMs": 161.19999999925494,
+        "drawCalls": 56,
+        "geometries": 57,
+        "textures": 40,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 51.899999998509884,
+        "compileMs": 47.69999999925494,
+        "totalMs": 111.19999999925494,
+        "drawCalls": 6,
+        "geometries": 7,
+        "textures": 40,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 12.899999998509884,
+        "compileMs": 38.19999999925494,
+        "totalMs": 107.30000000074506,
+        "drawCalls": 163,
+        "geometries": 152,
+        "textures": 41,
         "savedDecorationDraws": 0
       }
     ],

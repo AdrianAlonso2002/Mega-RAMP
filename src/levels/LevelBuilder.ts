@@ -4686,7 +4686,8 @@ export class LevelBuilder {
             physics,
             tempEuler,
             tempQuat,
-            !obj.properties?.norwayGoal&&!museum?.chasing&&obj.properties?.oxfordGoal!=='sky'&&!(kyoto&&data.stage===7)&&!(tokyo&&(data.stage===2||data.stage===3))
+            !obj.properties?.norwayGoal&&!museum?.chasing&&obj.properties?.oxfordGoal!=='sky'&&!(kyoto&&data.stage===7)&&!(tokyo&&(data.stage===2||data.stage===3)),
+            canoe?.goalOpeningWidth??2.96
           );
           root.add(goalGroup);
           if(obj.properties?.goalShape==='circle'){
@@ -4802,7 +4803,7 @@ export class LevelBuilder {
             if(asturiasModel.startsWith("asturias_sella_")) {
               canoe?.attach(obj,decResult.group);
               if(obj.properties?.hasCollision!==false) for(const mesh of decResult.meshes) {
-                if(asturiasModel==="asturias_sella_river" || asturiasModel==="asturias_sella_rock") canoe?.addHazard(attachTerrain(mesh,true));
+                if(asturiasModel==="asturias_sella_river" || asturiasModel==="asturias_sella_rock") canoe?.addHazard(attachTerrain(mesh,true),asturiasModel==="asturias_sella_rock");
               }
               if(asturiasModel==="asturias_sella_river" && obj.properties?.hasCollision!==false) attachSellaTrees(decResult.group,physics,collidableMeshes,collider=>canoe?.addHazard(collider));
               break;
@@ -12727,7 +12728,8 @@ static createStracciatellaConeMesh(
     physics: PhysicsWorld,
     tempEuler: THREE.Euler,
     tempQuat: THREE.Quaternion,
-    physical = true
+    physical = true,
+    openingWidth = 2.96
   ): { group: THREE.Group; portalMesh: THREE.Mesh } {
     const goalY = Math.abs(obj.position.y - 1.6) < 0.1 ? 0.4 : obj.position.y;
     const group = new THREE.Group();
@@ -12744,38 +12746,41 @@ static createStracciatellaConeMesh(
     tempEuler.set(obj.rotation.x, obj.rotation.y, obj.rotation.z, "YXZ");
     tempQuat.setFromEuler(tempEuler);
     const quat = { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w };
+    const postX=openingWidth/2+.22;
+    group.userData.goalHalfWidth=openingWidth/2-.06;
+    group.userData.goalPostX=postX;
 
     // --- Physical Colliders for Square Posts & Top Lintel (Non-traversable, resting on ground) ---
     const goalScale=obj.properties?.searchHidden===true?new THREE.Vector3(obj.scale.x,obj.scale.y,obj.scale.z):new THREE.Vector3(1,1,1);
     group.scale.copy(goalScale);
     // Uses exact quaternion 3D transformation so rotated goals at any angle have 100% accurate physical colliders
     const goalOrigin = new THREE.Vector3(obj.position.x, goalY, obj.position.z);
-    const leftWorld = new THREE.Vector3(-1.7, 1.59, 0).multiply(goalScale).applyQuaternion(tempQuat).add(goalOrigin);
+    const leftWorld = new THREE.Vector3(-postX, 1.59, 0).multiply(goalScale).applyQuaternion(tempQuat).add(goalOrigin);
     if(physical && obj.properties?.museumGoal!=="pyramid" && obj.properties?.cangasAction !== "fabadaGoal" && obj.properties?.sellaAction!=="landingGoal" && obj.properties?.covadongaAction!=="cannonGoal") physics.createBoxCollider(leftWorld, quat, { x: 0.22*goalScale.x, y: 1.59*goalScale.y, z: 0.22*goalScale.z }, 0.75, 0.4);
 
-    const rightWorld = new THREE.Vector3(1.7, 1.59, 0).multiply(goalScale).applyQuaternion(tempQuat).add(goalOrigin);
+    const rightWorld = new THREE.Vector3(postX, 1.59, 0).multiply(goalScale).applyQuaternion(tempQuat).add(goalOrigin);
     if(physical && obj.properties?.museumGoal!=="pyramid" && obj.properties?.cangasAction !== "fabadaGoal" && obj.properties?.sellaAction!=="landingGoal" && obj.properties?.covadongaAction!=="cannonGoal") physics.createBoxCollider(rightWorld, quat, { x: 0.22*goalScale.x, y: 1.59*goalScale.y, z: 0.22*goalScale.z }, 0.75, 0.4);
 
     const beamWorld = new THREE.Vector3(0, 3.40, 0).multiply(goalScale).applyQuaternion(tempQuat).add(goalOrigin);
-    if(physical && obj.properties?.museumGoal!=="pyramid" && obj.properties?.cangasAction !== "fabadaGoal" && obj.properties?.sellaAction!=="landingGoal" && obj.properties?.covadongaAction!=="cannonGoal") physics.createBoxCollider(beamWorld, quat, { x: 1.95*goalScale.x, y: 0.22*goalScale.y, z: 0.24*goalScale.z }, 0.75, 0.4);
+    if(physical && obj.properties?.museumGoal!=="pyramid" && obj.properties?.cangasAction !== "fabadaGoal" && obj.properties?.sellaAction!=="landingGoal" && obj.properties?.covadongaAction!=="cannonGoal") physics.createBoxCollider(beamWorld, quat, { x: (postX+.25)*goalScale.x, y: 0.22*goalScale.y, z: 0.24*goalScale.z }, 0.75, 0.4);
 
     const postMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.85, roughness: 0.25 });
     const neonMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
 
     const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
-    leftPost.position.set(-1.7, 1.59, 0);
+    leftPost.position.set(-postX, 1.59, 0);
     const leftNeon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.18, 0.46), neonMat);
     leftPost.add(leftNeon);
     group.add(leftPost);
 
     const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
-    rightPost.position.set(1.7, 1.59, 0);
+    rightPost.position.set(postX, 1.59, 0);
     const rightNeon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.18, 0.46), neonMat);
     rightPost.add(rightNeon);
     group.add(rightPost);
 
     const topBeamMat = new THREE.MeshStandardMaterial({ color: 0xc62828, metalness: 0.6, roughness: 0.3 });
-    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.44, 0.48), topBeamMat);
+    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(2*postX+.5, 0.44, 0.48), topBeamMat);
     topBeam.position.set(0, 3.40, 0);
     group.add(topBeam);
 
@@ -12802,7 +12807,7 @@ static createStracciatellaConeMesh(
       depthWrite: false,
       side: THREE.DoubleSide
     });
-    const portalMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 3.16), portalMat);
+    const portalMesh = new THREE.Mesh(new THREE.PlaneGeometry(openingWidth, 3.16), portalMat);
     portalMesh.name = "goalPortal";
     portalMesh.renderOrder = 8;
     portalMesh.position.set(0, 1.58, 0);

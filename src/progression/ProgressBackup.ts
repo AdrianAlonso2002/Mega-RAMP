@@ -24,10 +24,12 @@ export function validateProgress(input: unknown): GameProgress {
       object(input.worlds),
   );
   const out: GameProgress = {
+    admin: false,
     selectedCharacter: String(input.selectedCharacter),
     worlds: {},
     levelRecords: {},
   };
+  if(input.admin!==undefined){assert(typeof input.admin==='boolean');out.admin=input.admin;}
   if(input.ballFinish!==undefined){assert(input.ballFinish==='clear'||MEDALS.includes(input.ballFinish as Medal));out.ballFinish=input.ballFinish as BallFinish;}
   for (const [w, levels] of Object.entries(input.worlds)) {
     assert(/^[1-8]$/.test(w) && object(levels));

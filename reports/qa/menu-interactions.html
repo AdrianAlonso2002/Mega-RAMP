@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu interactions QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
+const errors=[],check=(condition,message)=>{if(!condition)errors.push(message);},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+window.addEventListener('error',event=>errors.push(event.message));
+const query=new URLSearchParams(location.search),admin=query.get('admin')==='true';
+localStorage.clear();const progression=new ProgressionManager(),state=new GameState();let editors=0;
+const ui=new UIManager(document.querySelector('#app'),state,progression,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){editors++;},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}});
+const find=selector=>document.querySelector(selector);
+try{
+  check(!progression.isAdmin()&&progression.getSummary().completed===0,'Fresh save contains progress or admin');
+  check(state.lives===5&&state.levelRunCollectibles===0&&state.score===0,'Fresh game counters are dirty');
+  for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)check(progression.isLevelUnlocked(w,l)===(w===1&&l===1),'Fresh save has an unlocked level');
+  ui.renderScreen('title');check(find('#btn-enter-menu').textContent.trim()==='Jugar','First button is not Jugar');
+  check(!find('#btn-play-game')&&!find('#btn-open-editor'),'Duplicate play or non-admin editor visible');
+  find('#btn-enter-menu').click();await delay(850);
+  check(document.activeElement===find('#btn-world-select'),'Menu focus does not enter Worlds');
+  check([...find('.menu-button-group').children].map(node=>node.id).join(',')==='btn-world-select,btn-char-select,btn-options','Incorrect normal menu order');
+  await SpriteTextures.waitForUIPortraits();
+  const ball=find('.title-character-ball'),face=ball.querySelector('.title-ball-face'),motion=ball.getAnimations()[0],phase=motion.currentTime;
+  const normal=face.querySelector('canvas').toDataURL();ball.click();
+  check(ball.dataset.expression==='happy','Orbit click did not show happy');
+  await SpriteTextures.waitForUIPortraits();await delay(60);
+  check(face.querySelector('canvas').toDataURL()!==normal,'Happy avatar does not differ from normal artwork');
+  check(ball.getAnimations()[0]===motion&&motion.currentTime>=phase,'Click restarted orbital phase');
+  check(getComputedStyle(ball).offsetPath.startsWith('ellipse(47% 36%'),'Orbit shape changed');
+  ball.click();await delay(1450);check(ball.dataset.expression==='normal','Happy face did not reset');
+  document.documentElement.dataset.effects='reduced';ball.click();
+  check(ball.querySelector('.title-ball-shell').getAnimations().length===0,'Reduced effects still animate bounce');
+  delete document.documentElement.dataset.effects;
+  const active=find('#title-char-avatar');
+  active.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));check(active.dataset.expression==='happy','Active portrait hover did not show happy');
+  active.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));check(active.dataset.expression==='normal','Active portrait did not leave happy');
+  const importFile=async content=>{
+    const file=find('#backup-file'),transfer=new DataTransfer();transfer.items.add(new File([content],'partida.json',{type:'application/json'}));
+    file.files=transfer.files;file.dispatchEvent(new Event('change'));
+    for(let i=0;i<100&&!find('#backup-preview').textContent;i++)await delay(20);
+  };
+  ui.renderScreen('options');
+  await importFile(JSON.stringify({format:'mega-ramp-progress',version:1,progress:{...JSON.parse(progression.exportBackup()).progress,admin:true}}));
+  check(!find('#backup-apply').hidden,'Valid mobile file import not ready');find('#backup-apply').click();
+  check(progression.isAdmin()&&!!find('#btn-cheat-unlock'),'Imported admin not active');
+  ui.renderScreen('title');find('#btn-open-editor').click();check(editors===1,'Admin editor not available');
+  const staleEditor=find('#btn-open-editor');
+  const original=JSON.parse(progression.exportBackup());original.progress.admin=false;progression.importBackup(JSON.stringify(original));staleEditor.click();check(editors===1,'Stale editor bypasses admin check');
+  ui.renderScreen('options');
+  const before=localStorage.getItem('monkey-ball-progress-v1');await importFile('{"bad":true}');
+  check(find('#backup-apply').hidden&&localStorage.getItem('monkey-ball-progress-v1')===before,'Invalid import changed the save');
+  if(admin){const file=JSON.parse(progression.exportBackup());file.progress.admin=true;progression.importBackup(JSON.stringify(file));}
+  ui.renderScreen('title');await SpriteTextures.waitForUIPortraits();
+  const expected=admin?'btn-world-select,btn-char-select,btn-open-editor,btn-options':'btn-world-select,btn-char-select,btn-options';
+  check([...find('.menu-button-group').children].map(node=>node.id).join(',')===expected,'Final menu order incorrect');
+  if(admin)check(!!find('#btn-open-editor'),'Admin editor missing');else check(!find('#btn-open-editor'),'Normal editor visible');
+  check(find('.title-tagline').children.length===4,'Individual subtitle words missing');
+  for(const ball of document.querySelectorAll('.title-character-ball'))check(ball.offsetWidth===ball.offsetHeight,'Portrait ball is not round');
+  for(const button of document.querySelectorAll('.menu-button-group button')){
+    const r=button.getBoundingClientRect();check(r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,'Menu action clipped');
+  }
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+}catch(error){errors.push(error.stack||error.message);}
+await delay(400);
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen:admin?'menu-admin':'menu-interactions',width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,outside:[],errors});document.body.append(output);
+</script></body></html>

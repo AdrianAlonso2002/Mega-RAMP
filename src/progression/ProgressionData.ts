@@ -17,6 +17,8 @@ export interface LevelRecord {
 }
 
 export interface GameProgress {
+  /** Optional in legacy saves; only literal true enables development controls. */
+  admin?: boolean;
   selectedCharacter: string;
   ballFinish?: BallFinish;
   characterSkins?: Record<string, string>;

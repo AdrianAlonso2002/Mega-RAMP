@@ -11,7 +11,37 @@ try{
  if(extension){extension.loseContext();await delay(200);checks.push({name:'Context loss pauses gameplay',pass:game.state.screen==='pause'&&!!document.querySelector('.graphics-recovery')});extension.restoreContext();for(let i=0;i<100&&document.querySelector('.graphics-recovery');i++)await delay(100);checks.push({name:'Context restore retains paused stage',pass:game.state.screen==='pause'&&!document.querySelector('.graphics-recovery')});}
  await game.startStage(1,1,2,true);checks.push({name:'Next stage loads',pass:game.state.screen==='gameplay'});
  for(const world of [2,3,4,5,6,7,8]){await game.startStage(world,1,1);checks.push({name:"World "+world+" enters gameplay",pass:game.state.screen==="gameplay"});}
- game.pauseGame();
+ await game.startStage(5,3,4);game.pauseGame();
+ const canoe=game.scenes.currentLevel.canoe,passenger=game.scenes.player,idle={horizontal:0,vertical:0};
+ checks.push({name:'Sella authored rocks register their collision category',pass:canoe.rockHazards.size>0});
+ canoe.update(0,idle,passenger);const boat=canoe.body,start=boat.translation();
+ const rock=game.physics.createBoxCollider({x:start.x,y:start.y,z:start.z-2.4},{x:0,y:0,z:0,w:1},{x:3,y:2,z:.4},.2,.05);canoe.addHazard(rock,true);
+ for(const kmh of [5,20]){
+  canoe.reset();passenger.respawn();canoe.update(0,idle,passenger);boat.setLinvel({x:0,y:0,z:-kmh/3.6},true);game.physics.step(1/30);
+  const motion=canoe.update(1/30,idle,passenger);
+  checks.push({name:kmh===5?'Slow rock contact keeps the canoe intact':'Fast rock contact breaks the canoe after solver slowdown',pass:canoe.broken===(kmh>10)&&motion?.fellOut===(kmh>10)});
+ }
+ for(const x of [-11.5,11.5]){
+  await game.startStage(5,3,10);game.scenes.isIntroActive=false;
+  const level=game.scenes.currentLevel,goal=level.goal,player=game.scenes.player;player.setFrozen(false);
+  checks.push({name:'MegaBajada portal matches the river width',pass:Math.abs(goal.portalMesh.geometry.parameters.width-level.canoe.width)<.001});
+  level.canoe.update(0,idle,player);level.canoe.body.setTranslation({x:goal.position.x+x,y:goal.position.y+.13,z:goal.position.z+.2},true);level.canoe.body.setLinvel({x:0,y:0,z:0},true);
+  game.scenes.update(0);checks.push({name:'MegaBajada finish accepts river lane '+x,pass:goal.reached&&game.scenes.isStageCompleted});
+ }
+ const goalCues=[],playGoal=game.scenes.audio.playGoal;
+ game.scenes.audio.playGoal=function(fast){goalCues.push(fast);return playGoal.call(this,fast);};
+ for(const fast of [false,true]){
+  await game.startStage(1,1,1);
+  game.scenes.isIntroActive=false;game.scenes.stageClock.elapsed=fast?1:game.scenes.stageChallengeSeconds+1;
+  const goal=game.scenes.currentLevel.goal,point=goal.mesh.localToWorld(goal.position.clone().set(0,1.5,0));
+  game.scenes.player.teleportTo(point.x,point.y,point.z);game.scenes.update(0);
+  checks.push({name:fast?'Fast stage uses challenge sound and banner':'Normal stage keeps standard celebration',pass:goalCues.at(-1)===fast&&document.querySelector('[data-banner]')?.textContent===(fast?'¡RAPIDÍSIMO!':'¡META!')});
+  const overlay=document.querySelector('[data-teleport]'),tint=getComputedStyle(overlay).getPropertyValue('--warp-primary').split(',').map(Number).join(',');
+  checks.push({name:fast?'Rapid goal uses warm orange effects':'Normal goal retains blue effects',pass:overlay.classList.contains('is-rapid')===fast&&tint===(fast?'255,128,0':'0,229,255')});
+  const cues=goalCues.length;game.scenes.update(0);checks.push({name:(fast?'Challenge':'Normal')+' goal celebrates only once',pass:goalCues.length===cues});
+ }
+ game.scenes.audio.playGoal=playGoal;
+ await delay(650);
  const result={checks,errors,loading:window.megaRampDiagnostics.loading(),cache:SpriteTextures.cacheStats()};
  const output=document.createElement('pre');output.id='runtime-result';output.hidden=true;output.textContent=JSON.stringify(result);document.body.append(output);
 }catch(error){errors.push(error.stack??String(error));const output=document.createElement('pre');output.id='runtime-result';output.hidden=true;output.textContent=JSON.stringify({checks,errors});document.body.append(output);}

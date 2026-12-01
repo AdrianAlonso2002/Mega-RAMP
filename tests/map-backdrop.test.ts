@@ -8,7 +8,10 @@ class Video extends EventTarget {
   readyState = 0;
   paused = true;
   requests: { resolve: () => void; reject: () => void }[] = [];
+  dataset:{src?:string}={};src='';
+  preload='none';loads=0;
   querySelector() { return null; }
+  load() {this.loads++;}
   pause() { this.paused = true; }
   play() {
     return new Promise<void>((resolve, reject) => this.requests.push({
@@ -16,8 +19,9 @@ class Video extends EventTarget {
     }));
   }
 }
-function fixture() {
+function fixture(lazy=false) {
   const video = new Video();
+  if(lazy)video.dataset.src='/map.mp4';
   const visibility = Object.assign(new EventTarget(), { hidden: false });
   const backdrop = new MapBackdrop(video as unknown as HTMLVideoElement, visibility as unknown as Document);
   return { video, visibility, backdrop };
@@ -25,6 +29,26 @@ function fixture() {
 const tick = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 describe('World map video lifecycle', () => {
+  it('does not attach or load the MP4 in static mode, and loads it only once when enabled',()=>{
+    const {video,backdrop}=fixture(true);
+    backdrop.setMode(false);
+    expect(video.src).toBe('');expect(video.loads).toBe(0);expect(video.requests).toHaveLength(0);
+    backdrop.setMode(true);
+    expect(video.src).toBe('/map.mp4');expect(video.dataset.src).toBeUndefined();
+    expect(video.preload).toBe('auto');expect(video.loads).toBe(1);expect(video.requests).toHaveLength(1);
+    backdrop.setMode(false);backdrop.setMode(true);expect(video.loads).toBe(1);
+    backdrop.destroy();
+  });
+  it('defers even the video source until a hidden tab becomes visible',()=>{
+    const {video,visibility,backdrop}=fixture(true);visibility.hidden=true;
+    backdrop.setMode(true);expect(video.src).toBe('');expect(video.loads).toBe(0);
+    visibility.hidden=false;visibility.dispatchEvent(new Event('visibilitychange'));
+    expect(video.src).toBe('/map.mp4');expect(video.loads).toBe(1);backdrop.destroy();
+  });
+  it('pauses again if a late playback request resolves after switching to the still',async()=>{
+    const {video,backdrop}=fixture();backdrop.setMode(true);backdrop.setMode(false);
+    video.requests[0].resolve();await tick();expect(video.paused).toBe(true);backdrop.destroy();
+  });
   it('keeps the still visible until a decoded playing frame exists', async () => {
     const { video, backdrop } = fixture();
     backdrop.setMode(true);

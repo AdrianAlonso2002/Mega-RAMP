@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu performance QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';
+const errors=[],check=(condition,message)=>{if(!condition)errors.push(message);},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+window.addEventListener('error',event=>errors.push(event.message));
+const screen=new URLSearchParams(location.search).get('screen'),quality=screen==='map-static-low'?'low':screen==='map-video-high'?'high':'medium',effects=screen==='map-static-reduced'?'reduced':'normal';
+localStorage.clear();const progression=new ProgressionManager(),state=new GameState();
+progression.setGraphicsQuality(quality);progression.setVisualEffects(effects);
+const ui=new UIManager(document.querySelector('#app'),state,progression,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}});ui.titleEntered=true;
+try{
+  if(screen==='menu-performance')for(const cap of [30,60]){
+    progression.setFPSLimit(String(cap));ui.renderScreen('character-select');const preview=ui.characterPreview;
+    check(preview.fpsLimit===cap,'Character preview did not receive saved FPS setting');
+    const render=preview.renderer.render.bind(preview.renderer);let rendered=0;
+    preview.renderer.render=(...args)=>{rendered++;render(...args);};
+    const start=performance.now();await delay(600);const elapsed=(performance.now()-start)/1000;
+    check(rendered>0&&rendered<=Math.ceil(cap*elapsed)+2,'Preview exceeded its FPS cap');
+    ui.renderScreen('title');const count=rendered;await delay(80);
+    check(rendered===count,'Preview keeps rendering after leaving character selection');
+  }
+  ui.renderScreen('world-select');const video=document.querySelector('#map-bg-video'),image=document.querySelector('#map-bg-image');
+  for(let i=0;i<50&&!image.complete;i++)await delay(50);
+  const animated=quality!=='low'&&effects!=='reduced'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  check(image.complete&&image.naturalWidth>0,'Map still is missing');
+  check(ui.overworldMap.isAnimatedMode===animated,'Incorrect effective map animation mode');
+  if(animated){
+    check(video.hasAttribute('src')&&video.src.includes('overworld_master_loop.mp4'),'Normal map did not attach video source');
+    check(video.preload==='auto','Animated video is not prepared');
+  }else{
+    await delay(150);
+    check(!video.hasAttribute('src')&&video.preload==='none'&&video.paused,'Static map still activates video');
+    check(video.style.opacity==='0','Static mode exposes video');
+    check(!performance.getEntriesByType('resource').some(entry=>entry.name.includes('overworld_master_loop.mp4')),'Static map downloaded MP4');
+    check(document.querySelector('.overworld-container').classList.contains('map-ambient-paused'),'Static map ambient animation not paused');
+  }
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+}catch(error){errors.push(error.stack||error.message);}
+await delay(400);
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,outside:[],errors});document.body.append(output);
+</script></body></html>

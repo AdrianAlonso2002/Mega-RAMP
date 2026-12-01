@@ -38,6 +38,7 @@ export class OverworldMap {
   private readonly cloudsCtx: CanvasRenderingContext2D;
   private readonly sparklesLayer: HTMLElement;
   private readonly sidebarEl: HTMLElement;
+  private readonly medalTotals:HTMLElement;
   private readonly mapVideoEl: HTMLVideoElement | null;
   private readonly backdrop: MapBackdrop | null;
   private readonly eventCleanup = new AbortController();
@@ -111,15 +112,14 @@ export class OverworldMap {
           <video
             id="map-bg-video"
             class="map-bg-video"
-            autoplay
+            data-src="${assetUrl('/assets/maps/overworld_master_loop.mp4')}"
             loop
             muted
             playsinline
-            preload="auto"
+            preload="none"
             poster="${assetUrl('/assets/maps/overworld_master.jpg')}"
             draggable="false"
           >
-            <source src="${assetUrl('/assets/maps/overworld_master_loop.mp4')}" type="video/mp4" />
           </video>
 
           <div class="map-distant-birds" aria-hidden="true">${mapBirdsMarkup(WORLDS)}</div>
@@ -167,6 +167,15 @@ export class OverworldMap {
     `;
 
     this.root.appendChild(this.container);
+    this.medalTotals=document.createElement('div');
+    this.medalTotals.className='map-medal-totals';
+    this.medalTotals.setAttribute('role','group');
+    this.medalTotals.setAttribute('aria-label','Medallas conseguidas en todos los niveles');
+    // Sharing the metrics row keeps the totals beside FPS without reserving an empty gap.
+    const metrics=this.root.parentElement?.querySelector<HTMLElement>('.hud-metrics');
+    if(!metrics)this.medalTotals.classList.add('is-standalone');
+    (metrics??this.container).appendChild(this.medalTotals);
+    this.refreshMedalTotals();
 
     this.mapCanvasWrapper = this.container.querySelector("#map-viewport")!;
     this.mapSurface = this.container.querySelector("#map-surface")!;
@@ -324,7 +333,9 @@ export class OverworldMap {
   }
 
   setMapAnimatedMode(animated: boolean): void {
-    this.isAnimatedMode = animated;
+    this.isAnimatedMode = animated && this.progression.getGraphicsQuality()!=='low'
+      && this.progression.getVisualEffects()!=='reduced'
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.progression.setMapAnimated(animated);
     this.backdrop?.setMode(this.isAnimatedMode);
     this.syncAmbientPlayback();
@@ -1041,9 +1052,9 @@ export class OverworldMap {
         ${
           isUnlocked
             ? `
-            <button class="btn btn-test-clear" id="btn-test-clear-level" title="Superar este nivel instantáneamente para pruebas">
+            ${this.progression.isAdmin()?`<button class="btn btn-test-clear" id="btn-test-clear-level" title="Superar este nivel instantáneamente para pruebas">
               Superar nivel (Test)
-            </button>
+            </button>`:''}
             <button class="btn btn-main btn-glow btn-play-map" id="btn-start-level">
               ${mapIcon("play")} JUGAR NIVEL
             </button>
@@ -1077,11 +1088,13 @@ export class OverworldMap {
 
     // Test Clear Level Click -> Completes level instantly, unlocks records and next stages/worlds
     content.querySelector("#btn-test-clear-level")?.addEventListener("click", () => {
+      if(!this.progression.isAdmin())return;
       AudioManager.getInstance().playGoal();
       this.spawnUnlockSparkles(node.mapX, node.mapY);
 
       const charId = this.progression.getSelectedCharacter() || "rony";
       this.progression.completeLevel(node.world, node.level, 36.5, undefined, charId);
+      this.refreshMedalTotals();
 
       // Re-render pins & hubs to reflect crown/clear
       this.renderWorldHubs();
@@ -1341,9 +1354,17 @@ export class OverworldMap {
     }
   }
 
+  private refreshMedalTotals():void {
+    this.medalTotals.innerHTML=MEDALS.map(medal=>{
+      const count=this.progression.getMedalCount(medal);
+      return `<span class="map-medal-total" data-medal-total="${medal}" role="img" aria-label="${count} medallas de ${MEDAL_NAMES[medal]}"><span class="map-medal-count">${count}</span>${medalIcon(medal)}</span>`;
+    }).join('');
+  }
+
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+    this.medalTotals.remove();
     this.stopCloudAnimation();
     this.eventCleanup.abort();
     this.stopCameraAnimation();
@@ -1352,7 +1373,8 @@ export class OverworldMap {
     if (this.mapVideoEl) {
       try {
         this.mapVideoEl.pause();
-        this.mapVideoEl.src = "";
+        this.mapVideoEl.removeAttribute('src');
+        this.mapVideoEl.querySelectorAll('source').forEach(source=>source.removeAttribute('src'));
         this.mapVideoEl.load();
       } catch {
         // ignore

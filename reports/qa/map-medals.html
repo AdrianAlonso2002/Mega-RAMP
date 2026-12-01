@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map medal totals QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {HUD} from '/src/ui/HUD.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';
+const errors=[],check=(condition,message)=>{if(!condition)errors.push(message);};
+window.addEventListener('error',event=>errors.push(event.message));
+const screen=new URLSearchParams(location.search).get('screen'),root=document.querySelector('#app');
+localStorage.clear();const progression=new ProgressionManager(),state=new GameState(),hud=new HUD(root,{onPause(){}});hud.setVisible(false);
+const ui=new UIManager(root,state,progression,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}});
+const totals=()=>[...document.querySelectorAll('[data-medal-total]')].map(node=>Number(node.querySelector('.map-medal-count').textContent));
+try{
+  ui.renderScreen('world-select');check(totals().join(',')==='0,0,0,0','New save medal totals are not zero');
+  ui.renderScreen('title');check(!document.querySelector('.map-medal-totals'),'Totals survived leaving map');
+  if(screen==='map-medals-max'){
+    for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)progression.recordLevelCompletion(w,l,1,100,'rony',{fullRun:true,deaths:0});
+  }else{
+    progression.recordLevelCompletion(1,1,9999,20,'rony',{fullRun:true,deaths:1});
+    progression.recordLevelCompletion(1,2,9999,100,'rony',{fullRun:true,deaths:1});
+    progression.recordLevelCompletion(1,3,9999,100,'rony',{fullRun:true,deaths:0});
+    progression.recordLevelCompletion(1,4,1,100,'rony',{fullRun:true,deaths:0});
+    progression.recordLevelCompletion(1,4,2,100,'adri',{fullRun:true,deaths:0});
+  }
+  ui.renderScreen('world-select');
+  check(totals().join(',')===(screen==='map-medals-max'?'32,32,32,32':'4,3,2,1'),'Counts do not match unique earned medals');
+  const badge=document.querySelector('.map-medal-totals'),metrics=document.querySelector('.hud-metrics');
+  check(badge.parentElement===metrics,'Medals are not in the shared FPS row');
+  hud.updateFPS(60,false);let r=badge.getBoundingClientRect();
+  check(Math.abs(r.left-metrics.getBoundingClientRect().left)<1,'Hidden FPS leaves an empty gap');
+  hud.updateFPS(60,true);r=badge.getBoundingClientRect();
+  check(r.left>=document.querySelector('.hud-fps-badge').getBoundingClientRect().right+6,'FPS overlaps medal totals');
+  hud.updateFPS(60,screen!=='map-medals-off');
+  for(const entry of document.querySelectorAll('[data-medal-total]')){
+    check(entry.firstElementChild.className==='map-medal-count'&&entry.lastElementChild.tagName==='svg','Icon must follow its count');
+  }
+  check(document.querySelectorAll('.map-medal-totals').length===1,'Duplicated counter after returning to map');
+  const rect=badge.getBoundingClientRect();check(rect.left>=0&&rect.right<=innerWidth&&rect.top>=0&&rect.bottom<=innerHeight,'Medal badge is clipped');
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+}catch(error){errors.push(error.stack||error.message);}
+setTimeout(()=>{const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,outside:[],errors});document.body.append(output);},1500);
+</script></body></html>

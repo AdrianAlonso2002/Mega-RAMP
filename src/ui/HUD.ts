@@ -190,9 +190,10 @@ export class HUD {
   /**
    * Triggers the fullscreen cosmic teleportation warp animation when clearing the goal
    */
-  triggerTeleport(durationMs = 1300): void {
+  triggerTeleport(durationMs = 1300,rapid=false): void {
     if (!this.teleportEl) return;
     this.clearTeleport();
+    this.teleportEl.classList.toggle('is-rapid',rapid);
     this.teleportEl.style.display = "flex";
     this.teleportTimeout = window.setTimeout(() => {
       this.clearTeleport();
@@ -206,6 +207,7 @@ export class HUD {
     }
     if (this.teleportEl) {
       this.teleportEl.style.display = "none";
+      this.teleportEl.classList.remove('is-rapid');
     }
   }
 
@@ -238,7 +240,7 @@ export class HUD {
   /**
    * Spawns an energetic celebratory confetti burst shooting directly from above the Goal portal
    */
-  triggerConfetti(goalOrigin?: GoalBeamOrigin): void {
+  triggerConfetti(goalOrigin?: GoalBeamOrigin,challenge=false): void {
     if (this.confettiAnimId !== null) {
       cancelAnimationFrame(this.confettiAnimId);
       this.confettiAnimId = null;
@@ -249,7 +251,7 @@ export class HUD {
     const w = (this.confettiCanvas.width = window.innerWidth);
     const h = (this.confettiCanvas.height = window.innerHeight);
 
-    const colors = [
+    const colors = challenge?["#ff3b24","#ff7024","#ffa52b","#ffd43b","#fff0a6"]:[
       "#ffd700", // Gold
       "#00e5ff", // Neon Cyan
       "#ff1744", // Ruby Red
@@ -260,7 +262,8 @@ export class HUD {
       "#ff4081"  // Hot Pink
     ];
 
-    const particleCount = 135;
+    const reduced=document.documentElement.dataset.effects==='reduced'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+    const particleCount = challenge?(reduced?70:170):(reduced?40:135);
     const particles = Array.from({ length: particleCount }, () => {
       let startX: number;
       let startY: number;
@@ -298,18 +301,39 @@ export class HUD {
       };
     });
 
-    const render = () => {
+    // One animation and a bounded burst budget; no extra canvases, timers or textures.
+    const rockets=Array.from({length:challenge?(reduced?2:5):0},(_,i)=>({
+      x:goalOrigin?.center.x??w*.5,y:goalOrigin?.center.y??h*.55,
+      vx:(i-(reduced?.5:2))*2.6,vy:-8-i*.5,age:-i*.075,
+      fuse:.32+i*.025,color:colors[i%colors.length],exploded:false
+    }));
+    let lastFrame=performance.now();
+    const render = (now:number) => {
       if (!this.confettiCtx) return;
+      const dt=Math.max(0,Math.min((now-lastFrame)/1000,.05)),step=dt*60;lastFrame=now;
       this.confettiCtx.clearRect(0, 0, w, h);
 
       let alive = false;
+      for(const rocket of rockets){
+        if(rocket.exploded)continue;alive=true;rocket.age+=dt;if(rocket.age<0)continue;
+        const oldX=rocket.x,oldY=rocket.y;rocket.x+=rocket.vx*step;rocket.y+=rocket.vy*step;
+        this.confettiCtx.beginPath();this.confettiCtx.strokeStyle=rocket.color;this.confettiCtx.lineWidth=reduced?1.5:2;
+        this.confettiCtx.moveTo(oldX,oldY+10);this.confettiCtx.lineTo(rocket.x,rocket.y);this.confettiCtx.stroke();
+        if(rocket.age>=rocket.fuse){
+          rocket.exploded=true;const count=reduced?10:18;
+          for(let i=0;i<count;i++){
+            const angle=i/count*Math.PI*2,speed=2+Math.random()*3;
+            particles.push({x:rocket.x,y:rocket.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,gravity:.08,size:3+Math.random()*3,color:rocket.color,rot:0,rotSpeed:0,tilt:0,tiltSpeed:0,shape:'circle',alpha:1});
+          }
+        }
+      }
       for (const p of particles) {
-        p.x += p.vx;
-        p.vy += p.gravity;
-        p.y += p.vy;
-        p.rot += p.rotSpeed;
-        p.tilt += p.tiltSpeed;
-        p.alpha -= 0.013;
+        p.x += p.vx*step;
+        p.vy += p.gravity*step;
+        p.y += p.vy*step;
+        p.rot += p.rotSpeed*step;
+        p.tilt += p.tiltSpeed*step;
+        p.alpha -= 0.013*step;
 
         if (p.alpha > 0) {
           alive = true;

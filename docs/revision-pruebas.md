@@ -2,7 +2,7 @@
 
 Se han conservado los archivos de mundos y los JSON publicados desde el editor. No se han cambiado recorridos, coleccionables, dificultad ni físicas para satisfacer expectativas antiguas.
 
-Resultado actualizado: **923 pruebas correctas, ninguna fallida**, con el detalle en `reports/qa/failures-after-review.json`. La revisión inicial terminó con 910 pruebas correctas y 12 fallidas; la revisión posterior conserva los mapas y adapta las comprobaciones restantes al diseño actual y a los requisitos confirmados por el usuario. También se ha añadido una regresión específica para el portal aéreo del Sella. Compilación y lint correctos; 31 casos de interfaz sin errores, recortes ni desbordamientos detectados.
+Resultado actualizado: **948 pruebas correctas, ninguna fallida**, con el detalle en `reports/qa/failures-after-review.json`. La revisión inicial terminó con 910 pruebas correctas y 12 fallidas; la revisión posterior conserva los mapas y adapta las comprobaciones restantes al diseño actual y a los requisitos confirmados por el usuario. También se ha añadido una regresión específica para el portal aéreo del Sella. Compilación y lint correctos; 31 casos de interfaz sin errores, recortes ni desbordamientos detectados.
 
 ## Qué se ha corregido
 
@@ -53,3 +53,53 @@ La revisión visual automatizada cubre también inicio y menú a 1366×726 y 192
 La prueba de ejecución carga escenas de los ocho mundos, cambia de etapa y fuerza pérdida y recuperación de WebGL: doce comprobaciones correctas, sin errores ni avisos de navegador en esa ejecución.
 
 La compilación conserva el aviso de tamaño del archivo diferido de Rapier compat. No es un error de ejecución; reducirlo exigiría cambiar su empaquetado de WebAssembly. No se oculta aumentando el límite del aviso.
+
+La función de desafío de tiempo por etapa añade seis comprobaciones de configuración, límite estricto, reinicio por vida, sonido y animación a 30/60 FPS. El detalle de uso y los objetivos editables están en `reports/tiempos-bomba.md`.
+
+## Canoa y rocas de M5-N3
+
+La canoa conserva la colisión física con las rocas, pero no se rompe si llega a 10 km/h o menos. Por encima de ese límite, el golpe sigue siendo destructivo. Se usa la velocidad lineal tridimensional previa al impacto, en las mismas unidades del velocímetro, y se comprueba cada subpaso físico para no perder golpes a 30 FPS ni considerar seguro un impacto que el solver ya ha frenado. El umbral editable es `CANOE_SAFE_ROCK_SPEED_KMH` en `src/levels/world-05/SellaCanoeTuning.ts`.
+
+La tolerancia sólo corresponde a las rocas de M5-N3; no concede invulnerabilidad frente a orillas, árboles, caídas u otros peligros. El reinicio limpia los impactos pendientes y la descarga de la etapa elimina los observadores físicos. No se cambia la posición de ningún objeto ni los impulsos de la canoa.
+
+En M5-N3-E10, la meta adapta automáticamente su abertura al ancho del río: actualmente 25 metros. El portal visible, los postes, el travesaño y la detección de cruce usan ese mismo ancho. Funciona también al cargar diseños ya guardados en el navegador, sin reemplazar el recorrido ni mover objetos. Las otras metas conservan sus dimensiones habituales.
+
+## Partida y controles de administrador
+
+La copia JSON exportada incluye `progress.admin`, por defecto `false`. Para mostrar «Desbloquear Todos los Niveles (Modo Test)» en Opciones, «Superar nivel (Test)» en el mapa y «Editor 3D» en el menú, cambiarlo a `true` e importar la copia. Las partidas antiguas sin el campo se consideran normales; sólo se aceptan booleanos, no cadenas como `"true"`. La importación actualiza inmediatamente los botones. La entrada al editor se comprueba también en Game, antes de cargar su módulo.
+
+«Tu partida» contiene Exportar Partida, Importar Partida y Reiniciar Partida. El reinicio requiere confirmar en un diálogo con Sí/No; No y Esc cancelan. Sí guarda una partida nueva antes de sustituir la sesión y vuelve al menú con el progreso, medallas, skins, coleccionables y permiso admin reiniciados, conservando las preferencias del dispositivo. Si falla el almacenamiento, no sustituye la partida y muestra un error. Validación: 56 pruebas de progresión/guardado, lint y compilación correctos; nueve casos de navegador para opciones, mapa y diálogo a tamaños de escritorio, móvil vertical y horizontal, sin desbordamientos ni errores en esas comprobaciones. Se conserva el aviso conocido del tamaño de Rapier.
+
+## Reinicio por tiempo agotado
+
+Al agotarse el tiempo bomba se conserva el progreso de coleccionables del intento de nivel: el reinicio captura los identificadores recogidos, mantiene los contadores y los oculta tras reconstruir la etapa. No se vuelven a conceder puntos ni vidas por esos objetos. La selección se conserva sólo para ese reinicio; un intento nuevo vuelve a mostrar todos los objetos. Validación específica: 31 pruebas de temporizador, coleccionables, desafío y carga correctas.
+
+## Controles de canoa y pausa
+
+Las flechas usan exactamente las mismas reglas que WASD: ↑ equivale a W, ← a A, ↓ a S y → a D. Una flecha vertical sola no acciona ningún remo; necesita una lateral o ambas. Mayús no altera los remos. Las combinaciones triples conservan ambos remos independientemente del orden de pulsación. Se aceptan eventos con key sin code y se evita el desplazamiento del navegador durante la partida. El programa no puede recuperar pulsaciones que el teclado físico no envía.
+
+Esc pausa durante la partida, limpia los controles y no reanuda por repetición de la tecla. No interfiere en los menús ni en el editor. Validación: 94 pruebas de teclado, pausa y canoa correctas; lint y compilación correctos, conservando el aviso de tamaño de Rapier documentado arriba.
+
+La meta de M5-N3-E7 tiene una abertura un 20 % mayor (3,552 frente a 2,96), compartida por el editor, la geometría, los postes físicos y la detección de llegada. Las otras metas conservan su tamaño. Las pruebas de canoa incluyen ahora avance, frenada, animación de ambos remos y ausencia de giro con las tres flechas. Otra prueba compara las 16 combinaciones de flechas con sus equivalentes WASD, incluyendo Mayús y eventos sin code.
+
+## Menú y archivos de partida en móvil
+
+La entrada dice Jugar y conserva el desbloqueo del audio mediante gesto. El menú normal contiene Mundos, Personajes y Opciones; admin añade Editor 3D entre Personajes y Opciones. El foco al terminar la entrada pasa a Mundos. Título y palabras del subtítulo tienen transiciones de escala; las caras orbitales cambian a happy al pulsarlas y brincan mediante una animación de su esfera interior, manteniendo el elemento orbital y su fase. La esfera del personaje seleccionado cambia a happy al pasar el puntero o recibir foco. Se cancelan temporizadores, escuchas y animaciones al abandonar el menú y se respeta la reducción de movimiento/efectos.
+
+Sin guardado se verifican Rony normal, bola transparente, cinco vidas, cero objetos y sólo M1-N1-E1 desbloqueada. Las pruebas comparan los 320 desbloqueos de etapa y las medallas de los 32 niveles. La importación utiliza el selector nativo de archivos con validación del JSON antes de sustituir la partida y permite volver a elegir el mismo fichero. La exportación prueba navigator.canShare con el archivo JSON y utiliza navigator.share cuando es posible; de lo contrario descarga con un enlace temporal montado en el documento. La URL del archivo se mantiene 60 segundos para permitir que Safari o una app instalada la consuman. Cancelar el panel de compartir no inicia una descarga adicional. Fuentes: [Web Share](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share), [selector de archivos](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file).
+
+Validación: 40 pruebas unitarias/de integración de menú, guardado, comienzo de partida y personajes, además de comprobaciones de navegador con archivos File reales, importación válida/inválida, admin, caras felices, conservación de órbita, movimiento reducido y diálogo de borrado. Se prueban vistas de escritorio y móviles verticales/horizontales. Chrome con emulación de tamaño no sustituye una prueba del selector nativo y compartir en dispositivos Android/iOS físicos; esas interfaces del sistema quedan pendientes de comprobar allí.
+
+## Totales de medallas en Mundos
+
+El mapa muestra cuatro contadores globales, en orden bronce, plata, oro y platino, con el número seguido del icono. Comparten la fila de métricas con FPS: si el indicador se oculta, los contadores quedan al inicio sin huecos. Se calculan al construir el mapa y después de completar un nivel con el control admin; al salir se retira el elemento aunque esté alojado fuera del contenedor del mapa. No hay recuento por fotograma ni animaciones permanentes en esos iconos. Nombre y skin del personaje seleccionado tienen transiciones de escala independientes al pasar el puntero, respetando movimiento reducido.
+
+Validación: 13 pruebas de medallas, navegación e inicio correctas y diez casos de navegador para menú y mapa, con FPS activados/desactivados, recuento nuevo cero, medallas repetidas sin duplicar, retirada del contador al salir y máximo de 32 medallas de cada tipo en pantalla de 320 px. TypeScript, lint y compilación correctos; permanece el aviso conocido de tamaño de Rapier.
+
+## Rendimiento del selector y mapa estático
+
+CharacterPreview recibe el límite de FPS guardado al abrirse y usa FramePacer, igual que el juego. Los fotogramas omitidos no ejecutan simulación, actualización de coleccionables/partículas ni renderizado; el tiempo transcurrido se acumula hasta el siguiente fotograma aceptado. No se consulta localStorage en cada callback. Se prueba el bucle real a 30/60 FPS en pantallas simuladas de 60, 75, 90, 120, 144, 165 y 240 Hz y se comprueba que deja de programar/renderizar tras destruirse.
+
+Mundos utiliza imagen estática en calidad baja, con efectos reducidos o con preferencia del sistema de movimiento reducido. No se asigna la URL del MP4 hasta activar realmente el vídeo: en modo estático queda con preload none, pausado y sin solicitudes del archivo. En calidad media/alta con efectos normales conserva el vídeo; una pestaña oculta lo pausa y las respuestas tardías de reproducción no pueden reactivarlo mientras deba estar detenido. La descarga de la escena retira las fuentes del vídeo antes de liberar el recurso.
+
+Validación: 59 pruebas correctas de pacing, selector, política de calidad, ciclo del vídeo, navegación e inicio; seis casos de Chrome comprueban el paso del ajuste de FPS al selector real y la ausencia de solicitudes del MP4 en los modos estáticos, incluidos tamaños móviles verticales y horizontales. Lint y compilación correctos, con el aviso conocido del tamaño de Rapier.

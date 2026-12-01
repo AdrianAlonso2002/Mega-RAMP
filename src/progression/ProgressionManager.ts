@@ -21,6 +21,7 @@ export class ProgressionManager {
 
   private createDefault(): GameProgress {
     return {
+      admin: false,
       selectedCharacter: "rony",
       worlds: {
         "1": {
@@ -69,6 +70,14 @@ export class ProgressionManager {
   }
 
   exportBackup():string{return JSON.stringify({format:'mega-ramp-progress',version:1,createdAt:new Date().toISOString(),progress:this.data},null,2);}
+  isAdmin():boolean{return this.data.admin===true;}
+  resetProgress():void {
+    const next=this.createDefault();
+    // Persist first: a storage failure must leave the active save untouched.
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(next));
+    this.data=next;this.collectedIds.clear();this.recoveryPayload=undefined;this.storageWarning='';
+    this.resetSeenNodes();
+  }
   importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();}
   getSummary(){let completed=0,collectibles=0,time=0;for(const levels of Object.values(this.data.worlds))for(const stages of Object.values(levels))for(const stage of Object.values(stages)){if(stage.completed)completed++;collectibles+=stage.collectibles;time+=stage.bestTime??0;}return {completed,collectibles,time,characters:new Set(Object.values(this.data.levelRecords??{}).flatMap(r=>r.completedCharacters)).size};}
   getLevelMedals(world:number,level:number):Medal[] {
@@ -323,7 +332,9 @@ export class ProgressionManager {
 
   resetToDefaultProgression(): void {
     this.collectedIds.clear();
+    const admin=this.isAdmin();
     this.data = this.createDefault();
+    this.data.admin=admin;
     this.save();
     this.resetSeenNodes();
   }

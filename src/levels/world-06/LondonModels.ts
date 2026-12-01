@@ -254,14 +254,14 @@ export function createLondonModel(obj:LevelObjectData):LondonModel|null {
       break;
     }
     case "station": {
+      const platformWidth=4.2; // Match the Underground platforms in M6-N1.
       for(const side of [-1,1]) {
         b.box(.17,.03,39,side*1.8,.02,0,gold);
         for(const z of [-16,16]) b.cylinder(.14,p.outdoor ? 4.2:6.5,side*1.55,(p.outdoor ? 4.2:6.5)/2,z,green);
       }
       b.box(5.5,.25,38,0,p.outdoor ? 4.3:6.7,0,p.outdoor ? green:0xe1dcca);
-      if(!p.outdoor) {b.box(5.5,6.8,.3,0,3.4,-19.3,0xd1ccba);for(let i=0;i<20;i++) b.box(5.4,.035,.015,0,.3+i*.3,-19.12,0xa6a79e);}
-      b.ring(.9,.16,0,3.2,-18.9,red);label(group,String(p.caption),0,3.2,-18.7,4.4,.52);
-      for(const z of [-10,10]) {b.box(1.7,.7,2,0,.35,z,0x727c7d);b.box(1.7,.75,.18,0,.95,z-.8,0x727c7d);}
+      if(!p.outdoor) {b.box(platformWidth,6.8,.3,0,3.4,-19.3,0xd1ccba);for(let i=0;i<20;i++) b.box(platformWidth-.1,.035,.015,0,.3+i*.3,-19.12,0xa6a79e);}
+      b.ring(.9,.16,0,3.2,-18.9,red);label(group,String(p.caption),0,3.2,-18.7,platformWidth-.4,.52);
       if(p.outdoor) {pine(b,5,0,-12,1.4);lamp(b,3,0,10);}
       break;
     }
