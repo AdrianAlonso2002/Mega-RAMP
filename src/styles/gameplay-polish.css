@@ -5,6 +5,8 @@
 .hud-bomb{position:relative;width:clamp(125px,19vw,190px);height:52px;justify-content:center;padding:8px 20px;gap:10px;isolation:isolate;font-variant-numeric:tabular-nums;border:0;overflow:visible;}
 .hud-bomb .hud-val{font-size:clamp(18px,2.6vw,25px);font-family:monospace;}
 .hud-bomb-icon{position:absolute;right:0;top:-5px;font-size:21px;line-height:1;}
+.hud-lives .hud-icon,.hud-items .hud-icon,.hud-bomb-icon{display:inline-flex;align-items:center;justify-content:center;transform-origin:center;flex-shrink:0;}
+@media(prefers-reduced-motion:reduce){.hud-lives .hud-icon,.hud-items .hud-icon,.hud-bomb-icon{transform:none!important;}}
 .hud-fuse{position:absolute;inset:-3px;width:calc(100% + 6px);height:calc(100% + 6px);overflow:visible;pointer-events:none;}
 .hud-fuse path{fill:none;stroke:#d7a15b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
 .hud-fuse .hud-fuse-ash{stroke:#57505a;stroke-width:2;opacity:.45;}

@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shadow quality QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/cloud-transition.css';
+import * as THREE from 'three';import {Game} from '/src/game/Game.ts';
+const errors=[],checks=[],check=(name,pass)=>{checks.push({name,pass});if(!pass)errors.push(name);};
+window.addEventListener('error',event=>errors.push(event.message));
+const game=new Game(document.querySelector('#app'));
+game.renderer.object.debug.onShaderError=(gl,program,vertex,fragment)=>errors.push(gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+try{
+  await game.physics.waitForReady();game.renderer.setQuality('high');game.scenes.setQuality('high');
+  for(const [world,level,stage] of [[1,1,1],[5,3,4],[6,2,6]]){
+    await game.scenes.loadStage(world,level,stage,{deferIntro:true});
+    const scene=game.scenes.scene,camera=game.camera.object;
+    await game.renderer.prepareScene(scene,camera);game.renderer.render(scene,camera);
+    const shadows=game.renderer.shadows;
+    check('Full visible shadow range '+world,shadows?.csm.maxFar===camera.far);
+    check('Three shadow ranges '+world,shadows?.csm.lights.length===3&&shadows.csm.shaders.size>0);
+    check('No duplicate sun '+world,scene.children.filter(n=>n instanceof THREE.DirectionalLight&&n.visible).length===4);
+  }
+  const scene=game.scenes.scene,camera=game.camera.object;
+  for(const quality of ['medium','low']){
+    game.renderer.setQuality(quality);game.scenes.setQuality(quality);game.renderer.render(scene,camera);
+    check('No cascade cost in '+quality,!game.renderer.shadows&&!game.renderer.object.shadowMap.enabled);
+    check('Original lighting restored in '+quality,scene.children.filter(n=>n instanceof THREE.DirectionalLight).length===2);
+  }
+  game.renderer.setQuality('high');game.scenes.setQuality('high');
+  game.ui.renderScreen('gameplay');game.hud.setVisible(false);game.touchControls.setVisible(false);
+  camera.position.set(33,19,3);camera.lookAt(23,13,-15);
+  await game.renderer.prepareScene(scene,camera);game.renderer.render(scene,camera);
+  check('High restored',game.renderer.shadows?.csm.shaders.size>0);
+  document.querySelectorAll('.cloud-transition,#ui-root').forEach(node=>node.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;
+output.textContent=JSON.stringify({screen:'museum-shadows',width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors,checks});document.body.append(output);
+window.shadowReviewGame=game;
+</script></body></html>

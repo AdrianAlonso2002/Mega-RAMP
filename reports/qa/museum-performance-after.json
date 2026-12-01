@@ -1,0 +1,19 @@
+[
+  {
+    "screen": "museum-performance",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": [],
+    "metrics": {
+      "cameraMs": 0.04333333333488554,
+      "wallRaycastsPerFrame": 0,
+      "physicsMs": 0.08566666666418314,
+      "colliders": 25,
+      "renderMs": 1.1833333334264655,
+      "drawCalls": 35,
+      "triangles": 140272
+    }
+  }
+]

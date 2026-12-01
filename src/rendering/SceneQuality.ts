@@ -14,7 +14,13 @@ export class SceneQuality {
   private readonly materials=new Map<THREE.Material,MaterialEntry>();
   private readonly nodes=new Set<THREE.Object3D>();
   private detailIndex=0;
+  private materialObserver?:{added:(material:THREE.Material)=>void;removed:(material:THREE.Material)=>void};
   constructor(private readonly maxAnisotropy=8) {}
+  /** Register render materials only when objects/materials change, never by scanning each frame. */
+  observeMaterials(observer?:{added:(material:THREE.Material)=>void;removed:(material:THREE.Material)=>void}):void {
+    this.materialObserver=observer;
+    if(observer) for(const entry of this.objects.values()) for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) observer.added(material);
+  }
   private readonly added=(event:{child:THREE.Object3D})=>this.track(event.child);
   private readonly removed=(event:{child:THREE.Object3D})=>this.untrack(event.child);
   prepare(root:THREE.Object3D):void {
@@ -64,7 +70,8 @@ export class SceneQuality {
   private releaseMaterials(value:THREE.Material|THREE.Material[]):void {
     for(const source of Array.isArray(value)?value:[value]) {
       const entry=this.materials.get(source);if(!entry||--entry.refs>0) continue;
-      for(const variant of entry.variants.values()) if(variant!==source) variant.dispose();
+      this.materialObserver?.removed(source);
+      for(const variant of entry.variants.values()) if(variant!==source) {this.materialObserver?.removed(variant);variant.dispose();}
       if(entry.custom) {const lit=source as THREE.MeshStandardMaterial;lit.bumpMap=entry.bump;lit.normalMap=entry.normal;}
       this.materials.delete(source);
     }
@@ -128,6 +135,7 @@ export class SceneQuality {
   }
   private apply(object:RenderObject,entry:ObjectEntry):void {
     object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;this.dirty.delete(object);
+    for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) this.materialObserver?.added(material);
     const high=this.quality==='high',source=Array.isArray(entry.source)?entry.source[0]:entry.source;
     if(object instanceof THREE.Mesh) {
       if(!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();

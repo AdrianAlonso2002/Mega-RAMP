@@ -1,4 +1,5 @@
 import {bombFuse} from "./BombFuse";
+import {HudIconMotion} from "./HudIconMotion";
 import { SpriteTextures } from "../rendering/SpriteTextures";
 
 export interface GoalBeamOrigin {
@@ -19,6 +20,7 @@ export class HUD {
   private readonly timeEl: HTMLElement;
   private readonly stageEl: HTMLElement;
   private readonly itemIconEl: HTMLElement;
+  private readonly iconMotion:HudIconMotion;
   private readonly bannerEl: HTMLElement;
   private readonly teleportEl: HTMLElement;
   private readonly confettiCanvas: HTMLCanvasElement;
@@ -118,6 +120,7 @@ export class HUD {
     this.timeoutCard=this.root.querySelector('[data-timeout]')!;
     this.stageEl = this.root.querySelector("[data-stage-badge]")!;
     this.itemIconEl = this.root.querySelector("[data-item-icon]")!;
+    this.iconMotion=new HudIconMotion(this.root.querySelector('.hud-lives .hud-icon')!,this.itemIconEl,this.root.querySelector('.hud-bomb-icon')!);
     this.bannerEl = this.root.querySelector("[data-banner]")!;
     this.cannonPanel=this.root.querySelector("[data-cannon-panel]")!;
     this.root.querySelector("[data-cannon-fire]")!.addEventListener("pointerdown",event=>{event.preventDefault();event.stopPropagation();this.cannonFire=true;});
@@ -145,7 +148,8 @@ export class HUD {
 
   private currentStageMax = 10;
 
-  setBombLimit(seconds:number):void {this.bombLimit=seconds;this.lastBombTick=-1;this.lastBombElapsed=-1;this.hideTimeout();}
+  setIconMotionEnabled(enabled:boolean):void {this.iconMotion.setEnabled(enabled);}
+  setBombLimit(seconds:number):void {this.bombLimit=seconds;this.lastBombTick=-1;this.lastBombElapsed=-1;this.iconMotion.resetBomb();this.hideTimeout();}
   showTimeout():void {this.timeoutCard.hidden=false;}
   hideTimeout():void {this.timeoutCard.hidden=true;}
 
@@ -157,6 +161,7 @@ export class HUD {
       this.stageEl.innerHTML = `<span class="hud-stage-code">${stageCode}</span>`;
     }
     this.currentStageMax = maxCollectibles;
+    this.iconMotion.resetItems();
     this.itemsEl.textContent = `0/${maxCollectibles}`;
   }
 
@@ -401,6 +406,7 @@ export class HUD {
       .toFixed(2)
       .padStart(5, "0")}`;
     const fuse=bombFuse(bombElapsed,this.bombLimit);
+    this.iconMotion.update(lives,collectibles,bombElapsed,fuse.remaining);
     if(bombElapsed!==this.lastBombElapsed){
       this.lastBombElapsed=bombElapsed;
       this.fuse.style.strokeDasharray=fuse.dash;
@@ -440,6 +446,7 @@ export class HUD {
   }
 
   setVisible(visible: boolean): void {
+    this.iconMotion.setVisible(visible);
     this.root.style.display = visible ? "block" : "none";
     if(!visible) this.updateSpeed(0,false);
     if(!visible) {this.cannonPanel.hidden=true;this.cannonFire=false;}
@@ -464,6 +471,7 @@ export class HUD {
 
 
   destroy(): void {
+    this.iconMotion.setVisible(false);
     clearTimeout(this.bannerTimeout);
     this.clearTeleport();
     if (this.confettiAnimId !== null) {

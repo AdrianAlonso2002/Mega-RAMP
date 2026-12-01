@@ -54,7 +54,7 @@ export class Game {
   private readonly onEffectsChanged=(event?:Event):void=>{
     const value=event instanceof CustomEvent?event.detail:this.progression.getVisualEffects();
     const reduced=value==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.scenes.setEffectsIntensity(reduced?.3:1);document.documentElement.dataset.effects=reduced?'reduced':'normal';
+    this.scenes.setEffectsIntensity(reduced?.3:1);this.hud.setIconMotionEnabled(!reduced);document.documentElement.dataset.effects=reduced?'reduced':'normal';
   };
   private async restoreGraphics():Promise<void>{
     try{await this.renderer.prepareScene(this.scenes.scene,this.camera.object);if(this.destroyed)return;this.recoveryNotice?.remove();this.recoveryNotice=undefined;this.previousTime=performance.now();}

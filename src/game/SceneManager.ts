@@ -4,6 +4,9 @@ import { crossesGoalOpening } from "./GoalCrossing";
 import { assetUrl } from "../core/AssetUrl";
 import * as THREE from "three";
 import { StageIntroPlan, introBounds } from '../rendering/StageIntro';
+import {MuseumIntroPlan} from '../rendering/MuseumIntro';
+import {BigBenIntroPlan} from '../rendering/BigBenIntro';
+import type {TowerClockPortal} from '../rendering/TowerClockPortal';
 import {stageStartYaw} from '../rendering/StageHeading';
 import {fluidCameraSubmerged} from "../rendering/FluidContact";
 import {loadFirstUIImage} from '../ui/UIAssets';
@@ -123,13 +126,14 @@ export class SceneManager {
   // Cinematic 360 Fly-in Intro Animation
   private isIntroActive = false;
   private introTime = 0;
-  private readonly introDuration = 5.2; // Slower, expansive cinematic 360 orbit by default
+  private introDuration = 5.2;
   private readonly introCenter = new THREE.Vector3();
   private readonly introSpawn = new THREE.Vector3();
   private readonly introCameraPosition = new THREE.Vector3();
   private readonly introLookAt = new THREE.Vector3();
   private introHeading=0;
-  private introPlan?:StageIntroPlan;
+  private introPlan?:StageIntroPlan|MuseumIntroPlan|BigBenIntroPlan;
+  private introClockPortal?:TowerClockPortal;
   private readonly introObstructionTarget=new THREE.Vector3();
   private isPointerRushing = false;
 
@@ -178,7 +182,8 @@ export class SceneManager {
   }> = [];
 
   private currentQuality: "low" | "medium" | "high" = "medium";
-  setEffectsIntensity(value:number):void {this.atmosphere.setIntensity(value);this.vfxGroup.visible=value>.1;}
+  private effectsIntensity=1;
+  setEffectsIntensity(value:number):void {this.effectsIntensity=value;this.atmosphere.setIntensity(value);this.vfxGroup.visible=value>.1;this.currentLevel?.museum?.setEffectsIntensity(value);}
   private currentSkyTexture: THREE.CanvasTexture | null = null;
 
   initialize(context: SceneContext): void {
@@ -292,7 +297,8 @@ export class SceneManager {
       this.currentQuality
     );
     this.scene.add(this.currentLevel.group);
-    this.configureBusCamera();
+    this.currentLevel.museum?.setEffectsIntensity(this.effectsIntensity);
+    this.configureStageCamera();
 
     // 5. Create Player with glossy monkey ball & 2D billboard sprite
     this.player = new Player(
@@ -382,7 +388,8 @@ export class SceneManager {
       if(collectedIds.has(item.id)) {item.collected=true;item.mesh.visible=false;}
     }
     this.scene.add(this.currentLevel.group);
-    this.configureBusCamera();
+    this.currentLevel.museum?.setEffectsIntensity(this.effectsIntensity);
+    this.configureStageCamera();
 
     this.player = new Player(
       charDef,
@@ -618,7 +625,7 @@ export class SceneManager {
       delta,cinematicCanoe||this.currentLevel.covadonga?.vehicleMode==="bus",cinematicCanoe && this.currentLevelData?.stage===10);
     this.context.camera.setFlightView(this.currentLevel.london?.flying??false);
     this.context.camera.setNaraTrainView(this.currentLevel.tokyo?.machineCameraTarget??this.currentLevel.nara?.trainCameraTarget??null,Boolean(this.currentLevel.tokyo?.machineCameraTarget));
-    this.context.camera.setMuseumChase(this.currentLevel.museum?.chasing??false);
+    this.context.camera.setMuseumChase(this.currentLevel.museum?.chasing??false,this.currentLevel.museum?.chaseCameraRoom);
     const cannonScene=this.currentLevel.covadonga;
     this.context.camera.setCannonScene(cannonScene?.cannonSceneActive ? cannonScene.cannonSceneOrigin:null,
       cannonScene?.cannonSceneActive ? cannonScene.cannonSceneGoal??null:null);
@@ -1104,11 +1111,12 @@ export class SceneManager {
     );
   }
 
-  private configureBusCamera(): void {
+  private configureStageCamera(): void {
     const data=this.currentLevelData;
     const isBus=data?.world===1&&data.level===2&&data.stage===1;
     this.busCameraMesh=isBus ? this.currentLevel?.movingPlatforms.find(platform=>platform.id==='bus-chassis')?.mesh??null : null;
     this.context?.camera.setBusView(this.busCameraMesh ? this.busCameraMesh.getWorldPosition(this.busCameraPosition) : null);
+    this.context?.camera.setSideView(data?.world===6&&data.level===3&&data.stage===6);
   }
 
   async restartCurrentStage(): Promise<void> {
@@ -1123,6 +1131,7 @@ export class SceneManager {
   }
 
   cleanupCurrentStage(): void {
+    this.introClockPortal?.setOpening(0);this.introClockPortal=undefined;
     this.timeoutShown=false;
     this.context?.hud.hideTimeout();
     this.audio.endBombTimeout();
@@ -1130,6 +1139,7 @@ export class SceneManager {
     this.goalSampleValid=false;
     this.busCameraMesh=null;
     this.context?.camera.setBusView(null);
+    this.context?.camera.setSideView(false);
     this.updateKitsuneLighting(false);
     this.contactShadows.clear();
     if (this.gameOverTimeoutId !== null) {
@@ -1456,15 +1466,33 @@ export class SceneManager {
 
     const mode=this.context.camera.getCinematicTramMode();
     const baseAngle=mode==='tranvia2'?-Math.PI/2:mode?0:-this.introHeading;
-    this.introPlan=new StageIntroPlan(introBounds(this.currentLevelData??undefined,this.introSpawn),this.introSpawn.clone(),baseAngle,this.context.camera.object.fov,this.context.camera.object.aspect,mode==='fixed_padel'?40:mode==='tranvia2'?11.5:6.5,mode==='fixed_padel'?3.5:mode==='tranvia2'?3.6:3.2,this.currentLevel.collidableMeshes,mode==='fixed_padel'?new THREE.Vector3(0,13,0):this.introSpawn.clone());
-    this.introCenter.copy(this.introPlan.center);
+    this.context.camera.setMuseumChase(this.currentLevel.museum?.chasing??false,this.currentLevel.museum?.chaseCameraRoom);
+    const data=this.currentLevelData;
+    this.introPlan=undefined;
+    if(this.context.camera.isSideView())this.introPlan=undefined;
+    else if(data?.world===6&&data.level===2&&(data.stage===1||data.stage===10)){
+      const finalPosition=new THREE.Vector3(),finalLook=new THREE.Vector3();
+      this.context.camera.stageEntryPose(this.introSpawn,finalPosition,finalLook,this.currentLevel.collidableMeshes);
+      this.introPlan=new MuseumIntroPlan(data,this.introSpawn,this.currentLevel.goal?.position??this.introSpawn,finalPosition,finalLook);
+    }else if(data?.world===6&&data.level===4&&data.stage===10){
+      const tower=data.objects.find(o=>o.properties?.subType==='bigben_tower');
+      this.currentLevel.group.traverse(node=>{if(node.userData.bigBenClockPortal)this.introClockPortal=node.userData.bigBenClockPortal as TowerClockPortal;});
+      if(tower&&this.introClockPortal){
+        const finalPosition=new THREE.Vector3(),finalLook=new THREE.Vector3();
+        this.context.camera.stageEntryPose(this.introSpawn,finalPosition,finalLook,this.currentLevel.collidableMeshes);
+        this.introPlan=new BigBenIntroPlan(tower,this.introClockPortal.clockY,finalPosition,finalLook);
+      }
+    }
+    if(!this.introPlan&&!this.context.camera.isSideView())this.introPlan=new StageIntroPlan(introBounds(data??undefined,this.introSpawn),this.introSpawn.clone(),baseAngle,this.context.camera.object.fov,this.context.camera.object.aspect,mode==='fixed_padel'?40:mode==='tranvia2'?11.5:6.5,mode==='fixed_padel'?3.5:mode==='tranvia2'?3.6:3.2,this.currentLevel.collidableMeshes,mode==='fixed_padel'?new THREE.Vector3(0,13,0):this.introSpawn.clone());
+    this.introDuration=this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan?this.introPlan.duration:5.2;
+    this.introCenter.copy(this.introPlan?.center??this.introSpawn);
 
     if (this.player) {
       this.goalSampleValid=false;
       this.player.respawn();
     }
 
-    this.context.hud.showBanner("¡PREPARADOS!", 5200, "#00e5ff");
+    this.context.hud.showBanner("¡PREPARADOS!", this.introDuration*1000, "#00e5ff");
     this.updateIntroCamera(0);
   }
 
@@ -1475,12 +1503,19 @@ export class SceneManager {
     if (!this.context) return;
     this.introTime += delta;
     const t = Math.min(this.introTime / this.introDuration, 1.0);
+    if(this.context.camera.isSideView()){
+      this.context.camera.follow(this.introSpawn,this.tempDiff.set(0,0,0),delta);
+      if(t>=1)this.finishIntroAnimation();return;
+    }
     const trainTarget=this.currentLevel?.tokyo?.machineCameraTarget??this.currentLevel?.nara?.trainCameraTarget;
     if(trainTarget){this.context.camera.setNaraTrainView(trainTarget,Boolean(this.currentLevel?.tokyo?.machineCameraTarget));this.context.camera.follow(this.introSpawn,this.tempDiff.set(0,0,0),delta);if(t>=1)this.finishIntroAnimation();return;}
 
     this.introPlan?.sample(t,this.introCameraPosition,this.introLookAt);
+    if(this.introPlan instanceof BigBenIntroPlan)this.introClockPortal?.setOpening(this.introPlan.clockOpening(t));
     this.introPlan?.obstructionTarget(t,this.introObstructionTarget);
-    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,this.currentLevel?.collidableMeshes);
+    // These authored room paths already stay inside the hall. A ray spanning the entire
+    // chase from the stationary player would collapse a long interior shot into the spawn.
+    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan?undefined:this.currentLevel?.collidableMeshes);
 
     if (t >= 1.0) {
       this.finishIntroAnimation();
@@ -1488,6 +1523,7 @@ export class SceneManager {
   }
 
   private finishIntroAnimation(): void {
+    this.introClockPortal?.setOpening(0);
     this.isIntroActive = false;
     this.introTime = 0;
     this.isPointerRushing = false;

@@ -1054,59 +1054,59 @@
   },
   "6_2_1": {
     "name": "Library",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "6_2_2": {
     "name": "Salto6",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 20,
+    "challengeSeconds": 10
   },
   "6_2_3": {
     "name": "Ancient Egypt",
     "seconds": 60,
-    "challengeSeconds": 15
+    "challengeSeconds": 40
   },
   "6_2_4": {
     "name": "Ancient Greece",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "6_2_5": {
     "name": "Objetos22",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "6_2_6": {
     "name": "Ancient Roma",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 12
   },
   "6_2_7": {
     "name": "Museum Café",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "6_2_8": {
     "name": "Art Paintings",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 90,
+    "challengeSeconds": 30
   },
   "6_2_9": {
     "name": "Precious Gems",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 150,
+    "challengeSeconds": 90
   },
   "6_2_10": {
     "name": "Night at the Museum",
-    "seconds": 210,
-    "challengeSeconds": 168,
+    "seconds": 80,
+    "challengeSeconds": 65,
     "note": "Descenso/vehículo/persecución: avance efectivo más rápido que a pie."
   },
   "6_3_1": {
     "name": "Missed Train",
-    "seconds": 150,
-    "challengeSeconds": 120,
+    "seconds": 60,
+    "challengeSeconds": 50,
     "note": "Descenso/vehículo/persecución: avance efectivo más rápido que a pie."
   },
   "6_3_2": {
@@ -1116,8 +1116,8 @@
   },
   "6_3_3": {
     "name": "Correr6",
-    "seconds": 210,
-    "challengeSeconds": 135
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "6_3_4": {
     "name": "Bici3",
@@ -1126,8 +1126,8 @@
   },
   "6_3_5": {
     "name": "Objetos23",
-    "seconds": 90,
-    "challengeSeconds": 50
+    "seconds": 60,
+    "challengeSeconds": 10
   },
   "6_3_6": {
     "name": "Souvenir Shop",
@@ -1142,22 +1142,22 @@
   "6_3_8": {
     "name": "Moo-Moos",
     "seconds": 60,
-    "challengeSeconds": 40
+    "challengeSeconds": 20
   },
   "6_3_9": {
     "name": "University",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "6_3_10": {
     "name": "The Great Hall",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "6_4_1": {
     "name": "King’s Cross",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "6_4_2": {
     "name": "Hamleys",
@@ -1166,43 +1166,43 @@
   },
   "6_4_3": {
     "name": "Oxford Street",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "6_4_4": {
     "name": "Muro6",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "6_4_5": {
     "name": "Objetos24",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 10
   },
   "6_4_6": {
     "name": "Expensive Chocolate",
-    "seconds": 135,
-    "challengeSeconds": 85
+    "seconds": 90,
+    "challengeSeconds": 45
   },
   "6_4_7": {
     "name": "Buckingham Palace",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "6_4_8": {
     "name": "River Thames",
-    "seconds": 165,
-    "challengeSeconds": 105
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "6_4_9": {
     "name": "London Eye",
-    "seconds": 105,
-    "challengeSeconds": 70
+    "seconds": 100,
+    "challengeSeconds": 30
   },
   "6_4_10": {
     "name": "Big Ben",
-    "seconds": 300,
-    "challengeSeconds": 205
+    "seconds": 420,
+    "challengeSeconds": 300
   },
   "7_1_1": {
     "name": "Cuadrado7",

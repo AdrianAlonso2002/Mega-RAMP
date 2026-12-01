@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Museum performance</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import * as THREE from 'three';import {Game} from '/src/game/Game.ts';
+const errors=[],metrics={},game=new Game(document.querySelector('#app'));
+try{
+  game.progression.setGraphicsQuality('medium');game.renderer.setQuality('medium');game.scenes.setQuality('medium');
+  await game.physics.waitForReady();await game.scenes.prepareLevel(6,2);
+  game.state.selectedWorld=6;game.state.selectedLevel=2;game.state.selectedStage=10;
+  await game.scenes.loadStage(6,2,10,{deferIntro:true});game.ui.renderScreen('gameplay');
+  const scene=game.scenes,current=scene.currentLevel,spawn=current.spawnPoint,zero=new THREE.Vector3();
+  current.group.updateMatrixWorld(true);game.camera.setMuseumChase(true,current.museum.chaseCameraRoom);game.camera.snapTo(spawn,current.collidableMeshes);
+  await game.renderer.prepareScene(scene.scene,game.camera.object);
+  for(let i=0;i<20;i++)game.camera.follow(spawn,zero,1/60,current.collidableMeshes);
+  const wall=current.group.getObjectByName('museum-rex-break-wall'),original=THREE.Mesh.prototype.raycast;
+  let wallRaycasts=0;
+  THREE.Mesh.prototype.raycast=function(...args){if(this.geometry===wall.geometry)wallRaycasts++;return original.apply(this,args);};
+  const start=performance.now();
+  try{for(let i=0;i<120;i++)game.camera.follow(spawn,zero,1/60,current.collidableMeshes);}finally{THREE.Mesh.prototype.raycast=original;}
+  metrics.cameraMs=(performance.now()-start)/120;metrics.wallRaycastsPerFrame=wallRaycasts/120;
+  if(metrics.wallRaycastsPerFrame!==0)errors.push('Chase camera still probes the wall/building instead of the interior room');
+  if(!current.museum.wallBreak.collider?.isValid())errors.push('Wall does not have its single reusable collider');
+  for(let i=0;i<30;i++)game.physics.step(1/60);
+  const physicsStart=performance.now();for(let i=0;i<300;i++)game.physics.step(1/60);metrics.physicsMs=(performance.now()-physicsStart)/300;
+  metrics.colliders=game.physics.getWorld().colliders.len();
+  const gl=game.renderer.object.getContext();
+  for(let i=0;i<3;i++){game.renderer.render(scene.scene,game.camera.object);gl.finish();}
+  const renderStart=performance.now();for(let i=0;i<6;i++){game.renderer.render(scene.scene,game.camera.object);gl.finish();}
+  metrics.renderMs=(performance.now()-renderStart)/6;metrics.drawCalls=game.renderer.object.info.render.calls;metrics.triangles=game.renderer.object.info.render.triangles;
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen:'museum-performance',width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors,metrics});document.body.append(output);
+</script></body></html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Museum entry QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import * as THREE from 'three';import {Game} from '/src/game/Game.ts';
+const errors=[],check=(condition,message)=>{if(!condition)errors.push(message);};
+window.addEventListener('error',event=>errors.push(event.message));
+const screen=new URLSearchParams(location.search).get('screen'),stage=screen==='museum-roman-arch'?6:screen==='museum-entry-1'?1:10;
+const game=new Game(document.querySelector('#app'));
+try{
+  await game.physics.waitForReady();await game.scenes.prepareLevel(6,2);
+  game.state.selectedWorld=6;game.state.selectedLevel=2;game.state.selectedStage=stage;
+  await game.scenes.loadStage(6,2,stage,{deferIntro:true});
+  game.ui.renderScreen('gameplay');game.hud.setVisible(true);game.touchControls.setVisible(false);
+  const scene=game.scenes,current=scene.currentLevel,spawn=current.spawnPoint;
+  scene.startIntroAnimation();
+  if(screen==='museum-roman-arch'){
+    scene.isIntroActive=false;game.hud.clearBanner();
+    game.camera.object.position.set(33,19,3);game.camera.object.lookAt(23,13,-15);
+  }else if(screen==='museum-wall-break'){
+    scene.isIntroActive=false;game.hud.clearBanner();
+    const museum=current.museum;
+    for(let i=0;i<600&&!museum.wallBreak.broken;i++){game.physics.step(1/60);museum.update(1/60,scene.player);current.update(1/60,true);}
+    check(museum.wallBreak.broken&&museum.wallBreak.brokenCount>0,'T-Rex did not breach the wall');
+    for(let i=0;i<15;i++){game.physics.step(1/60);museum.update(1/60,scene.player);current.update(1/60,true);}
+    // Review the impact from the player's side; gameplay camera is unchanged.
+    game.camera.object.position.set(13,10,5);game.camera.object.lookAt(0,7,30);
+  }else{
+    const progress=screen==='museum-entry-1'?.42:screen==='museum-entry-10-end'?1:.45;
+    const position=new THREE.Vector3(),look=new THREE.Vector3();scene.introPlan.sample(progress,position,look);
+    scene.introTime=progress*scene.introDuration;scene.updateIntroCamera(0);
+    check(game.camera.object.position.distanceTo(position)<1e-6,'Actual camera departed from interior route');
+    check(Math.abs(game.camera.object.position.x)<(stage===10?13:43),'Camera left room width');
+    if(progress===1){const before=game.camera.object.position.clone();game.camera.follow(spawn,new THREE.Vector3(),1/60,current.collidableMeshes);check(game.camera.object.position.distanceTo(before)<.05,'Chase camera snaps at handoff');}
+  }
+  await game.renderer.prepareScene(scene.scene,game.camera.object);game.renderer.render(scene.scene,game.camera.object);
+  document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const result={screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors};
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify(result);document.body.append(output);
+window.museumReviewGame=game;
+</script></body></html>

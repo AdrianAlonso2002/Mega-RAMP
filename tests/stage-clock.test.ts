@@ -55,7 +55,7 @@ describe('bomb clock',()=>{
  });
  it('displays the renewed bomb independently from the cumulative elapsed timer',()=>{
   const hud=Object.create(HUD.prototype) as any;
-  Object.assign(hud,{bombLimit:60,lastBombTick:-1,livesEl:{},itemsEl:{},timeEl:{},fuse:{style:{}},bombTime:{parentElement:{classList:{toggle:vi.fn()}}}});
+  Object.assign(hud,{iconMotion:{update:vi.fn()},bombLimit:60,lastBombTick:-1,livesEl:{},itemsEl:{},timeEl:{},fuse:{style:{}},bombTime:{parentElement:{classList:{toggle:vi.fn()}}}});
   hud.update(4,8,55,100,0);expect(hud.timeEl.textContent).toBe('00:55.00');expect(hud.bombTime.textContent).toBe('01:00');expect(hud.fuse.style.strokeDashoffset).toBe('0');
   hud.update(4,8,62,100,7);expect(hud.timeEl.textContent).toBe('01:02.00');expect(hud.bombTime.textContent).toBe('00:53');
  });

@@ -464,6 +464,11 @@ export class PhysicsWorld {
     }
   }
 
+  /** Reuse one tracked wall collider when a static opening changes, without extra bodies. */
+  replaceTrimeshShape(collider:RAPIER.Collider,vertices:Float32Array,indices:Uint32Array):void {
+    if(this.world&&collider.isValid())collider.setShape(new engine.TriMesh(vertices,indices));
+  }
+
   destroy(): void {
     this.destroyed=true;
     this.beforeStepListeners.clear();

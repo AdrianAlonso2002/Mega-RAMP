@@ -6,11 +6,13 @@ import type {PhysicsWorld} from "../../physics/PhysicsWorld";
 import type {ActiveGoal,ActiveCollectible} from "../LevelBuilder";
 import {previewMuseumActor} from "./MuseumModels";
 import {animateMuseumAnimal} from "./MuseumAnimals";
+import {MuseumWallBreak} from './MuseumWallBreak';
 import {pyramidMotion,pyramidBlockMotion,pyramidSurfaceMotion,PYRAMID_BLOCKS,PYRAMID_BLOCK_HEIGHT,type PyramidBlock,MUSEUM_CHASE_FINISH_Z} from "./MuseumRoutes";
 import {PLAYER_TOP_SPEED} from "../../player/PlayerTuning";
 import type {InputAxis} from "../../input/InputManager";
+import type {InteriorCameraRoom} from '../../rendering/Camera';
 interface Part {mesh:THREE.Object3D;body:RAPIER.RigidBody;block?:PyramidBlock}
-interface Actor {obj:LevelObjectData;mesh:THREE.Group;parts:Part[];collider?:RAPIER.Collider;cooldown?:number}
+interface Actor {obj:LevelObjectData;mesh:THREE.Group;parts:Part[];collider?:RAPIER.Collider;cooldown?:number;rexBounds?:THREE.Box3}
 interface Commit {actor:Actor;choice:number;correct:boolean;age:number;origin:THREE.Vector3}
 export interface MuseumMotion {position:THREE.Vector3;velocity:THREE.Vector3;fellOut:boolean}
 export class MuseumLevel {
@@ -34,6 +36,12 @@ export class MuseumLevel {
   private rexProgress=-38;
   private rexSpeed=0;
   private lastAnimalPush=-10;
+  private wallBreak?:MuseumWallBreak;
+  chaseCameraRoom?:InteriorCameraRoom;
+  private readonly cameraObstacles:THREE.Object3D[]=[];
+  private effectsIntensity=1;
+  private readonly rexImpactBounds=new THREE.Box3();
+  setEffectsIntensity(value:number):void {this.effectsIntensity=value;}
   private readonly temp=new THREE.Vector3();
   private readonly quat=new THREE.Quaternion();
   private readonly paintingTarget=new THREE.Vector3();
@@ -61,8 +69,19 @@ export class MuseumLevel {
     return body;
   }
   attach(obj:LevelObjectData,mesh:THREE.Group,solids:THREE.Mesh[]):boolean {
+    if(this.chasing&&obj.properties?.subType==='museum_chase_hall'){
+      mesh.updateWorldMatrix(true,true);
+      this.chaseCameraRoom={bounds:new THREE.Box3(new THREE.Vector3(-13.5,1.4,-Number(obj.properties.length??1845)-9.4),new THREE.Vector3(13.5,18.2,29.4)),matrix:mesh.matrixWorld.clone(),inverse:mesh.matrixWorld.clone().invert(),obstacles:this.cameraObstacles};
+      const wall=mesh.getObjectByName('museum-rex-break-wall');
+      if(wall instanceof THREE.Mesh)this.wallBreak=new MuseumWallBreak(mesh,wall,this.physics,obj.properties.hasCollision===true);
+    }
     const action=obj.properties?.museumAction;if(!action) return false;
     const actor:Actor={obj,mesh,parts:[]};this.actors.push(actor);
+    if(action==='rex'){
+      mesh.updateWorldMatrix(true,true);
+      actor.rexBounds=new THREE.Box3().setFromObject(mesh.getObjectByName('museum-animal-head')??mesh);
+      mesh.getWorldPosition(this.temp);actor.rexBounds.min.sub(this.temp);actor.rexBounds.max.sub(this.temp);
+    }
     if(action==="pyramid") {
       mesh.updateWorldMatrix(true,false);const scale=mesh.getWorldScale(new THREE.Vector3());
       for(const block of PYRAMID_BLOCKS) {
@@ -78,6 +97,7 @@ export class MuseumLevel {
       if(made) {actor.parts.push({mesh,body:made.body});actor.collider=made.collider;}return true;
     }
     if(action==="animal") {
+      this.cameraObstacles.push(...solids);
       const made=this.physics.createKinematicBox(mesh.position,mesh.quaternion,{x:.95,y:1.25,z:1.65},.5,.12,{x:0,y:1.25,z:0});if(made) actor.parts.push({mesh,body:made.body});return true;
     }
     return false;
@@ -112,6 +132,7 @@ export class MuseumLevel {
   update(delta:number,player:Player):MuseumMotion|undefined {
     if(this.stopped) return;
     this.time+=delta;let p=player.getBody()?.translation()??player.getPosition();
+    this.wallBreak?.update(delta);
     this.previousPlayerPosition.copy(this.lastPlayerPosition);this.lastPlayerPosition.copy(p);
     if(this.data.properties?.museumMode==="chase") {
       const x=THREE.MathUtils.clamp(p.x,-12.9,12.9),z=THREE.MathUtils.clamp(p.z,MUSEUM_CHASE_FINISH_Z-5,22),y=Math.max(.76,p.y);
@@ -188,11 +209,17 @@ export class MuseumLevel {
     const target=Math.min(top*1.15,top*.78+Math.max(0,gap-22)*.38)*recovery;
     this.rexSpeed=THREE.MathUtils.damp(this.rexSpeed,target,1.5,delta);this.rexProgress+=this.rexSpeed*delta;
     actor.mesh.position.set(THREE.MathUtils.damp(actor.mesh.position.x,p.x,1.2,delta),0,12-this.rexProgress);actor.mesh.rotation.y=0;animateMuseumAnimal(actor.mesh,this.time*1.4);
+    if(this.wallBreak&&!this.wallBreak.broken&&actor.rexBounds){
+      actor.mesh.getWorldPosition(this.temp);
+      this.rexImpactBounds.copy(actor.rexBounds).translate(this.temp);
+      this.wallBreak.tryImpact(this.rexImpactBounds,this.effectsIntensity);
+    }
     if(progress-this.rexProgress<5.3&&Math.abs(p.x-actor.mesh.position.x)<3.5) {this.failed=true;this.failure="rex";}
   }
   private failureMotion(player:Player):MuseumMotion {return {position:player.getPosition(),velocity:new THREE.Vector3(),fellOut:true};}
   stop():void {this.stopped=true;}
   reset():void {
+    this.wallBreak?.reset();
     this.time=0;this.stopped=false;this.failed=false;this.failure="fall";this.finishRequested=false;this.paintingRow=0;this.commit=undefined;this.gems.clear();this.rexProgress=-38;this.rexSpeed=0;this.lastAnimalPush=-10;
     this.lastPlayerPosition.copy(this.data.spawn);this.previousPlayerPosition.copy(this.data.spawn);
     for(const actor of this.actors) {
@@ -202,5 +229,5 @@ export class MuseumLevel {
     if(this.goal&&this.goalObj) {this.goal.position.copy(this.goalObj.position);this.goal.mesh.position.copy(this.goal.position);this.goalBody?.setTranslation(this.goal.position,true);this.goalBody?.setNextKinematicTranslation(this.goal.position);}
     if(this.chasing&&this.goal) {this.goal.mesh.visible=false;this.goal.position.z=MUSEUM_CHASE_FINISH_Z;this.goal.mesh.position.copy(this.goal.position);}
   }
-  destroy():void {this.actors.length=0;this.tierCoins.clear();}
+  destroy():void {this.actors.length=0;this.tierCoins.clear();this.wallBreak?.destroy();this.wallBreak=undefined;this.cameraObstacles.length=0;this.chaseCameraRoom=undefined;}
 }

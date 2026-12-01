@@ -1,0 +1,35 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Souvenir camera QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/cloud-transition.css';import '/src/styles/mobile-ui.css';
+import * as THREE from 'three';import {Game} from '/src/game/Game.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[],check=(pass,message)=>{if(!pass)errors.push(message);};
+window.addEventListener('error',event=>errors.push(event.message));
+const game=new Game(document.querySelector('#app'));
+try{
+  await game.physics.waitForReady();await game.scenes.prepareLevel(6,3);await game.scenes.loadStage(6,3,6,{deferIntro:true});
+  game.ui.renderScreen('gameplay');game.hud.setVisible(true);game.touchControls.setVisible(false);
+  const scene=game.scenes,camera=game.camera,spawn=scene.currentLevel.spawnPoint;
+  check(camera.isSideView(),'Side view not configured for saved stage');scene.startIntroAnimation();
+  scene.updateIntroCamera(scene.introDuration);const entry=camera.object.position.clone();camera.follow(spawn,new THREE.Vector3(),1/60);
+  check(camera.object.position.distanceTo(entry)<1e-6,'Camera jumps from intro to gameplay');
+  if(screen==='souvenir-camera-mid'){
+    const target=spawn.clone().setZ(-35);scene.player.teleportTo(target.x,target.y,target.z);camera.snapTo(target);
+  }
+  const player=scene.player.getPosition(),focus=player.clone().add(new THREE.Vector3(0,.5,0));
+  camera.object.updateMatrixWorld();const screenPoint=focus.clone().project(camera.object);
+  check(Math.abs(screenPoint.x)<.001&&Math.abs(screenPoint.y)<.001,'Ball is not centred');check(camera.object.position.x>player.x,'Camera is not on right side');
+  const ray=new THREE.Raycaster(camera.object.position,focus.clone().sub(camera.object.position).normalize(),0,camera.object.position.distanceTo(focus)-.4);
+  scene.currentLevel.group.updateMatrixWorld(true);
+  check(ray.intersectObject(scene.currentLevel.group,true).length===0,'Stage geometry hides the ball from the side camera');
+  // Custom editor loads must activate the same view and other stages must restore normal framing.
+  const data=scene.currentLevelData;scene.loadCustomLevel(data);check(camera.isSideView(),'Editor/retry lost lateral view');
+  await scene.loadStage(6,3,5,{deferIntro:true});check(!camera.isSideView(),'Lateral view leaked into E5');
+  scene.loadCustomLevel(data);check(camera.isSideView(),'Lateral view not restored');
+  const target=scene.currentLevel.spawnPoint.clone();if(screen==='souvenir-camera-mid')target.z=-35;
+  scene.player.teleportTo(target.x,target.y,target.z);camera.snapTo(target);
+  await game.renderer.prepareScene(scene.scene,camera.object);game.renderer.render(scene.scene,camera.object);
+  document.querySelectorAll('.cloud-transition').forEach(node=>node.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors});document.body.append(output);
+window.souvenirReviewGame=game;
+</script></body></html>

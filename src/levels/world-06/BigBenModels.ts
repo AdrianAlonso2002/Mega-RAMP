@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {TowerClockPortal} from '../../rendering/TowerClockPortal';
 import type { LevelObjectData, Vector3Data } from "../LevelTypes";
 import { LondonBatch, londonLabel, type LondonModel } from "./LondonModels";
 import { buildRiverFrames } from "../world-05/SellaRiver";
@@ -144,13 +145,18 @@ function train(
   modern: boolean,
 ) {
   const tone = modern ? 0xc8d3d9 : 0x8f2434;
-  b.box(5.5, 0.5, 23, 0, 0.25, 0, 0x4b3b30);
-  if (closed) b.box(5.5, 4.5, 23, 0, 2.7, 0, tone);
+  // Keep the walkable top at .5, lifting only the underside off the platform.
+  // The old bottom shared the station floor plane and shimmered along its edge.
+  b.box(5.5, 0.48, 23, 0, 0.26, 0, 0x4b3b30);
+  // The body starts at the base's top (.5), retaining its original roof at 4.95.
+  // Starting at .45 duplicated the side/end faces over a .05-high brown strip.
+  if (closed) b.box(5.5, 4.45, 23, 0, 2.725, 0, tone);
   else {
     for (const x of [-2.65, 2.65]) {
       b.box(0.25, 1.7, 23, x, 1.1, 0, tone);
       for (let i = 0; i < 8; i++)
-        b.box(0.28, 2.5, 0.26, x, 2.9, -10 + i * 3, tone);
+        // Meet the roof underside at 4.3 instead of leaving a visible .15 gap.
+        b.box(0.28, 2.65, 0.26, x, 2.975, -10 + i * 3, tone);
     }
     b.box(5.5, 3.5, 0.3, 0, 2, -11.4, tone);
     b.box(5.8, 0.4, 23.5, 0, 4.5, 0, 0x393b3a);
@@ -158,11 +164,16 @@ function train(
       for (const z of [-7, -2, 3]) b.box(1.2, 0.6, 1.8, x, 0.8, z, 0x714c40);
   }
   for (const x of [-2.8, 2.8]) {
-    for (let i = 0; i < 7; i++)
-      b.box(0.04, 1.25, 1.5, x, 3, -9 + i * 3, 0x63818c);
+    for (let i = 0; i < 7; i++) {
+      const z=closed?-9+i*3:-8.5+i*3;
+      // Closed-car glazing meets the body; open-car panes align between uprights.
+      b.box(closed?0.1:0.04,1.25,1.5,x,3,z,0x63818c);
+      for(const y of [2.335,3.665])b.box(.08,.08,1.66,x,y,z,tone);
+      for(const edge of [-.79,.79])b.box(.08,1.25,.08,x,3,z+edge,tone);
+    }
     for (const z of [-8, -4, 4, 8])
       b.add(
-        new THREE.CylinderGeometry(0.65, 0.65, 0.35, 16),
+        new THREE.CylinderGeometry(0.65, 0.65, 0.35, 32),
         0x202b33,
         { x, y: 0.15, z },
         { x: 0, y: 0, z: Math.PI / 2 },
@@ -170,7 +181,7 @@ function train(
   }
   if (!modern) {
     b.add(
-      new THREE.CylinderGeometry(1.8, 1.8, 9, 24),
+      new THREE.CylinderGeometry(1.8, 1.8, 9, 32),
       0x31463d,
       { x: 0, y: 2, z: -17 },
       { x: Math.PI / 2, y: 0, z: 0 },
@@ -278,7 +289,8 @@ function antiqueTower(g: THREE.Group, b: LondonBatch) {
       const bottom = heights[i - 1],
         top = heights[i],
         y = (bottom + top) / 2;
-      let cursor = -14.5;
+      // Corner columns already occupy the last .8 m: do not duplicate their outer faces.
+      let cursor = -13.7;
       for (const hole of holes
         .filter((h) => Math.abs(h.y - y) < 0.8)
         .sort((a, c) => a.u - c.u)) {
@@ -291,11 +303,12 @@ function antiqueTower(g: THREE.Group, b: LondonBatch) {
         );
         cursor = hole.u + 1.67;
       }
-      panel((cursor + 14.5) / 2, y, 14.5 - cursor, top - bottom, wallStone);
+      panel((cursor + 13.7) / 2, y, 13.7 - cursor, top - bottom, wallStone);
     }
     for (const hole of holes) {
       for (const side of [-1, 1])
-        panel(hole.u + side * 1.77, hole.y, 0.18, 1.94, bronze, 0.24, 13.44);
+        // Vertical jambs meet the horizontal rails instead of overlapping their corners.
+        panel(hole.u + side * 1.77, hole.y, 0.18, 1.64, bronze, 0.24, 13.44);
       for (const side of [-1, 1])
         panel(hole.u, hole.y + side * 0.91, 3.72, 0.18, trim, 0.24, 13.44);
       // Exterior housing encloses the retracted mechanism behind each opening.
@@ -360,6 +373,7 @@ function antiqueTower(g: THREE.Group, b: LondonBatch) {
     clockFace(batch, TOWER_TOP_Y + 6, 14.66, 5.2);
     batch.finish(face);
     face.rotation.y = (side * Math.PI) / 2;
+    if(side===0)face.name='ben-clock-entry-face';
     g.add(face);
   }
   b.add(new THREE.ConeGeometry(19.5, 14, 4).rotateY(Math.PI / 4), 0x485750, {
@@ -502,11 +516,12 @@ export function createBigBenModel(obj: LevelObjectData): LondonModel | null {
             );
         b.box(3, 6, 0.15, x, 13, 4.6, navy);
       }
-      b.box(32, 1, 7, 0, 22.5, 0, 0x5d93a3);
+      // Only span the clear opening; hidden pieces inside the towers shared their end faces.
+      b.box(20, 1, 7, 0, 22.5, 0, 0x5d93a3);
       for (const z of [-3, 3]) {
-        b.box(32, 0.3, 0.3, 0, 25, z, 0x8db5b9);
-        for (let i = 0; i < 15; i++)
-          b.box(0.14, 2.5, 0.14, -14 + i * 2, 23.8, z, 0xc3e0df);
+        b.box(20, 0.3, 0.3, 0, 25, z, 0x8db5b9);
+        for (let i = 0; i < 9; i++)
+          b.box(0.14, 2.5, 0.14, -8 + i * 2, 23.8, z, 0xc3e0df);
       }
       for (const side of [-1, 1])
         for (let i = 0; i < 14; i++) {
@@ -621,6 +636,12 @@ export function createBigBenModel(obj: LevelObjectData): LondonModel | null {
       return null;
   }
   const meshes = b.finish(g);
+  if(type==='bigben_tower'){
+    const front=g.getObjectByName('ben-clock-entry-face'),materials:THREE.Material[]=[];
+    for(const mesh of meshes)if(mesh.name==='london-solid')materials.push(...(Array.isArray(mesh.material)?mesh.material:[mesh.material]));
+    front?.traverse(node=>{if(node instanceof THREE.Mesh)materials.push(...(Array.isArray(node.material)?node.material:[node.material]));});
+    g.userData.bigBenClockPortal=new TowerClockPortal(TOWER_TOP_Y+6,materials);
+  }
   g.position.copy(obj.position);
   g.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z, "YXZ");
   g.scale.copy(obj.scale);

@@ -5,7 +5,7 @@ import {
   type GraphicsQuality,
 } from "./GraphicsQuality";
 import { SceneQuality } from "./SceneQuality";
-import { ShadowTexelGrid } from "./ShadowTexelGrid";
+import { HighQualityShadows } from "./HighQualityShadows";
 
 export class Renderer {
   readonly object: THREE.WebGLRenderer;
@@ -24,11 +24,9 @@ export class Renderer {
   private height = 1;
   private camera?: THREE.PerspectiveCamera;
   private readonly visuals: SceneQuality;
-  private readonly shadowFocus = new THREE.Vector3();
-  private readonly shadowDirection = new THREE.Vector3();
-  private readonly shadowGrid = new ShadowTexelGrid();
+  private shadows?: HighQualityShadows;
   private contextLost=false;
-  private readonly onContextLost=(event:Event):void=>{event.preventDefault();this.contextLost=true;this.visuals.releaseGPUResources();this.container.dispatchEvent(new Event('mega-ramp-context-lost'));};
+  private readonly onContextLost=(event:Event):void=>{event.preventDefault();this.contextLost=true;this.clearShadows();this.visuals.releaseGPUResources();this.container.dispatchEvent(new Event('mega-ramp-context-lost'));};
   private readonly onContextRestored=():void=>{this.contextLost=false;this.container.dispatchEvent(new Event('mega-ramp-context-restored'));};
 
   constructor(private readonly container: HTMLElement) {
@@ -61,6 +59,7 @@ export class Renderer {
   private quality: GraphicsQuality = "medium";
 
   setQuality(quality: "low" | "medium" | "high"): void {
+    if (this.quality !== quality) this.clearShadows();
     this.quality = quality;
     this.visuals.setQuality(quality);
     this.object.shadowMap.enabled = GRAPHICS_PROFILES[quality].shadows;
@@ -100,66 +99,43 @@ export class Renderer {
 
   async prepareScene(scene:THREE.Scene,camera:THREE.Camera):Promise<void>{
     if(this.contextLost)throw new Error('El contexto gráfico se está recuperando.');
-    this.visuals.prepare(scene);
+    this.prepareVisuals(scene,camera);
     await this.object.compileAsync(scene,camera);
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     if(this.contextLost)return;
-    this.visuals.prepare(scene);
+    this.prepareVisuals(scene,camera);
     const art = scene.userData.artDirection as
       { exposure: number; sunOffset: [number, number, number] } | undefined;
     this.object.toneMappingExposure = scene.userData.artDark
       ? 1.12
       : (art?.exposure ?? 1.08);
-    const sun = scene.children.find(
-      (child) =>
-        child instanceof THREE.DirectionalLight &&
-        child.userData.graphicsSun === true,
-    ) as THREE.DirectionalLight | undefined;
-    if (sun) {
-      sun.castShadow =
-        GRAPHICS_PROFILES[this.quality].shadows && sun.intensity > 0;
-      if (sun.castShadow) {
-        const size = GRAPHICS_PROFILES.high.shadowSize;
-        if (sun.shadow.mapSize.x !== size) {
-          sun.shadow.map?.dispose();
-          sun.shadow.map = null;
-          sun.shadow.mapSize.set(size, size);
-        }
-        const shadowCamera = sun.shadow.camera;
-        shadowCamera.left = -36;
-        shadowCamera.right = 36;
-        shadowCamera.top = 36;
-        shadowCamera.bottom = -36;
-        shadowCamera.near = 1;
-        shadowCamera.far = 150;
-        shadowCamera.updateProjectionMatrix();
-        sun.shadow.normalBias = 0.035;
-        sun.shadow.bias = -0.00012;
-        sun.shadow.radius = 2;
-        camera.getWorldDirection(this.shadowDirection);
-        this.shadowFocus
-          .copy(camera.position)
-          .addScaledVector(this.shadowDirection, 12);
-        this.shadowDirection.set(...(art?.sunOffset ?? [20, 35, 15]));
-        this.shadowGrid.snap(this.shadowFocus,this.shadowDirection,
-          shadowCamera.right-shadowCamera.left,shadowCamera.top-shadowCamera.bottom,
-          sun.shadow.mapSize.x,sun.shadow.mapSize.y);
-        sun.position
-          .copy(this.shadowFocus)
-          .add(this.shadowDirection);
-        sun.target.position.copy(this.shadowFocus);
-        if (sun.target.parent !== scene) scene.add(sun.target);
-        sun.target.updateMatrixWorld();
-      }
-    }
     this.object.render(scene, camera);
+  }
+
+  private clearShadows():void {
+    this.visuals.observeMaterials(undefined);
+    this.shadows?.dispose();this.shadows=undefined;
+  }
+
+  private prepareVisuals(scene:THREE.Scene,camera:THREE.Camera):void {
+    if(this.shadows&&(this.shadows.scene!==scene||this.shadows.camera!==camera))this.clearShadows();
+    this.visuals.prepare(scene);
+    if(this.quality!=='high'||!(camera instanceof THREE.PerspectiveCamera))return;
+    if(!this.shadows) {
+      const sun=scene.children.find(child=>child instanceof THREE.DirectionalLight&&child.userData.graphicsSun===true) as THREE.DirectionalLight|undefined;
+      if(!sun)return;
+      this.shadows=new HighQualityShadows(scene,camera,sun);
+      this.visuals.observeMaterials({added:this.shadows.addMaterial,removed:this.shadows.removeMaterial});
+    }
+    this.shadows.update();
   }
 
   destroy(): void {
     this.object.domElement.removeEventListener('webglcontextlost',this.onContextLost);
     this.object.domElement.removeEventListener('webglcontextrestored',this.onContextRestored);
+    this.clearShadows();
     this.visuals.dispose();
     window.removeEventListener("resize", this.resize);
 

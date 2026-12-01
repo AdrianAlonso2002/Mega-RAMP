@@ -1,0 +1,19 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Ben train QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/cloud-transition.css';
+import {Game} from '/src/game/Game.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[];window.addEventListener('error',event=>errors.push(event.message));
+const game=new Game(document.querySelector('#app'));
+try{
+  await game.physics.waitForReady();await game.scenes.prepareLevel(6,4);await game.scenes.loadStage(6,4,1,{deferIntro:true});
+  if(screen.includes('high')){game.renderer.setQuality('high');game.scenes.setQuality('high');}
+  game.ui.renderScreen('gameplay');game.hud.setVisible(false);game.touchControls.setVisible(false);
+  const camera=game.camera.object;
+  if(screen.includes('closed')){camera.position.set(1,20,8);camera.lookAt(11,14,-24);}
+  else{camera.position.set(91,20,3);camera.lookAt(80,14,-15);}
+  await game.renderer.prepareScene(game.scenes.scene,camera);game.renderer.render(game.scenes.scene,camera);
+  document.querySelectorAll('.cloud-transition').forEach(node=>node.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors});document.body.append(output);
+window.trainReviewGame=game;
+</script></body></html>

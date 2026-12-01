@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Ben intro QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/cloud-transition.css';import '/src/styles/mobile-ui.css';
+import {Game} from '/src/game/Game.ts';import * as THREE from 'three';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[],check=(pass,message)=>{if(!pass)errors.push(message);};
+window.addEventListener('error',event=>errors.push(event.message));const game=new Game(document.querySelector('#app'));
+game.renderer.object.debug.onShaderError=(gl,program,vertex,fragment)=>errors.push(gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment));
+try{
+  await game.physics.waitForReady();await game.scenes.prepareLevel(6,4);await game.scenes.loadStage(6,4,10,{deferIntro:true});
+  if(screen.endsWith('high')){game.renderer.setQuality('high');game.scenes.setQuality('high');}
+  game.ui.renderScreen('gameplay');game.hud.setVisible(true);game.touchControls.setVisible(false);
+  const scene=game.scenes,camera=game.camera.object;scene.startIntroAnimation();
+  check(scene.introPlan?.constructor.name==='BigBenIntroPlan','Wrong intro plan');
+  const progress=screen.includes('clock')?.47:screen.includes('shaft')?.7:screen.includes('end')?1:.2;
+  const expected=new THREE.Vector3(),look=new THREE.Vector3();scene.introPlan.sample(progress,expected,look);
+  scene.updateIntroCamera(progress*scene.introDuration);
+  check(camera.position.distanceTo(expected)<1e-6,'Collision arm collapsed the authored shot');
+  if(screen.includes('clock'))check(scene.introClockPortal.getOpening()>.9,'Clock did not open');
+  if(progress===1){
+    check(scene.introClockPortal.getOpening()===0,'Clock stays open in gameplay');
+    const before=camera.position.clone(),rotation=camera.quaternion.clone();
+    game.camera.follow(scene.player.getPosition(),new THREE.Vector3(),1/60,scene.currentLevel.collidableMeshes);
+    check(camera.position.distanceTo(before)<.05,'Camera jumps at handoff: '+camera.position.distanceTo(before));
+    check(camera.quaternion.angleTo(rotation)<.02,'Camera rotation jumps at handoff');
+  }
+  const opening=scene.introClockPortal?.getOpening();
+  await game.renderer.prepareScene(scene.scene,camera);game.renderer.render(scene.scene,camera);
+  document.querySelectorAll('.cloud-transition').forEach(node=>node.remove());
+  check(scene.introClockPortal?.getOpening()===opening,'Rendering changed clock state');
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors});document.body.append(output);
+window.bigBenIntroReviewGame=game;
+</script></body></html>

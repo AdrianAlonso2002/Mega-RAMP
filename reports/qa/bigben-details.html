@@ -1,0 +1,18 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Big Ben seams QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/cloud-transition.css';
+import {Game} from '/src/game/Game.ts';import * as THREE from 'three';import {towerTraps} from '/src/levels/world-06/BigBenRoutes.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[];window.addEventListener('error',event=>errors.push(event.message));
+const game=new Game(document.querySelector('#app'));
+try{
+  const bridge=screen==='bigben-bridge';await game.physics.waitForReady();await game.scenes.prepareLevel(6,4);await game.scenes.loadStage(6,4,bridge?5:10,{deferIntro:true});
+  game.ui.renderScreen('gameplay');game.hud.setVisible(false);game.touchControls.setVisible(false);
+  const obj=game.scenes.currentLevelData.objects.find(o=>o.properties?.subType===(bridge?'bigben_bridge':'bigben_tower')),camera=game.camera.object;
+  const origin=new THREE.Vector3().copy(obj.position);
+  if(bridge){camera.position.copy(origin).add(new THREE.Vector3(40,34,40).multiply(new THREE.Vector3().copy(obj.scale)));camera.lookAt(origin.clone().add(new THREE.Vector3(0,17,0).multiply(new THREE.Vector3().copy(obj.scale))));}
+  else{const trap=towerTraps()[0];const target=origin.clone().add(new THREE.Vector3(0,trap.position.y,13.4));camera.position.copy(target).add(new THREE.Vector3(3.2,2,-8));camera.lookAt(target);}
+  await game.renderer.prepareScene(game.scenes.scene,camera);game.renderer.render(game.scenes.scene,camera);
+  document.querySelectorAll('.cloud-transition').forEach(node=>node.remove());
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,outside:[],errors});document.body.append(output);
+</script></body></html>

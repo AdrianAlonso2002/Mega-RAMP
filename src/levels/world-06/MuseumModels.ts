@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {createMuseumBreakWall} from './MuseumWallBreak';
 import type {LevelObjectData} from "../LevelTypes";
 import {LondonBatch,londonLabel,londonPine,type LondonModel} from "./LondonModels";
 import {createMuseumAnimal,animateMuseumAnimal} from "./MuseumAnimals";
@@ -50,7 +51,16 @@ function artifact(kind:string,b:LondonBatch):boolean {
       {const roof=new THREE.Shape();roof.moveTo(-7,0);roof.lineTo(0,3);roof.lineTo(7,0);roof.closePath();b.add(new THREE.ExtrudeGeometry(roof,{depth:19,bevelEnabled:false}),stone,{x:0,y:6.8,z:-9.5});}break;
     case "roman_arch": {
       for(const x of [-3.3,3.3]) {b.box(1.6,5.3,2,x,2.65,0,stone);b.box(2.1,.35,2.4,x,.175,0,white);}
-      for(let i=0;i<14;i++) {const a=i/13*Math.PI,p={x:Math.cos(a)*3.25,y:5.1+Math.sin(a)*3.25,z:0};b.add(new THREE.BoxGeometry(.76,1.4,2.1),i%2 ? stone:white,p,{x:0,y:0,z:a-Math.PI/2});}break;
+      // True annular stones share their radial seams. Rotated boxes overlap on the
+      // inner rim and leave gaps outside, producing coplanar faces and flickering.
+      for(let i=0;i<14;i++) {
+        const start=i*Math.PI/14,end=(i+1)*Math.PI/14,shape=new THREE.Shape();
+        shape.absarc(0,5.1,3.95,start,end,false);
+        shape.lineTo(Math.cos(end)*2.55,5.1+Math.sin(end)*2.55);
+        shape.absarc(0,5.1,2.55,end,start,true);shape.closePath();
+        b.add(new THREE.ExtrudeGeometry(shape,{depth:2.1,bevelEnabled:false,curveSegments:2,steps:1}).translate(0,0,-1.05),i%2 ? stone:white);
+      }
+      break;
     }
     case "coffee":b.add(new THREE.LatheGeometry([[0,0],[.7,0],[.85,.2],[1,1.5],[.85,1.5],[.75,.25]].map(([r,y])=>new THREE.Vector2(r,y)),32),white);b.ring(.6,.15,1,1,0,white);b.cylinder(.78,.03,0,1.34,0,0x65503c);break;
     default:return false;
@@ -144,7 +154,8 @@ function hall(b:LondonBatch,group:THREE.Group,length:number,chase=false) {
   }
   if(chase) {
     for(const side of [-1,1]) b.box(.8,17,length+40,side*14.5,8.5,12-length/2,stone);
-    for(const z of [30,-length-10]) b.box(29,17,.6,0,8.5,z,stone);
+    b.box(29,17,.6,0,8.5,-length-10,stone);
+    createMuseumBreakWall(group,stone);
   }
   const count=chase ? Math.ceil(length/60):5,step=chase ? 60:22;
   for(let i=0;i<count;i++) {

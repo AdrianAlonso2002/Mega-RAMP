@@ -1,6 +1,6 @@
 [
   {
-    "screen": "menu-performance",
+    "screen": "bigben-intro-orbit",
     "width": 1366,
     "height": 726,
     "horizontalOverflow": false,
@@ -8,41 +8,49 @@
     "errors": []
   },
   {
-    "screen": "map-static-low",
-    "width": 640,
-    "height": 280,
+    "screen": "bigben-intro-clock",
+    "width": 1366,
+    "height": 726,
     "horizontalOverflow": false,
     "outside": [],
     "errors": []
   },
   {
-    "screen": "map-static-low",
-    "width": 390,
-    "height": 844,
+    "screen": "bigben-intro-clock-high",
+    "width": 1366,
+    "height": 726,
     "horizontalOverflow": false,
     "outside": [],
     "errors": []
   },
   {
-    "screen": "map-static-reduced",
-    "width": 640,
-    "height": 280,
+    "screen": "bigben-intro-shaft",
+    "width": 1366,
+    "height": 726,
     "horizontalOverflow": false,
     "outside": [],
     "errors": []
   },
   {
-    "screen": "map-static-reduced",
-    "width": 390,
-    "height": 844,
+    "screen": "bigben-intro-end",
+    "width": 1366,
+    "height": 726,
     "horizontalOverflow": false,
     "outside": [],
     "errors": []
   },
   {
-    "screen": "map-video-high",
-    "width": 640,
-    "height": 280,
+    "screen": "bigben-intro-orbit",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "outside": [],
+    "errors": []
+  },
+  {
+    "screen": "bigben-intro-end",
+    "width": 780,
+    "height": 360,
     "horizontalOverflow": false,
     "outside": [],
     "errors": []

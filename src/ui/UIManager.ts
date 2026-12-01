@@ -716,15 +716,15 @@ export class UIManager {
 
     this.root.innerHTML = `
       <section class="screen victory-screen level-clear-screen">
-        <div class="modal-card victory-card level-clear-card ${skinRewards.length?'has-skin-reward':''} ${skinRewards.length||rewards.medals.length||rewards.balls.length?'has-rewards':''}" style="position: relative; overflow: hidden; max-width: 520px; border: 2px solid #ffd700; box-shadow: 0 0 35px rgba(255, 215, 0, 0.45);">
+        <div class="modal-card victory-card level-clear-card ${rewards.balls.length?'has-ball-reward':''} ${skinRewards.length?'has-skin-reward':''} ${skinRewards.length||rewards.medals.length||rewards.balls.length?'has-rewards':''}" style="position: relative; overflow: hidden; border: 2px solid #ffd700; box-shadow: 0 0 35px rgba(255, 215, 0, 0.45);">
           <canvas id="confetti-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></canvas>
           
           <div class="level-clear-content" style="position: relative; z-index: 2;">
-            <div class="goal-ribbon-badge" style="background: linear-gradient(90deg, #ff1744, #d500f9); font-size: 1.3rem;">
+            <div class="goal-ribbon-badge" style="background: linear-gradient(90deg, #ff1744, #d500f9);">
               🎉 ¡ENHORABUENA! 🎉
             </div>
-            <h2 style="color: #ffd700; font-size: 1.6rem; margin: 8px 0;">¡NIVEL COMPLETADO!</h2>
-            <p class="victory-subtitle" style="font-size: 1.05rem; color: #fff; margin-bottom: 16px;">
+            <h2 style="color: #ffd700;">¡NIVEL COMPLETADO!</h2>
+            <p class="victory-subtitle" style="color: #fff;">
               ¡Has superado con éxito las <strong>10 etapas</strong> del Nivel ${this.state.selectedLevel} en <strong>${worldDef.name}</strong>!
             </p>
 
@@ -758,8 +758,8 @@ export class UIManager {
               </div>
             </div>
 
-            <div class="victory-buttons" style="margin-top: 18px;">
-              <button class="btn btn-main btn-glow" id="btn-return-levels" style="font-size: 1rem; padding: 12px 20px;">
+            <div class="victory-buttons">
+              <button class="btn btn-main btn-glow" id="btn-return-levels">
                 🏆 Volver a Selección de Niveles (¡Siguiente Nivel Desbloqueado!)
               </button>
             </div>

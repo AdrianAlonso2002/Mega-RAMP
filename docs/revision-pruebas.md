@@ -103,3 +103,101 @@ CharacterPreview recibe el límite de FPS guardado al abrirse y usa FramePacer, 
 Mundos utiliza imagen estática en calidad baja, con efectos reducidos o con preferencia del sistema de movimiento reducido. No se asigna la URL del MP4 hasta activar realmente el vídeo: en modo estático queda con preload none, pausado y sin solicitudes del archivo. En calidad media/alta con efectos normales conserva el vídeo; una pestaña oculta lo pausa y las respuestas tardías de reproducción no pueden reactivarlo mientras deba estar detenido. La descarga de la escena retira las fuentes del vídeo antes de liberar el recurso.
 
 Validación: 59 pruebas correctas de pacing, selector, política de calidad, ciclo del vídeo, navegación e inicio; seis casos de Chrome comprueban el paso del ajuste de FPS al selector real y la ausencia de solicitudes del MP4 en los modos estáticos, incluidos tamaños móviles verticales y horizontales. Lint y compilación correctos, con el aviso conocido del tamaño de Rapier.
+
+## Cámaras interiores y muro del T-Rex · M6-N2
+
+E1 sustituye el barrido exterior por una curva interior sobre el recorrido de Hollow Diamond, dentro de Reading Room. E10 recorre el pasillo en línea recta desde la zona de llegada hacia el personaje y termina en la pose real de la cámara de persecución. La toma larga dura nueve segundos y conserva la aceleración de la intro al pulsar movimiento; los demás recorridos mantienen su planificación habitual. La trayectoria de E10 conserva dirección de mirada y posición horizontal/altura constantes, y la prueba comprueba que al comenzar a jugar no hay salto de posición u orientación.
+
+La pared de entrada de E10 se separa del resto de Hintze Hall. Se representa con una pared estática y una sola colisión reutilizable; al tocarla el volumen real de la cabeza del T-Rex, con su escala guardada, se abre sólo la zona del impacto y se desprenden algunos bloques vecinos para dejar bordes irregulares. El hueco cambia la geometría y la forma de esa misma colisión una sola vez. Los fragmentos son visuales, sin cuerpos físicos dinámicos, con un máximo de 48 instancias y desaparición en 1,8 segundos; con efectos reducidos, como máximo doce y 0,7 segundos. Al terminar el efecto su recuento de dibujo vuelve a cero. Un reintento restaura el muro sin añadir colisiones.
+
+Validación: 29 pruebas de cámaras, carga y muro correctas; ocho comprobaciones seleccionadas del museo, incluida la persecución completa, también correctas; seis casos de navegador para E1, recorrido/final de E10 e impacto del T-Rex en escritorio y móvil. Lint y compilación correctos, con el aviso conocido de tamaño de Rapier. La revisión completa del museo detecta dos fallos de pruebas ajenas al cambio: salto automático de E2 y desfase de posición cinemática de los bloques de E3. Ambos se reproducen con los archivos anteriores de MuseumLevel y MuseumModels tomados de Git, sin sustituir archivos de trabajo. Evidencia: reports/qa/museum-baseline.json. No se modifican los diseños guardados ni esas etapas.
+
+## Corrección de rendimiento · M6-N2-E10
+
+La medición en la misma vista de inicio detectó un coste de cámara de 61,24 ms/fotograma, frente a 0,10 ms de física. La cámara hacía raycasts sobre toda la geometría del pasillo y, además, sobre las 160 instancias de la pared. Reducir las instancias por sí solo no eliminó el coste principal del edificio.
+
+La cámara de persecución utiliza ahora un volumen interior precalculado y transformado con la sala para contenerse en sus paredes/techo, incluido el extremo de meta. Conserva los raycasts de los animales y omite la arquitectura completa. El ajuste inicial y los reintentos utilizan la misma lógica; los demás mapas conservan su sistema de obstrucción habitual. En la prueba comparable, el coste de cámara pasa a unos 0,04 ms/fotograma. Es una medición de ese componente en Chrome de pruebas, no una garantía de FPS globales en cualquier dispositivo. Informes: reports/qa/museum-performance-before.json y reports/qa/museum-performance-after.json.
+
+La pared pasa de 160 colisiones a una sola, cuya forma se actualiza al abrir el hueco; el total de colisiones de la escena medida pasa de 184 a 25. Antes del impacto se dibuja una caja normal con límites ajustados. Los fragmentos viven en una malla aparte excluida de las comprobaciones de cámara, sin sombras dinámicas y con cero instancias visibles cuando acaba el efecto. Se conservan el hueco irregular, las colisiones del resto del muro y su restauración.
+
+Validación final: 31 pruebas de cámaras, hueco/colisiones, recursos, carga e intros correctas, ocho casos seleccionados del museo —incluida la persecución completa— correctos, seis casos visuales de entrada/rotura y una medición de rendimiento. Compilación y lint correctos con el aviso conocido de tamaño de Rapier. E2/E3 no se modifican: sus dos fallos previos siguen documentados en el informe de comparación del código anterior.
+
+## Bordes del arco romano · M6-N2-E6
+
+El objeto compartido de los arcos de Ancient Roma es museum_roman_arch. La curva anterior usaba cajas rotadas, con solapes coplanares en el borde interior y huecos en el exterior. Se sustituye por catorce dovelas curvas cerradas, con juntas radiales compartidas, conservando el tamaño general, el paso libre y los colores. La geometría sigue agrupada en el mismo lote; no se añaden animaciones ni trabajo por fotograma. Se aplica a todas las apariciones del modelo sin editar las posiciones guardadas.
+
+Validación: cuatro pruebas de geometría/modelos/escenas correctas, incluyendo rayos a ambos lados de las juntas y junto a los dos bordes para detectar frentes duplicados o huecos; revisión visual de E6 en navegador correcta, TypeScript y lint correctos. Captura: reports/ui-review/museum-roman-arch-1366.png.
+
+
+## Alcance de las sombras por calidad
+
+En alta se sustituye el área fija de 72×72 metros por tres mapas de sombras en cascada que cubren hasta el plano lejano de la cámara. Las zonas cercanas conservan más detalle y las lejanas siguen recibiendo sombras, sin el corte de distancia anterior. Se conserva el color y la intensidad del sol de cada ambiente; no se suman tres soles a la iluminación. Los materiales con shaders propios mantienen sus funciones y uniformes.
+
+Media y baja conservan sus perfiles actuales: sombras dinámicas del sol desactivadas y sombras de contacto con su presupuesto habitual. Las cascadas sólo existen en alta y se liberan al cambiar de calidad, cámara o escena y al perder el contexto WebGL. Los materiales se registran al añadir/cambiar objetos; no se recorren todos por fotograma. La proyección se recalcula únicamente al cambiar la cámara.
+
+Validación: 15 pruebas de cobertura lejana, movimiento/proyección de cámara, conservación de shaders, liberación de materiales y perfiles de calidad correctas. Catorce comprobaciones en Chrome sobre escenarios de los mundos 1, 5 y 6 y cambios alta → media → baja → alta, sin errores de compilación de shaders. Captura: reports/ui-review/museum-shadows-1366.png. TypeScript, lint y compilación correctos; permanece el aviso conocido del tamaño de Rapier. El mayor alcance exige más trabajo gráfico en alta; no se ha medido su coste en dispositivos físicos móviles.
+
+
+## Animaciones de iconos del HUD
+
+El corazón crece al ganar vidas y se encoge al perderlas, volviendo suavemente al tamaño normal. Los coleccionables utilizan un único pulso limitado a 1,28 veces su tamaño: las recogidas seguidas reactivan esa misma envolvente desde su escala actual, sin sumar animaciones. La vuelta dura 650 ms. Los valores iniciales y los cambios de etapa no simulan recogidas.
+
+La bomba pulsa cada diez segundos transcurridos; al quedar diez segundos o menos, ese efecto se sustituye por un latido de frecuencia creciente basado en el tiempo restante. No se superponen los dos ritmos. El latido queda congelado con la cuenta atrás y termina al llegar a cero o reiniciar el tiempo. Sólo cambia la escala del icono, sin mover cifras, borde ni distribución del HUD.
+
+Se aprovecha la actualización del HUD existente, sin temporizadores ni bucles RAF adicionales; las escalas se limitan y no se escriben estilos cuando permanecen iguales. Ocultar/destruir el HUD limpia los pulsos. Los efectos reducidos y la preferencia del sistema de movimiento reducido desactivan estos efectos.
+
+Validación: 23 pruebas correctas de pulsos, ráfagas de recogidas, urgencia/pausa, reinicios, borde y audio de la bomba. Chrome verifica once condiciones en cada una de tres resoluciones: 1366×726, 780×360 y 390×844, incluyendo tamaño del canvas, iconos dentro de pantalla y efectos reducidos. Compilación y lint correctos, con el aviso conocido del tamaño de Rapier. Capturas: reports/ui-review/hud-motion-1366.png, hud-motion-780.png y hud-motion-390.png.
+
+
+## Cámara lateral · M6-N3-E6
+
+Souvenir Shop utiliza una vista lateral desde +X (a la derecha del recorrido hacia -Z), centrada en la bola y ligeramente elevada para mostrar la superficie y los obstáculos. La cámara acompaña directamente el desplazamiento horizontal y filtra las pequeñas correcciones verticales de contacto. Su distancia aumenta en ventanas estrechas para conservar visible parte del recorrido. No cambia la física ni las decoraciones y no hace raycasts adicionales por fotograma.
+
+La presentación inicial mantiene este encuadre, sin salto al comenzar a jugar. Los reintentos y las cargas del editor lo activan igualmente por el identificador de etapa; al salir se desactiva. La rotación manual y los modos generales de cámara no giran esta vista especial.
+
+Validación: 33 pruebas de cámaras correctas, incluyendo seguimiento a 30/60/120 FPS, centrado, reinicios, encuadre estrecho y restauración del modo normal. Cuatro comprobaciones de Chrome revisan el inicio (1366×726, 780×360 y 390×844) y el tramo central (1366×726), la visibilidad de la bola, el enlace con la introducción y las cargas guardadas/editor. Capturas: reports/ui-review/souvenir-camera-1366.png y souvenir-camera-mid-1366.png. TypeScript y lint correctos.
+
+
+## Gráficos de bigben_steam_train · M6-N4-E1
+
+La base conserva su superficie transitable a 0,5 m, pero su cara inferior se separa 0,02 m del andén para evitar caras coplanares en el borde. Los montantes del vagón abierto alcanzan la cara inferior del techo, eliminando el hueco de 0,15 m. Sus ventanas se centran entre montantes y reciben marcos; en los vagones cerrados se elimina la separación entre cristales y carrocería. Ruedas y caldera utilizan 32 segmentos para suavizar la silueta. Se conserva el lote único de geometría, sin luces, animaciones ni trabajo adicional por fotograma. La fábrica compartida aplica el cambio en juego y editor, sin editar las posiciones guardadas.
+
+Validación: cinco pruebas de geometría correctas para las cuatro combinaciones abierto/cerrado y clásico/moderno, altura de suelo, contacto con andén, montantes/techo, entrada libre, normales y agrupación. Tres comprobaciones seleccionadas existentes de Big Ben también correctas, incluyendo construcción/destrucción de sus diez escenas y modelos de editor. Revisión visual en Chrome del expreso abierto y tren moderno cerrado correcta. Compilación y lint correctos, con el aviso conocido del tamaño de Rapier. Capturas: reports/ui-review/bigben-train-open-1366.png y bigben-train-closed-1366.png.
+
+
+## Unión de base marrón y carrocería del tren cerrado
+
+La captura posterior identifica un segundo solape distinto del contacto con el andén: la carrocería cerrada comenzaba a 0,45 m mientras la base llegaba a 0,5 m. Al compartir anchura y longitud, duplicaban las caras exteriores laterales y de los extremos en una franja de 5 cm. La carrocería comienza ahora a 0,5 m y conserva su altura superior original (4,95 m), sin cambiar la anchura, longitud, número de mallas ni materiales.
+
+La nueva prueba detecta dos caras antes de corregirlo y una después. Comprueba ambos laterales y extremos, a varias alturas alrededor de la unión, para las variantes clásica y moderna cerradas. Las siete pruebas del tren pasan. Revisión visual en Chrome con calidad media y alta correcta, con captura centrada en el extremo y borde lateral. TypeScript y lint correctos. Captura: reports/ui-review/bigben-train-closed-high-1366.png.
+
+
+## Uniones del puente y los marcos · M6-N4-E5/E10
+
+El tablero y los pasamanos de bigben_bridge se limitan al hueco entre torres; se eliminan sus tramos internos y los postes ocultos. Ya no duplican las caras de los extremos de las torres. En la torre final, las jambas verticales terminan donde empiezan las traviesas horizontales, sin esquinas superpuestas. Los paneles de pared terminan al comenzar las columnas de esquina para no duplicar sus caras exteriores. Se conservan el paso del puente y los huecos de los mecanismos, con los mismos lotes de dibujo y menos geometría oculta.
+
+Validación de geometría: once pruebas seleccionadas correctas de tren, puente, marcos, esquinas y modelos/escenas de Big Ben. Las nuevas comprobaciones recorren las cuatro esquinas de cada marco, los extremos del puente y las caras exteriores de las columnas. Revisión visual en las etapas guardadas E5 y E10 correcta. Capturas: reports/ui-review/bigben-bridge-1366.png y bigben-traps-1366.png.
+
+## Pantalla de nivel completado con skins y medallas
+
+Se centralizan sus reglas de distribución en rewards.css y se eliminan las combinaciones antiguas de cuadrículas y tamaños en mobile-ui.css. En escritorio, las recompensas disponen de una fila flexible completa y las tres estadísticas de otra fila, con tamaños mínimos de contenido. En móvil horizontal de poca altura, recompensas y estadísticas comparten dos columnas delimitadas; el retrato y los textos mantienen tamaños legibles. El botón permanece fuera de la zona flexible de recompensas. Sólo si hay muchas recompensas y falta altura se permite desplazamiento dentro de esa zona, conservando el acceso al botón. Una medalla y una skin caben completas sin desplazarse en las resoluciones revisadas. Se respetan las áreas seguras de la pantalla.
+
+Validación de interfaz: once casos de nivel completado, incluidas las medidas 1438×729, 1366×602, 725×326, 900×414, 640×280, 780×360 y 390×844, para una medalla/skin y para el máximo real de cuatro medallas, cuatro bolas y una skin (véase la validación ampliada siguiente). Sin solapes entre recompensas y estadísticas, sin textos desbordados y con el botón dentro de pantalla. Se revisan también ocho casos de selección de personaje y tres del contador de medallas para conservar los estilos compartidos. TypeScript, lint y compilación correctos; permanece el aviso conocido del tamaño de Rapier.
+
+
+## Máximo real de recompensas y matriz responsive
+
+El escenario máximo de las pruebas utiliza cuatro medallas, cuatro acabados de bola y exactamente una skin. Se elimina el supuesto anterior de tres skins. Se prueban también la pantalla sin recompensas y una medalla con una skin. La comprobación exige que todas las recompensas quepan sin desplazamiento, que estadísticas y recompensas no se solapen y que el botón quede visible y pueda recibir clics.
+
+La revisión detectó falta de altura en varios móviles. En pantallas horizontales de hasta 360 px de altura se comparte la primera fila entre felicitación y título; las estadísticas se distribuyen en tres filas con etiqueta y valor. Se evita que las cajas de medallas/bolas hereden una altura de línea demasiado grande. En móviles verticales de hasta 700 px de altura, las medallas y bolas utilizan dos columnas y la única skin ocupa una fila completa. No se escala toda la ventana ni se ocultan recompensas.
+
+Resultado final: 57 combinaciones correctas, tres escenarios por 19 tamaños de ventana: 320×568, 360×640, 390×844, 430×932, 568×320, 640×280, 725×326, 780×360, 900×414, 768×1024, 1024×768, 1024×600, 1280×720, 1366×520, 1366×602, 1366×768, 1438×729, 1920×1080 y 2560×1440. Informe: reports/qa/reward-layout-results.json. Los casos corregidos se repiten con las reglas finales. TypeScript, lint y compilación correctos, con el aviso conocido del tamaño de Rapier. La revisión usa Chrome con tamaños emulados; no sustituye pruebas en dispositivos físicos.
+
+
+## Entrada cinematográfica · M6-N4-E10
+
+BigBenIntroPlan realiza una vuelta y cuarto por fuera de la torre, desde encima del tejado, y se aproxima al reloj frontal. Después cruza su esfera, desciende por el hueco central y enlaza con la posición y mirada reales de la cámara de juego junto al personaje. La secuencia dura 11,5 segundos y conserva la aceleración de introducción existente. Las curvas y los puntos de control se preparan una vez; el muestreo reutiliza vectores y no busca obstáculos en toda la torre cada fotograma.
+
+La zona del reloj se abre mediante un recorte circular temporal en el shader del reloj frontal y de su pared. No se quitan geometrías ni colisiones ni se añaden mallas, luces, transparencias o temporizadores. Un uniforme compartido controla la apertura en todos los perfiles gráficos. Se cierra al descender y se restablece al terminar o descargar la etapa, conservando el reloj normal durante el juego. La trayectoria toma la posición, rotación y escala guardadas de la torre. Las demás etapas conservan sus planes de cámara.
+
+Validación: quince pruebas correctas de recorrido exterior, paso por el reloj abierto, hueco central, continuidad de posición/mirada y rotación, transformaciones del editor, apertura exclusivamente visual, perfiles gráficos, geometría de Big Ben e intros del museo. Siete revisiones de Chrome verifican exterior, reloj en media/alta, descenso y final en escritorio, más exterior/final en móvil horizontal. Se comprueba que el brazo de colisión no colapse la secuencia y que el primer fotograma de juego no cambie bruscamente posición o rotación. TypeScript, lint y compilación correctos, con el aviso conocido del tamaño de Rapier. Capturas: reports/ui-review/bigben-intro-orbit-1366.png, bigben-intro-clock-high-1366.png, bigben-intro-shaft-1366.png y bigben-intro-end-1366.png.

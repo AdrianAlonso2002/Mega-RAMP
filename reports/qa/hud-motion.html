@@ -1,0 +1,29 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>HUD motion QA</title></head>
+<body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';
+import {HUD} from '/src/ui/HUD.ts';
+const errors=[],checks=[],check=(name,pass)=>{checks.push({name,pass});if(!pass)errors.push(name);};
+window.addEventListener('error',event=>errors.push(event.message));
+const hud=new HUD(document.querySelector('#app'),{onPause(){}}),delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const icons=[document.querySelector('.hud-lives .hud-icon'),document.querySelector('[data-item-icon]'),document.querySelector('.hud-bomb-icon')];
+const scale=index=>Number(icons[index].style.transform.match(/scale\((.+)\)/)?.[1]??1);
+try{
+  hud.setBombLimit(60);hud.setStageInfo(5,1,10,100,'El Cachopo Monumental');hud.setItemIcon('🥖','bread');hud.setVisible(true);hud.update(5,10,0,100,0);
+  hud.update(6,11,1,100,1);await delay(100);hud.update(6,11,1.1,100,1.1);
+  check('Life gained pulse',scale(0)>1&&scale(0)<=1.22);check('Collectible pulse',scale(1)>1&&scale(1)<=1.28);
+  for(let i=12;i<=100;i++)hud.update(6,i,2,100,2);
+  await delay(110);hud.update(6,100,2.1,100,2.1);check('Burst does not stack',scale(1)<=1.28);
+  hud.update(5,100,3,100,3);await delay(110);hud.update(5,100,3.1,100,3.1);check('Life lost pulse',scale(0)<1&&scale(0)>=.78);
+  hud.update(5,100,10,100,10);await delay(110);hud.update(5,100,10.1,100,10.1);check('Ten second pulse',scale(2)>1&&scale(2)<=1.18);
+  hud.update(5,100,50.1,100,50.1);const urgent=scale(2);check('Urgent pulse bounded',urgent>1&&urgent<=1.24);
+  await delay(100);hud.update(5,100,50.1,100,50.1);check('Paused countdown freezes bomb',scale(2)===urgent);
+  hud.update(5,100,60,100,60);check('Zero resets bomb',scale(2)===1);
+  hud.setIconMotionEnabled(false);hud.update(6,101,50.2,100,50.2);check('Reduced effects keep icons still',icons.every((_,i)=>scale(i)===1));
+  hud.setIconMotionEnabled(true);hud.setBombLimit(60);hud.setStageInfo(5,1,10,100,'El Cachopo Monumental');hud.update(5,72,50,100,50);hud.update(6,73,50.1,100,50.1);await delay(100);hud.update(6,73,50.1,100,50.1);
+  check('Canvas remains correctly fitted',document.querySelector('[data-item-icon] canvas')?.getBoundingClientRect().width<32);
+  const outside=icons.filter(icon=>{const r=icon.getBoundingClientRect();return r.left<0||r.top<0||r.right>innerWidth||r.bottom>innerHeight;});
+  check('Animated icons fit viewport',outside.length===0);
+}catch(error){errors.push(error.stack||error.message);}
+const output=document.createElement('pre');output.id='review-result';output.hidden=true;output.textContent=JSON.stringify({screen:'hud-motion',width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,outside:[],errors,checks});document.body.append(output);
+window.motionReviewHud=hud;
+</script></body></html>

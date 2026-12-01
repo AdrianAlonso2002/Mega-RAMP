@@ -1,4 +1,10 @@
 import * as THREE from "three";
+export interface InteriorCameraRoom {
+  bounds:THREE.Box3;
+  matrix:THREE.Matrix4;
+  inverse:THREE.Matrix4;
+  obstacles:THREE.Object3D[];
+}
 
 export type CinematicTramMode = "tranvia1" | "tranvia2" | "bus35" | "bus34" | "mina" | "fixed_padel" | null;
 
@@ -28,6 +34,28 @@ export class Camera {
   private lastMovingAngle = 0;
   private manualYawCooldown = 0;
   private readonly lookAhead = new THREE.Vector3();
+  private sideView=false;
+  private sideViewInitialized=false;
+  setSideView(active:boolean):void {
+    if(active===this.sideView)return;
+    this.sideView=active;this.sideViewInitialized=false;this.isInitialized=false;
+  }
+  isSideView():boolean {return this.sideView;}
+  private sideViewPose(target:THREE.Vector3,position:THREE.Vector3,lookAt:THREE.Vector3):void {
+    // Keep a useful stretch of the counter visible on narrow screens too.
+    const distance=Math.max(12,5/(Math.tan(this.object.fov*Math.PI/360)*Math.max(.4,this.object.aspect)));
+    lookAt.set(target.x,target.y+.5,target.z);
+    position.set(target.x+distance,lookAt.y+distance*.42,target.z);
+  }
+  private followSideView(target:THREE.Vector3,delta:number):void {
+    if(!this.sideViewInitialized)this.smoothedTarget.copy(target);
+    // Track horizontal travel directly; filter tiny vertical contact corrections only.
+    this.smoothedTarget.x=target.x;this.smoothedTarget.z=target.z;
+    this.smoothedTarget.y+=(target.y-this.smoothedTarget.y)*(1-Math.exp(-12*delta));
+    this.sideViewPose(this.smoothedTarget,this.desiredPos,this.currentLookAt);
+    this.object.position.copy(this.desiredPos);this.object.lookAt(this.currentLookAt);
+    this.sideViewInitialized=true;
+  }
   private busView=false;
   private busViewInitialized=false;
   private readonly busOrigin=new THREE.Vector3();
@@ -58,6 +86,7 @@ export class Camera {
   private cannonSceneInitialized=false;
   private museumChase=false;
   private museumChaseInitialized=false;
+  private museumRoom?:InteriorCameraRoom;
   private naraTrainView=false;
   private machineOverhead=false;
   private naraTrainInitialized=false;
@@ -69,9 +98,16 @@ export class Camera {
     this.machineOverhead=overhead;
     this.naraTrainView=active;if(origin)this.naraTrainOrigin.copy(origin);
   }
-  setMuseumChase(active:boolean):void {
+  setMuseumChase(active:boolean,room?:InteriorCameraRoom):void {
     if(active!==this.museumChase) {this.museumChaseInitialized=false;this.isInitialized=false;}
     this.museumChase=active;
+    this.museumRoom=active?room:undefined;
+  }
+  private containMuseumCamera(position:THREE.Vector3):void {
+    if(!this.museumRoom)return;
+    position.applyMatrix4(this.museumRoom.inverse);
+    this.museumRoom.bounds.clampPoint(position,position);
+    position.applyMatrix4(this.museumRoom.matrix);
   }
 
   setCannonScene(origin:THREE.Vector3|null,goal:THREE.Vector3|null):void {
@@ -296,7 +332,17 @@ export class Camera {
     }
   }
 
-  /** The presentation orbit shares the gameplay obstruction solver and damping. */
+  /** Exact initial gameplay framing, also used to end authored interior fly-throughs. */
+  stageEntryPose(target:THREE.Vector3,position:THREE.Vector3,lookAt:THREE.Vector3,meshes?:THREE.Object3D[]):void {
+    if(this.sideView){this.sideViewPose(target,position,lookAt);return;}
+    if(this.museumChase){position.set(target.x+10,target.y+8,target.z-24);lookAt.set(target.x,target.y+1,target.z+13);}
+    else {position.set(target.x-Math.sin(this.stageYaw)*this.distance,target.y+this.height,target.z+Math.cos(this.stageYaw)*this.distance);lookAt.set(target.x,target.y+.5,target.z);}
+    if(this.museumChase)this.containMuseumCamera(position);
+    const fraction=this.computeArmFraction(target,this.museumChase&&this.museumRoom?this.museumRoom.obstacles:meshes,position);
+    position.lerpVectors(this.museumChase?target:this.playerCenter,position,fraction);
+  }
+
+  /** The generic presentation orbit shares gameplay obstruction damping. */
   frameIntro(desired:THREE.Vector3,lookAt:THREE.Vector3,player:THREE.Vector3,delta:number,meshes?:THREE.Object3D[]):void {
     this.desiredPos.copy(desired);
     let anticipated=1;
@@ -319,6 +365,7 @@ export class Camera {
   }
 
   snapTo(target: THREE.Vector3, collidableMeshes?: THREE.Object3D[],preservePose=false): void {
+    if(this.sideView){this.sideViewInitialized=false;this.followSideView(target,0);return;}
     this.armReleaseDelay=preservePose ? .18 : 0;
     if(this.busView){this.busViewInitialized=false;this.followBus(0);return;}
     this.chaseYawVelocity=0;
@@ -327,6 +374,12 @@ export class Camera {
     this.museumChaseInitialized=false;
     this.lookAhead.set(0,0,0);
     this.manualYawCooldown=0;
+    if(this.museumChase&&this.museumRoom){
+      this.stageEntryPose(target,this.desiredPos,this.lookTarget,collidableMeshes);
+      this.smoothedTarget.copy(target);this.isInitialized=true;this.currentArmFraction=1;
+      if(!preservePose){this.object.position.copy(this.desiredPos);this.currentLookAt.copy(this.lookTarget);}
+      this.object.lookAt(this.currentLookAt);return;
+    }
     if (this.cinematicTramMode === "fixed_padel") {
       this.yaw = 0;
       this.stillTimer = 0;
@@ -366,6 +419,7 @@ export class Camera {
     collidableMeshes?: THREE.Object3D[],
     horizontalInput=0
   ): void {
+    if(this.sideView){this.followSideView(target,delta);return;}
     if(this.busView){this.followBus(delta);return;}
     if(this.naraTrainView) {
       // Travel compensation follows the fast train exactly; easing only adjusts the framing.
@@ -394,7 +448,8 @@ export class Camera {
     if(this.museumChase) {
       const t=this.museumChaseInitialized ? 1-Math.exp(-12*delta):1;
       this.smoothedTarget.lerp(target,t);this.desiredPos.set(this.smoothedTarget.x+10,this.smoothedTarget.y+8,this.smoothedTarget.z-24);
-      const fraction=this.computeArmFraction(this.smoothedTarget,collidableMeshes,this.desiredPos);
+      this.containMuseumCamera(this.desiredPos);
+      const fraction=this.computeArmFraction(this.smoothedTarget,this.museumRoom?.obstacles??collidableMeshes,this.desiredPos);
       this.desiredPos.lerpVectors(this.smoothedTarget,this.desiredPos,fraction);this.object.position.lerp(this.desiredPos,t);
       this.currentLookAt.set(this.smoothedTarget.x,this.smoothedTarget.y+1,this.smoothedTarget.z+13);this.object.lookAt(this.currentLookAt);
       this.museumChaseInitialized=true;return;
@@ -527,6 +582,7 @@ export class Camera {
   }
 
   rotateYaw(deltaYaw: number): void {
+    if(this.sideView)return;
     if (this.cinematicTramMode === "fixed_padel") return;
     this.yaw += deltaYaw;
     this.chaseYawVelocity=0;

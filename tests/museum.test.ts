@@ -116,6 +116,16 @@ describe("Museum definitions and shared models",()=>{
   });
 });
 describe("Museum physics and challenges",()=>{
+  it('breaks the entrance wall when the scaled T-Rex first intersects it and closes it on retry',async()=>{
+    const f=await fixture(10);try{
+      const wall=(f.runtime as any).wallBreak;
+      expect(wall).toBeDefined();expect(wall.broken).toBe(false);
+      for(let i=0;i<600&&!wall.broken;i++)f.step();
+      expect(f.runtime.elapsed).toBeGreaterThanOrEqual(3);
+      expect(wall.broken).toBe(true);expect(wall.brokenCount).toBeGreaterThan(0);
+      f.runtime.reset();expect(wall.broken).toBe(false);expect(wall.brokenCount).toBe(0);
+    }finally{f.dispose();}
+  });
   it("can complete all five improved jump-pad transfers with Adri",async()=>{
     const f=await fixture(2);try {
       let won=false;for(let i=0;i<2400;i++) {
