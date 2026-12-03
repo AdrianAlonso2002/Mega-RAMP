@@ -1,12 +1,33 @@
 import {describe,it,expect} from 'vitest';
 import * as THREE from 'three';
-import {artDirection,surfaceFamily,SURFACE_STYLES} from '../src/rendering/ArtDirection';
+import {artDirection,panoramaStyle,surfaceFamily,SURFACE_STYLES} from '../src/rendering/ArtDirection';
 import {ContactShadows} from '../src/rendering/ContactShadows';
 import {WorldAtmosphere} from '../src/rendering/WorldAtmosphere';
 import {SceneQuality} from '../src/rendering/SceneQuality';
 import type {LevelData} from '../src/levels/LevelTypes';
 const data:LevelData={id:'visual-test',world:6,level:3,stage:1,name:'Oxford',timeLimit:100,spawn:{x:0,y:1,z:0},objects:[]};
 describe('Art direction and visual-only presentation',()=>{
+  it('gives all 32 levels finite, distinct balanced profiles without sharing mutable state',()=>{
+    const profiles=[];
+    for(let w=1;w<=8;w++)for(let l=1;l<=4;l++){
+      const art=artDirection(w,l);profiles.push(JSON.stringify(art));
+      for(const value of [art.ambient,art.sunIntensity,art.fillIntensity,art.exposure,art.fogDensity,...art.sunOffset])expect(Number.isFinite(value)).toBe(true);
+      expect(art.ambient+art.sunIntensity+art.fillIntensity).toBeLessThan(3.4);
+      expect(art.fogDensity).toBeLessThan(.004);expect(art.exposure).toBeLessThan(1.1);
+      const background=panoramaStyle(w,l);expect(background.haze).toBe(art.horizon);expect(background.tintOpacity).toBeLessThan(.7);
+    }
+    expect(new Set(profiles).size).toBe(32);
+    const art=artDirection(5,4);art.sun=0;expect(artDirection(5,4).sun).not.toBe(0);
+    expect(artDirection(5,3).fogDensity).toBeGreaterThan(artDirection(3,3).fogDensity);
+    const cold=new THREE.Color(artDirection(5,4).sun);expect(cold.b).toBeGreaterThan(cold.r);
+  });
+  it('keeps indoor, dark, neon and aurora exceptions ahead of the world palette',()=>{
+    expect(artDirection(6,2).weather).toBe('none');expect(artDirection(6,2).fogDensity).toBe(0);
+    expect(artDirection(8,3,{...data,name:'Viking Museum'}).interior).toBe(false);
+    expect(artDirection(7,3).weather).toBe('none');expect(artDirection(7,1).weather).toBe('petals');
+    const aurora=artDirection(8,4);expect(aurora.weather).toBe('snow');expect(new THREE.Color(aurora.fill).g).toBeGreaterThan(new THREE.Color(aurora.fill).r);
+    expect(artDirection(8,4,{...data,properties:{pitchBlack:true}})).toMatchObject({dark:true,weather:'none',fogDensity:0});
+  });
   it('uses distinct world palettes, balanced sunlight and softer interiors without reclassifying dark stages',()=>{
     expect(new Set(Array.from({length:8},(_,i)=>artDirection(i+1,1).horizon)).size).toBe(8);
     const outdoor=artDirection(6,3,data),indoor=artDirection(6,3,{...data,name:'The Great Hall'}),night=artDirection(6,1,{...data,name:'Tinieblas',properties:{pitchBlack:true}});

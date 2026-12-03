@@ -1,4 +1,5 @@
 import {stageStorage} from '../storage/StageStorage';
+import {upgradeTokyoPinball} from '../levels/world-07/PinballLayout';
 
 // Injected by Vite only in development. Production never exposes a write endpoint.
 let pending = false;
@@ -10,6 +11,7 @@ async function sync(): Promise<void> {
   try {
     const stages = Object.keys(localStorage).filter(key=>/^custom_stage_\d+_\d+_\d+$/.test(key)).sort().flatMap(key=>{
       const data=JSON.parse(stageStorage.getItem(key) ?? 'null');
+      if(data&&upgradeTokyoPinball(data))stageStorage.setItem(key,JSON.stringify(data));
       return data && (data.customSaved || data.properties?.userSaved || data.objects?.some((o:{id:string})=>o.id?.startsWith('obj-custom'))) ? [data] : [];
     });
     const response=await fetch('/__editor-stage-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stages})});

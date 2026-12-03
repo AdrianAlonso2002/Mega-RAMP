@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-07.json';
+import publishedEditorStages from '../editor-saved/world-07-03.json';
 import {registerStageSet} from '../StageRegistry';
 import type {LevelData,LevelObjectData,Vector3Data} from '../LevelTypes';
 import {buildRiverFrames} from '../world-05/SellaRiver';

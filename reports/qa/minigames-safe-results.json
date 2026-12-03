@@ -1,0 +1,93 @@
+[
+  {
+    "screen": "mini-hub-sota",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-bombas",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-buscados",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-play-sota",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-play-bombas",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-play-buscados",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-result-sota",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-result-bombas",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-result-buscados",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-pause-buscados",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-colors",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-menu",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-flow",
+    "width": 900,
+    "height": 414,
+    "horizontalOverflow": false,
+    "errors": []
+  }
+]

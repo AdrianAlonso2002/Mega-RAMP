@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-01.json';
+import publishedEditorStages from '../editor-saved/world-01-02.json';
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData } from "../LevelTypes";
 import { WORLD_01_LEVEL_02_STAGE_01 } from "./level-02-stage-01";

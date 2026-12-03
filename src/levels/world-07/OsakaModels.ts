@@ -156,6 +156,7 @@ export function createOsakaModel(obj: LevelObjectData, quality = "medium") {
       (c.group.name = "osaka-path"),
       (c.group.userData.neonSurface = obj.id),
       (c.group.userData.neonPath = true),
+      (c.group.userData.neonSelfJunctions = obj.id.startsWith('w7n3e7-')||obj.id.startsWith('w7n4e6-')||obj.id.startsWith('w7n4e7-')),
       c
     );
   }

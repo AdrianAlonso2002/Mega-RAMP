@@ -1,5 +1,6 @@
 import type {LevelRewards} from '../features/rewards/Medals';
 export type GameScreen =
+  | "minigames"
   | "title"
   | "character-select"
   | "world-select"

@@ -34,7 +34,7 @@ it(`uses the still for ${quality}/${effects}/reduced-motion=${reduceMotion} when
   Object.assign(map,{progression:{getGraphicsQuality:()=>quality,getVisualEffects:()=>effects,setMapAnimated:setPreference},
     backdrop:{setMode:mode},syncAmbientPlayback:vi.fn()});
   map.setMapAnimatedMode(true);
-  expect(mode).toHaveBeenLastCalledWith(quality!=='low'&&effects!=='reduced'&&!reduceMotion);
+  expect(mode).toHaveBeenLastCalledWith(quality!=='low'&&!reduceMotion);
   // Automatic quality reduction must not overwrite the user's requested animation preference.
   expect(setPreference).toHaveBeenLastCalledWith(true);
   map.setMapAnimatedMode(false);expect(mode).toHaveBeenLastCalledWith(false);

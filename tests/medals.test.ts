@@ -7,6 +7,16 @@ import {readProgressBackup} from '../src/progression/ProgressBackup';
 beforeEach(()=>{const memory=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(key:string)=>memory.get(key)??null,setItem:(key:string,value:string)=>memory.set(key,value)});});
 afterEach(()=>vi.unstubAllGlobals());
 describe('Independent, persistent level medals',()=>{
+ it('announces only additional medals after replaying or reloading, and never repeats ball unlocks',()=>{
+  let progress=new ProgressionManager();
+  expect(progress.recordLevelCompletion(1,1,9999,20,'rony',{fullRun:true,deaths:1})).toEqual({medals:['bronze'],balls:[]});
+  progress=new ProgressionManager();
+  expect(progress.recordLevelCompletion(1,1,9999,20,'rony',{fullRun:true,deaths:1})).toEqual({medals:[],balls:[]});
+  expect(progress.recordLevelCompletion(1,1,9999,100,'rony',{fullRun:true,deaths:1}).medals).toEqual(['silver']);
+  for(let i=0;i<10;i++)progress.recordLevelCompletion(Math.floor(i/4)+1,i%4+1,20,100,'rony',{fullRun:true,deaths:0});
+  progress=new ProgressionManager();
+  expect(progress.recordLevelCompletion(3,2,20,100,'rony',{fullRun:true,deaths:0})).toEqual({medals:[],balls:[]});
+ });
  it('awards four together, then never repeats or replaces them with a worse run',()=>{
   const progress=new ProgressionManager();
   expect(progress.recordLevelCompletion(1,1,medalTarget(1,1),100,'rony',{fullRun:true,deaths:0}).medals).toEqual(MEDALS);

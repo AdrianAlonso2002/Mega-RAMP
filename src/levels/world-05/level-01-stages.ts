@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-05.json';
+import publishedEditorStages from '../editor-saved/world-05-01.json';
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData, Vector3Data } from "../LevelTypes";
 

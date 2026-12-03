@@ -1,0 +1,201 @@
+{
+  "stages": 278,
+  "numbersRounded": 57260,
+  "maxError": 0.00005000000000165983,
+  "beforeBytes": 3313100,
+  "afterBytes": 2690588,
+  "levels": [
+    {
+      "world": 1,
+      "level": 1,
+      "stages": 10,
+      "bytes": 62161
+    },
+    {
+      "world": 1,
+      "level": 2,
+      "stages": 10,
+      "bytes": 85386
+    },
+    {
+      "world": 1,
+      "level": 3,
+      "stages": 10,
+      "bytes": 71614
+    },
+    {
+      "world": 1,
+      "level": 4,
+      "stages": 9,
+      "bytes": 48712
+    },
+    {
+      "world": 2,
+      "level": 1,
+      "stages": 7,
+      "bytes": 34803
+    },
+    {
+      "world": 2,
+      "level": 2,
+      "stages": 8,
+      "bytes": 42350
+    },
+    {
+      "world": 2,
+      "level": 3,
+      "stages": 8,
+      "bytes": 37529
+    },
+    {
+      "world": 2,
+      "level": 4,
+      "stages": 9,
+      "bytes": 41260
+    },
+    {
+      "world": 3,
+      "level": 1,
+      "stages": 10,
+      "bytes": 39017
+    },
+    {
+      "world": 3,
+      "level": 2,
+      "stages": 10,
+      "bytes": 53680
+    },
+    {
+      "world": 3,
+      "level": 3,
+      "stages": 10,
+      "bytes": 45710
+    },
+    {
+      "world": 3,
+      "level": 4,
+      "stages": 10,
+      "bytes": 38808
+    },
+    {
+      "world": 4,
+      "level": 1,
+      "stages": 10,
+      "bytes": 47188
+    },
+    {
+      "world": 4,
+      "level": 2,
+      "stages": 10,
+      "bytes": 58106
+    },
+    {
+      "world": 4,
+      "level": 3,
+      "stages": 10,
+      "bytes": 57403
+    },
+    {
+      "world": 4,
+      "level": 4,
+      "stages": 10,
+      "bytes": 58553
+    },
+    {
+      "world": 5,
+      "level": 1,
+      "stages": 9,
+      "bytes": 86685
+    },
+    {
+      "world": 5,
+      "level": 2,
+      "stages": 10,
+      "bytes": 73474
+    },
+    {
+      "world": 5,
+      "level": 3,
+      "stages": 10,
+      "bytes": 118798
+    },
+    {
+      "world": 5,
+      "level": 4,
+      "stages": 10,
+      "bytes": 115401
+    },
+    {
+      "world": 6,
+      "level": 1,
+      "stages": 10,
+      "bytes": 71025
+    },
+    {
+      "world": 6,
+      "level": 2,
+      "stages": 10,
+      "bytes": 103318
+    },
+    {
+      "world": 6,
+      "level": 3,
+      "stages": 10,
+      "bytes": 68704
+    },
+    {
+      "world": 6,
+      "level": 4,
+      "stages": 10,
+      "bytes": 90305
+    },
+    {
+      "world": 7,
+      "level": 1,
+      "stages": 10,
+      "bytes": 260498
+    },
+    {
+      "world": 7,
+      "level": 2,
+      "stages": 10,
+      "bytes": 169558
+    },
+    {
+      "world": 7,
+      "level": 3,
+      "stages": 9,
+      "bytes": 253784
+    },
+    {
+      "world": 7,
+      "level": 4,
+      "stages": 10,
+      "bytes": 210218
+    },
+    {
+      "world": 8,
+      "level": 1,
+      "stages": 8,
+      "bytes": 224019
+    },
+    {
+      "world": 8,
+      "level": 2,
+      "stages": 1,
+      "bytes": 22515
+    },
+    {
+      "world": 8,
+      "level": 3,
+      "stages": 0,
+      "bytes": 3
+    },
+    {
+      "world": 8,
+      "level": 4,
+      "stages": 0,
+      "bytes": 3
+    }
+  ]
+}

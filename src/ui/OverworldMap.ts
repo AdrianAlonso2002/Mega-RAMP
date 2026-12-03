@@ -124,7 +124,7 @@ export class OverworldMap {
 
           <div class="map-distant-birds" aria-hidden="true">${mapBirdsMarkup(WORLDS)}</div>
           
-          <!-- Layer 0.5: Dedicated CRT Retro Scanlines overlay exclusively for the background -->
+          <!-- CRT scanlines cover the scenery and clouds, below the interactive markers. -->
           <div class="map-video-crt-overlay" id="map-video-crt-overlay"></div>
 
           <!-- Layer 1: World Hub Pins across the continent -->
@@ -334,7 +334,6 @@ export class OverworldMap {
 
   setMapAnimatedMode(animated: boolean): void {
     this.isAnimatedMode = animated && this.progression.getGraphicsQuality()!=='low'
-      && this.progression.getVisualEffects()!=='reduced'
       && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.progression.setMapAnimated(animated);
     this.backdrop?.setMode(this.isAnimatedMode);
@@ -342,6 +341,7 @@ export class OverworldMap {
   }
 
   private readonly syncAmbientPlayback = (): void => {
+    this.container.classList.toggle("map-ambient-static", !this.isAnimatedMode);
     this.container.classList.toggle("map-ambient-paused", document.hidden || !this.isAnimatedMode);
   };
 
@@ -791,6 +791,7 @@ export class OverworldMap {
   // --- High-Performance Cloud Blanket Rendering ---
   private startCloudAnimation(): void {
     if (this.progression.isAllUnlocked()) {
+      this.cloudsCanvas.classList.add("map-clouds-empty");
       this.cloudsCtx.clearRect(0, 0, 2064, 1152);
       return;
     }
@@ -817,6 +818,7 @@ export class OverworldMap {
     const ctx = this.cloudsCtx;
 
     const isAllUnlocked = this.progression.isAllUnlocked();
+    this.cloudsCanvas.classList.toggle("map-clouds-empty", isAllUnlocked);
 
     // Las nubes al completarlo todo desaparecen del todo
     if (isAllUnlocked) {
@@ -1219,9 +1221,10 @@ export class OverworldMap {
     const seenNodes = this.progression.getSeenNodes();
 
     // 1. Check if a new world was unlocked and hasn't been revealed yet
-    const newlyUnlockedWorld = WORLDS.find(w => w.id===this.activeWorldId && this.progression.isWorldUnlocked(w.id) && !seenNodes.includes(`w${w.id}`));
+    const newlyUnlockedWorld = WORLDS.find(w => w.id>=this.activeWorldId && this.progression.isWorldUnlocked(w.id) && !seenNodes.includes(`w${w.id}`));
     if (newlyUnlockedWorld) {
       setTimeout(() => {
+        if(this.isDestroyed)return;
         this.progression.markNodeSeen(`w${newlyUnlockedWorld.id}`);
         this.progression.markNodeSeen(`w${newlyUnlockedWorld.id}-l1`);
         this.playWorldCloudDissipation(newlyUnlockedWorld);
@@ -1236,6 +1239,7 @@ export class OverworldMap {
 
     if (newlyUnlocked) {
       setTimeout(() => {
+        if(this.isDestroyed)return;
         this.playCloudDissipation(newlyUnlocked);
         this.progression.markNodeSeen(newlyUnlocked.id);
       }, 400);
@@ -1259,6 +1263,7 @@ export class OverworldMap {
 
     const hubEl = this.worldHubsLayer.querySelector(`#hub-w${worldDef.id}`) as HTMLElement | null;
     if (hubEl) {
+      hubEl.tabIndex = 0;
       hubEl.style.pointerEvents = "auto";
       hubEl.style.opacity = "1";
       hubEl.style.animation = "level-pin-appear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both";

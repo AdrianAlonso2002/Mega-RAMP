@@ -1,0 +1,33 @@
+import {spawn} from 'node:child_process';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';import {join,resolve,sep} from 'node:path';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const profile=mkdtempSync(join(tmpdir(),'mega-ramp-minigames-'));
+const chrome=spawn('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--no-first-run','--disable-background-networking','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'});
+let ws;const results=[];
+try{
+ let port;for(let i=0;i<100;i++){try{port=readFileSync(join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];break;}catch{await delay(100);}}
+ if(!port)throw Error('Chrome startup failed');const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
+ let seq=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result);}};
+ const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ await call('Page.enable');await call('Emulation.setFocusEmulationEnabled',{enabled:true});mkdirSync('reports/ui-review',{recursive:true});
+ const filter=process.argv.find(a=>a.startsWith('--screens='))?.split('=')[1].split(',');
+ const screens=['mini-sota-collect','mini-bombas-grow','mini-bombas-blast','mini-bombas-late','mini-buscados-late','mini-sota-reveal-good','mini-sota-reveal-bad','mini-sota-art','mini-hub-sota','mini-hub-bombas','mini-hub-buscados','mini-play-sota','mini-play-bombas','mini-play-buscados','mini-result-sota','mini-result-bombas','mini-result-buscados','mini-pause-buscados','mini-colors','mini-menu','mini-flow'].filter(s=>!filter||filter.includes(s));
+ const viewportArg=process.argv.find(a=>a.startsWith('--viewports='))?.split('=')[1];const viewports=viewportArg?viewportArg.split(',').map(s=>s.split('x').map(Number)):[[1920,1080],[1366,726],[900,414],[780,360],[640,280],[844,390],[568,320]];
+ for(const [width,height]of viewports)for(const screen of screens){
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000});await call('Page.navigate',{url:`http://127.0.0.1:5178/reports/qa/minigames.html?screen=${screen}${process.argv.includes('--safe')?'&safe=1':''}`});
+  let report;for(let i=0;i<180;i++){await delay(100);const r=await call('Runtime.evaluate',{expression:'document.querySelector("#review-result")?.textContent',returnByValue:true});if(r.result.value){report=JSON.parse(r.result.value);break;}}
+  if(!report)throw Error('Missing result: '+screen);
+  if(screen==='mini-play-bombas'){
+   const setup=await call('Runtime.evaluate',{expression:`(()=>{session.paused=false;session.bombas.update(3);const t=session.bombas.tokens[0];session.bombas.tokens.push({...t,id:session.bombas.serial++,x:.4,y:.4},{...t,id:session.bombas.serial++,x:.6,y:.6});const survivors=session.bombas.tokens.filter(other=>other!==t).map(other=>other.id),r=session.canvas.getBoundingClientRect(),cw=Math.min(r.width*.21,130),ch=Math.min(r.height*.23,95);return {x:r.x+t.x*r.width,y:r.y+t.y*r.height,tx:r.x+(t.character%2?r.width-cw*.5:cw*.5),ty:r.y+(t.character>=2?r.height-ch*.5:ch*.5),score:session.bombas.score,survivors};})()`,returnByValue:true});const p=setup.result.value;
+   if(width<1000){await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,id:1}]});await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.tx,y:p.ty,id:1}]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await call('Emulation.setTouchEmulationEnabled',{enabled:false});}
+   else{await call('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});await call('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.tx,y:p.ty,buttons:1});await call('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.tx,y:p.ty,button:'left',clickCount:1});}
+   const state=await call('Runtime.evaluate',{expression:'(()=>{const active=!session.paused&&!session.finished;session.paused=true;session.paint();session.updateHUD();return {score:session.bombas.score,ids:session.bombas.tokens.map(t=>t.id),active};})()',returnByValue:true});if(state.result.value.score<=p.score)report.errors.push('Actual pointer/touch drag did not deliver character');if(!p.survivors.every(id=>state.result.value.ids.includes(id)))report.errors.push('Delivery removed other characters');if(!state.result.value.active)report.errors.push('Delivery stopped the game');
+  }
+  results.push(report);console.log(JSON.stringify(report));const img=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});writeFileSync(`reports/ui-review/${screen}-${width}x${height}.png`,Buffer.from(img.data,'base64'));
+ }
+ const output=process.argv.includes('--safe')?'reports/qa/minigames-safe-results.json':'reports/qa/minigames-results.json';let saved=results;
+ if(filter){try{const key=r=>r.screen+':'+r.width+':'+r.height,merged=new Map(JSON.parse(readFileSync(output,'utf8')).map(r=>[key(r),r]));results.forEach(r=>merged.set(key(r),r));saved=[...merged.values()];}catch{}}
+ writeFileSync(output,JSON.stringify(saved,null,2)+'\n');if(results.some(r=>r.errors.length||r.horizontalOverflow))process.exitCode=1;
+ await Promise.race([call('Browser.close').catch(()=>{}),delay(700)]);
+}finally{ws?.close();chrome.kill();await delay(400);const target=resolve(profile);if(!target.startsWith(resolve(tmpdir())+sep)||!target.includes('mega-ramp-minigames-'))throw Error('Unexpected temporary profile');try{rmSync(target,{recursive:true,force:true});}catch{}}

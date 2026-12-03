@@ -18,6 +18,19 @@ function render(progress:ProgressionManager){
  const ui=Object.create(UIManager.prototype) as any;Object.assign(ui,{root,state,progression:progress,confettiAnimationId:null});ui.renderLevelClearScreen();return {html:root.innerHTML,slots};
 }
 describe('New-skin announcement on level completion',()=>{
+ it('does not reannounce skins owned in a legacy save or imported backup',()=>{
+  const progress=new ProgressionManager();earn(progress,1,320);
+  const legacy=JSON.parse(progress.exportBackup()).progress;delete legacy.announcedSkinRewards;
+  localStorage.setItem('monkey-ball-progress-v1',JSON.stringify(legacy));
+  expect(new ProgressionManager().getUnannouncedSkinRewards(1)).toEqual([]);
+  const imported=new ProgressionManager();imported.importBackup(JSON.stringify(legacy));
+  expect(imported.getUnannouncedSkinRewards(1)).toEqual([]);
+ });
+ it('does not announce skins from an earlier admin completion on a later clear',()=>{
+  const progress=new ProgressionManager();for(let level=1;level<=4;level++)progress.completeLevel(7,level);
+  expect(progress.isSkinUnlocked('adri','ssj')).toBe(true);
+  expect(new ProgressionManager().getUnannouncedSkinRewards(7)).toEqual([]);
+ });
  it('waits until eighty percent, keeps a pending reward through reloads, and acknowledges it only once',()=>{
   const progress=new ProgressionManager();earn(progress,1,319);expect(progress.getUnannouncedSkinRewards(1)).toEqual([]);
   progress.recordCollectedItem(1,4,10,'threshold');expect(progress.getUnannouncedSkinRewards(1)).toEqual([{characterId:'rony',skinId:'blue'}]);

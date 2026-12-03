@@ -17,7 +17,7 @@ it('keeps collected objects hidden and all counters intact across repeated timeo
   const hud={clearBanner:vi.fn(),setBombLimit:vi.fn(),setItemIcon:vi.fn(),setStageInfo:vi.fn(),update:vi.fn()};
   const audio={startBGM:vi.fn(),startLevel:vi.fn()};
   Object.assign(scene,{
-    context:{state,hud,physics:{},camera:{setCinematicTramMode:vi.fn()},progression:{getSelectedSkin:()=> 'normal',getBallFinish:()=> 'normal',getLevelMaxCollectibles:()=>100}},
+    context:{state,hud,physics:{},camera:{setCinematicTramMode:vi.fn(),setBusView:vi.fn(),setSideView:vi.fn()},progression:{getSelectedSkin:()=> 'normal',getBallFinish:()=> 'normal',getLevelMaxCollectibles:()=>100}},
     scene:new THREE.Scene(),currentLevel:{collectibles:old},levelBuilder:{build},audio,
     cleanupCurrentStage:()=>{scene.currentLevel=null;},configureBusCamera:vi.fn(),
     applyLevelEnvironment:vi.fn(),checkAndApplyPitchBlackMode:vi.fn(),contactShadows:{bind:vi.fn()},startIntroAnimation:vi.fn(),

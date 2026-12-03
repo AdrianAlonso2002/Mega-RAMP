@@ -77,13 +77,7 @@ export class NorwayLevel {
           } as Record<number, string>
         )[this.data.stage] ?? null
       );
-    return this.data.stage === 9
-      ? "La torre y la meta giran juntas. Busca la entrada de la espiral y asciende con cuidado."
-      : this.data.stage === 10
-        ? "Espera a que las curvas móviles alcancen los descansillos para cambiar de plataforma."
-        : this.data.stage === 7
-          ? "Aprovecha las placas quietas para preparar el siguiente paso."
-          : null;
+    return null;
   }
   attach(
     obj: LevelObjectData,

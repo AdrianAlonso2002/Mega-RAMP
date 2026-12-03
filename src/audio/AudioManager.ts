@@ -1,4 +1,5 @@
 import { assetUrl } from "../core/AssetUrl";
+import { musicFileForId } from "./MusicLibrary";
 import {levelSound,soundFromId,type LevelSound} from './LevelSound';
 /**
  * Retro Web Audio API sound synthesizer & BGM Sequencer.
@@ -82,8 +83,37 @@ export class AudioManager {
   private bgmStep = 0;
   private profile?:LevelSound;private nextNoteTime=0;private ambientSource?:AudioBufferSourceNode;private ambientFilter?:BiquadFilterNode;private ambientGain?:GainNode;private noise?:AudioBuffer;
   startLevel(world:number,level:number):void{this.startBGM(levelSound(world,level).id);}
+  hasLevelMusic(world:number,level:number):boolean{return !!musicFileForId(`level_${world}_${level}`);}
+  startMinigame(game:"sota"|"bombas"|"buscados"):void{this.startBGM(`mini_${game}`);}
   private warningAt=-10;
   playWarning():void{const ctx=this.initContext();if(!ctx||ctx.currentTime-this.warningAt<.8)return;this.warningAt=ctx.currentTime;this.note(740,ctx.currentTime,.075,.06,'sine',this.sfxGain!);}
+  playCardSlap(correct:boolean):void {
+    const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked)return;
+    const now=ctx.currentTime;
+    // Short, dry impact followed by a distinct confirmation or mistake cue.
+    this.note(155,now,.055,.17,'triangle',this.sfxGain);
+    for(let i=0;i<2;i++)this.note(correct?[740,988][i]:[260,165][i],now+.045+i*.055,.09,.10,correct?'sine':'triangle',this.sfxGain);
+  }
+  playCardGather(player:boolean):void {
+    const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked)return;
+    const now=ctx.currentTime,notes=player?[420,560,740]:[620,470,350];
+    notes.forEach((frequency,i)=>this.note(frequency,now+i*.035,.055,.065,'triangle',this.sfxGain!));
+  }
+  private explosionNoise?: AudioBuffer;
+  playBombExplosion():void {
+    const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked||this.isMuted)return;
+    if(!this.explosionNoise){
+      this.explosionNoise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.28),ctx.sampleRate);
+      const data=this.explosionNoise.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);
+    }
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime;
+    source.buffer=this.explosionNoise;filter.type='lowpass';filter.frequency.setValueAtTime(1900,now);filter.frequency.exponentialRampToValueAtTime(110,now+.28);
+    gain.gain.setValueAtTime(.32,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.28);
+    source.connect(filter);filter.connect(gain);gain.connect(this.sfxGain);
+    source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};source.start();
+    this.note(72,now,.22,.15,'triangle',this.sfxGain);
+  }
   private note(frequency:number,time:number,duration:number,volume:number,type:OscillatorType,destination:AudioNode):void{const ctx=this.ctx!;const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.type=type;oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(volume,time+.015);gain.gain.exponentialRampToValueAtTime(.0001,time+duration);oscillator.connect(gain);gain.connect(destination);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};oscillator.start(time);oscillator.stop(time+duration+.02);}
   private startAmbience(kind:LevelSound['ambient']):void{const ctx=this.ctx;if(!ctx||!this.bgmGain)return;if(!this.noise){this.noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);const data=this.noise.getChannelData(0);let seed=17;for(let i=0;i<data.length;i++){seed=(seed*16807)%2147483647;data[i]=seed/1073741824-1;}}const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=this.noise;source.loop=true;filter.type=kind==='wind'?'lowpass':'bandpass';filter.frequency.value=kind==='water'?900:kind==='city'?220:kind==='room'?120:450;filter.Q.value=.4;gain.gain.setValueAtTime(0,ctx.currentTime);gain.gain.linearRampToValueAtTime(kind==='room'?.035:.07,ctx.currentTime+1.5);source.connect(filter);filter.connect(gain);if(!this.effectsBlocked)gain.connect(this.bgmGain);source.start();this.ambientSource=source;this.ambientFilter=filter;this.ambientGain=gain;}
 
@@ -105,6 +135,9 @@ export class AudioManager {
   private bgmRequested = false;
   private menuRequested = false;
   private menuAudio?: HTMLAudioElement;
+  private assignedAudio?: HTMLAudioElement;
+  private assignedPlayPending = false;
+  private failedFileTrack?: string;
   private menuPlayPending = false;
   private audioUnlocked = false;
   private menuRecoveryTimer?: number;
@@ -127,11 +160,12 @@ export class AudioManager {
       this.audioUnlocked = true;
       this.unlockContext();
       this.playMenuAudio();
+      this.playAssignedAudio();
     };
 
     if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
-      if(document.hidden){this.menuAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
-      else if(this.audioUnlocked)this.playMenuAudio();
+      if(document.hidden){this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
+      else if(this.audioUnlocked){this.playMenuAudio();this.playAssignedAudio();}
     });
     // Capture creates/resumes audio inside the gesture, before button handlers and async scene loads.
     window.addEventListener("pointerdown", unlock, { passive: true, capture: true });
@@ -185,6 +219,7 @@ export class AudioManager {
   setBGMVolume(volume: number): void {
     this.bgmVolume = Math.max(0, Math.min(1, volume));
     if(this.menuAudio)this.menuAudio.volume=this.bgmVolume;
+    if(this.assignedAudio)this.assignedAudio.volume=this.bgmVolume;
     try {
       localStorage.setItem("megaramp_bgm_vol", this.bgmVolume.toString());
     } catch {
@@ -591,6 +626,7 @@ export class AudioManager {
 
   startBGM(trackId?: string, forceRestart = false): void {
     const targetTrackId = trackId || this.currentTrackId;
+    if(!forceRestart&&this.assignedAudio&&this.currentTrackId===targetTrackId){this.playAssignedAudio();return;}
 
     // If already playing this exact track seamlessly, do not interrupt or restart between stages!
     if (!forceRestart && this.bgmIntervalId !== null && this.currentTrackId === targetTrackId) {
@@ -600,6 +636,13 @@ export class AudioManager {
     this.currentTrackId = targetTrackId;
     this.stopBGM();
     this.bgmRequested = true;
+    const file=musicFileForId(targetTrackId);
+    if(file&&this.failedFileTrack!==targetTrackId){
+      const audio=new Audio(assetUrl(file));
+      this.assignedAudio=audio;audio.loop=true;audio.preload='auto';audio.volume=this.bgmVolume;
+      audio.addEventListener('error',()=>{if(this.assignedAudio!==audio)return;this.failedFileTrack=targetTrackId;this.startBGM(targetTrackId,true);},{once:true});
+      this.playAssignedAudio();return;
+    }
 
     const ctx = this.initContext();
     if (!ctx) return;
@@ -614,6 +657,12 @@ export class AudioManager {
     if(this.profile)this.startAmbience(this.profile.ambient);
     const schedule=()=>{if(ctx.state!=='running')return;if(this.nextNoteTime<ctx.currentTime-.1)this.nextNoteTime=ctx.currentTime+.02;while(this.nextNoteTime<ctx.currentTime+.12){this.tickBGM(this.nextNoteTime);this.nextNoteTime+=stepIntervalMs/1000;}};
     schedule();this.bgmIntervalId=window.setInterval(schedule,25);
+  }
+  private playAssignedAudio():void {
+    const audio=this.assignedAudio;
+    if(!audio||!this.audioUnlocked||this.isMuted||document.hidden||!audio.paused||this.assignedPlayPending)return;
+    this.assignedPlayPending=true;
+    void audio.play().catch(()=>{/* A later gesture can retry browser-blocked playback. */}).finally(()=>{if(this.assignedAudio===audio)this.assignedPlayPending=false;});
   }
   private tickBGM(scheduledTime?:number): void {
     if (this.isMuted) return;
@@ -695,6 +744,8 @@ export class AudioManager {
   }
 
   stopBGM(): void {
+    if(this.assignedAudio){this.assignedAudio.pause();this.assignedAudio.removeAttribute('src');this.assignedAudio.load();this.assignedAudio=undefined;}
+    this.assignedPlayPending=false;
     this.ambientSource?.stop();this.ambientSource?.disconnect();this.ambientFilter?.disconnect();this.ambientGain?.disconnect();this.ambientSource=undefined;this.ambientFilter=undefined;this.ambientGain=undefined;
     this.stopMenuBGM();
     this.bgmRequested = false;

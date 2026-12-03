@@ -2,9 +2,11 @@ import targets from '../../config/medal-times.json';
 
 export const MEDALS = ['bronze', 'silver', 'gold', 'platinum'] as const;
 export type Medal = typeof MEDALS[number];
-export type BallFinish = 'clear' | Medal;
+export const BALL_FINISHES=['clear','bronze','green','silver','lilac','gold','red','platinum'] as const;
+export type BallFinish=typeof BALL_FINISHES[number];
+export const BALL_NAMES:Record<BallFinish,string>={clear:'Transparente',bronze:'Bronce',green:'Verde',silver:'Plata',lilac:'Lila',gold:'Oro',red:'Roja',platinum:'Platino'};
 export const MEDAL_NAMES: Record<Medal, string> = {bronze:'Bronce', silver:'Plata', gold:'Oro', platinum:'Platino'};
-export const MEDAL_COLORS: Record<BallFinish, string> = {clear:'#c1efff', bronze:'#c98b54', silver:'#d4e6ef', gold:'#ffd45f', platinum:'#b8f8ee'};
+export const MEDAL_COLORS: Record<BallFinish, string> = {clear:'#c1efff', green:'#7de9a4', lilac:'#c59aff', red:'#ff777e', bronze:'#c98b54', silver:'#d4e6ef', gold:'#ffd45f', platinum:'#b8f8ee'};
 export const BALL_UNLOCK_COUNT = 10;
 export function medalTarget(world:number, level:number):number {
   return (targets as Record<string,number>)[`${world}-${level}`] ?? 300;

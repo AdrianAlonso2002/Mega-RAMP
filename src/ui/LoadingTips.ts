@@ -299,7 +299,7 @@ export const LEVEL_CURIOSITIES:Readonly<Record<string,readonly string[]>>={
 };
 
 export function getLoadingTips(world:number,level:number):readonly string[]{
- return [...(WORLD_CURIOSITIES[world]??[]),...(LEVEL_CURIOSITIES[`${world}_${level}`]??[]),...MEDAL_LOADING_TIPS,SKIN_LOADING_TIP,GENERIC_LOADING_TIP];
+ return [...(WORLD_CURIOSITIES[world]??[]),...(LEVEL_CURIOSITIES[`${world}_${level}`]??[]),...MEDAL_LOADING_TIPS, 'Juega a los minijuegos: Sota, Bombas y Buscados desbloquean colores exclusivos para tu bola.',SKIN_LOADING_TIP,GENERIC_LOADING_TIP];
 }
 
 /** Visit every message before reshuffling, without repeating the last one at a bag boundary. */

@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-01.json';
+import publishedEditorStages from '../editor-saved/world-01-04.json';
 import {applyPlazaFinale} from "./PlazaFinale";
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData } from "../LevelTypes";

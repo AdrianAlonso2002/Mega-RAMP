@@ -14,9 +14,10 @@ describe('Published designs recovered from the 3D editor',()=>{
   it('loads every saved stage exactly, including geometry, spawn, prizes and mechanisms, with empty browser storage',async()=>{
     vi.stubGlobal('localStorage',{getItem:()=>null});
     const loader=new LevelLoader();let count=0;
-    for(let w=1;w<=8;w++) {
-      const stages:Record<string,LevelData>=JSON.parse(readFileSync(`src/levels/editor-saved/world-${String(w).padStart(2,'0')}.json`,'utf8'));
+    for(let w=1;w<=8;w++)for(let l=1;l<=4;l++) {
+      const stages:Record<string,LevelData>=JSON.parse(readFileSync(`src/levels/editor-saved/world-${String(w).padStart(2,'0')}-${String(l).padStart(2,'0')}.json`,'utf8'));
       for(const data of Object.values(stages)) {
+        expect(data.world).toBe(w);expect(data.level).toBe(l);
         expect(getBakedStage(data.world,data.level,data.stage),data.id).toEqual(data);
         expect(await loader.loadStage(data.world,data.level,data.stage),data.id).toEqual(data);
         const copy=structuredClone(data);

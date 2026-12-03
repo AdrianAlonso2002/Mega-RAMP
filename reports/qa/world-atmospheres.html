@@ -1,0 +1,14 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#101722;color:#edf3f9;font-family:Arial}#gallery{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;z-index:10000;background:#101722}figure{margin:0;position:relative;min-height:0}figure img{width:100%;height:100%;object-fit:cover}figcaption{position:absolute;bottom:0;background:#102033dd;padding:5px 10px;font-size:14px}</style></head><body><div id="app"></div><main id="gallery"></main><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/cloud-transition.css';import {Game} from '/src/game/Game.ts';import {WORLDS} from '/src/levels/WorldDefinitions.ts';import {artDirection} from '/src/rendering/ArtDirection.ts';
+const screen=new URLSearchParams(location.search).get('screen'),world=Number(screen.split('-')[1]),errors=[],game=new Game(document.querySelector('#app'));
+window.addEventListener('error',e=>errors.push(e.message));
+try{const quality=screen.endsWith('-high')?'high':screen.endsWith('-low')?'low':'medium';game.renderer.setQuality(quality);game.scenes.setQuality(quality);await game.physics.waitForReady();for(let level=1;level<=4;level++){
+ await game.scenes.prepareLevel(world,level);await game.scenes.loadStage(world,level,1,{deferIntro:true});game.ui.renderScreen('gameplay');game.hud.setVisible(false);game.touchControls.setVisible(false);
+ const p=game.scenes.player.getBody().translation();game.scenes.player.update(0,{horizontal:0,vertical:0},game.camera.object);game.camera.object.position.set(p.x+13,p.y+11,p.z+17);game.camera.object.lookAt(p.x,p.y-1,p.z-3);
+ await game.renderer.prepareScene(game.scenes.scene,game.camera.object);game.renderer.render(game.scenes.scene,game.camera.object);
+ const copy=document.createElement('canvas');copy.width=innerWidth;copy.height=innerHeight;copy.getContext('2d').drawImage(game.renderer.object.domElement,0,0,copy.width,copy.height);
+ const figure=document.createElement('figure'),img=new Image();img.src=copy.toDataURL();await img.decode();figure.append(img);const label=document.createElement('figcaption');label.textContent='M'+world+'-N'+level+' · '+WORLDS[world-1].levels[level-1].name;figure.append(label);document.querySelector('#gallery').append(figure);
+ const art=artDirection(world,level);if(!Number.isFinite(art.sunIntensity))errors.push('Invalid light profile');
+}game.scenes.cleanupCurrentStage();document.querySelector('#app').style.visibility='hidden';}catch(e){errors.push(e.stack||e.message);}
+const report=document.createElement('pre');report.hidden=true;report.id='review-result';report.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,errors});document.body.append(report);
+</script></body></html>

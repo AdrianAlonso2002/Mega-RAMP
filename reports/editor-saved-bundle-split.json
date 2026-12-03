@@ -1,0 +1,229 @@
+{
+  "verifiedLevels": 32,
+  "levels": [
+    {
+      "world": 1,
+      "level": 1,
+      "file": "stages-01-01-CkMFJc0Q.js",
+      "bytes": 93076,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 1,
+      "level": 2,
+      "file": "stages-01-02-Bg-rG1Fz.js",
+      "bytes": 121563,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 1,
+      "level": 3,
+      "file": "stages-01-03-D75_x9cd.js",
+      "bytes": 110698,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 1,
+      "level": 4,
+      "file": "stages-01-04-5wQdplQC.js",
+      "bytes": 70585,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 2,
+      "level": 1,
+      "file": "stages-02-01-JpznZa3I.js",
+      "bytes": 57965,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 2,
+      "level": 2,
+      "file": "stages-02-02-DIzS40oZ.js",
+      "bytes": 80008,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 2,
+      "level": 3,
+      "file": "stages-02-03-DbuOfxg-.js",
+      "bytes": 63999,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 2,
+      "level": 4,
+      "file": "stages-02-04-DpYkObIU.js",
+      "bytes": 70033,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 3,
+      "level": 1,
+      "file": "stages-03-01-CnRiZhrw.js",
+      "bytes": 59391,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 3,
+      "level": 2,
+      "file": "stages-03-02--AgdroIQ.js",
+      "bytes": 87314,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 3,
+      "level": 3,
+      "file": "stages-03-03-CpcYr7rF.js",
+      "bytes": 68687,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 3,
+      "level": 4,
+      "file": "stages-03-04-dfN6Jbrx.js",
+      "bytes": 60033,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 4,
+      "level": 1,
+      "file": "stages-04-01-BggR7qnU.js",
+      "bytes": 74988,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 4,
+      "level": 2,
+      "file": "stages-04-02-De72g4eM.js",
+      "bytes": 94939,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 4,
+      "level": 3,
+      "file": "stages-04-03-Bv7zjE0m.js",
+      "bytes": 87641,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 4,
+      "level": 4,
+      "file": "stages-04-04-CBGHiNSB.js",
+      "bytes": 89458,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 5,
+      "level": 1,
+      "file": "stages-05-01-BULxiwUo.js",
+      "bytes": 90820,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 5,
+      "level": 2,
+      "file": "stages-05-02-oDyHJjzf.js",
+      "bytes": 74393,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 5,
+      "level": 3,
+      "file": "stages-05-03-CMfpRuqm.js",
+      "bytes": 120214,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 5,
+      "level": 4,
+      "file": "stages-05-04-CYECSII9.js",
+      "bytes": 116343,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 6,
+      "level": 1,
+      "file": "stages-06-01-D6Q5vRNg.js",
+      "bytes": 69261,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 6,
+      "level": 2,
+      "file": "stages-06-02-Dz4Yfydk.js",
+      "bytes": 103097,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 6,
+      "level": 3,
+      "file": "stages-06-03-BzqqxUPY.js",
+      "bytes": 67392,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 6,
+      "level": 4,
+      "file": "stages-06-04-BGVGmA9u.js",
+      "bytes": 90508,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 7,
+      "level": 1,
+      "file": "stages-07-01-D6cLUgsP.js",
+      "bytes": 263315,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 7,
+      "level": 2,
+      "file": "stages-07-02-C1FaUwwm.js",
+      "bytes": 176768,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 7,
+      "level": 3,
+      "file": "stages-07-03-cxAqmKxv.js",
+      "bytes": 261536,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 7,
+      "level": 4,
+      "file": "stages-07-04-spPkRQxb.js",
+      "bytes": 218201,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 8,
+      "level": 1,
+      "file": "stages-08-01-BdfhRTNp.js",
+      "bytes": 234038,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 8,
+      "level": 2,
+      "file": "stages-08-02-BLKxI2I8.js",
+      "bytes": 31625,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 8,
+      "level": 3,
+      "file": "stages-08-03-BN2MS01k.js",
+      "bytes": 12884,
+      "otherLevelChunks": []
+    },
+    {
+      "world": 8,
+      "level": 4,
+      "file": "stages-08-04-Bxh41BWG.js",
+      "bytes": 8222,
+      "otherLevelChunks": []
+    }
+  ]
+}

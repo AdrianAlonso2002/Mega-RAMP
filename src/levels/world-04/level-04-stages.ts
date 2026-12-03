@@ -1,7 +1,7 @@
 import {upgradeVivaGymChallenge} from './VivaGymChallenge';
 import {TGB_LAUNCH_SPEED, upgradeTGBBounce} from './TGBBounceSettings';
 import {upgradeToyPlanetArt} from './ToyPlanetArtwork';
-import publishedEditorStages from '../editor-saved/world-04.json';
+import publishedEditorStages from '../editor-saved/world-04-04.json';
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData } from "../LevelTypes";
 

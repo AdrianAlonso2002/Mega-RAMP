@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {planarRibbon} from '../../rendering/PlanarRibbon';
 import { LondonBatch } from "../world-06/LondonModels";
 import type { LevelObjectData, Vector3Data } from "../LevelTypes";
 import { buildRiverFrames } from "../world-05/SellaRiver";
@@ -74,11 +75,15 @@ function fox(b: LondonBatch) {
   b.box(0.35, 0.6, 0.12, 0, 1.28, 0.51, vermilion);
   b.ball(0.5, 0.85, -0.45, 0.3, 0.9, 0.35, cream);
 }
-function ribbon(b: LondonBatch, p: Record<string, unknown>) {
+function ribbon(b: LondonBatch, p: Record<string, unknown>,repairTightJoins=false) {
   const points = p.points as Vector3Data[],
     frames = buildRiverFrames(points),
     widths = p.widths as number[],
     banks = p.banks as number[];
+  if(repairTightJoins&&!p.rails&&!p.wood){
+    const geometry=planarRibbon(points,widths,frames,banks,Number(p.surfaceColor??0xbabca5),Number(p.edgeColor??vermilion),Number(p.sideColor??dark));
+    if(geometry){b.add(geometry,-1);return;}
+  }
   const vertices: number[] = [],
     colors: number[] = [],
     color = new THREE.Color();
@@ -137,7 +142,7 @@ function ribbon(b: LondonBatch, p: Record<string, unknown>) {
       at(i, wa, -0.45),
       dark,
     );
-    if (p.rails && i % 60 < 38) {
+    if (p.rails && i/(points.length-1)<Number(p.railsUntil??1) && i % 60 < 38) {
       for (const side of [-1, 1])
         quad(
           at(i, side * wa, 0.38),
@@ -196,7 +201,7 @@ export function createKyotoModel(
       );
       break;
     case "path":
-      ribbon(b, p);
+      ribbon(b, p, obj.id.startsWith('w7s18-'));
       break;
     case "torii":
       torii(b, Number(p.width ?? 4));

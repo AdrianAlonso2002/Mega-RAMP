@@ -1,0 +1,13 @@
+{
+  "states": [
+    "normal",
+    "move1",
+    "move2",
+    "scary1",
+    "scary2",
+    "happy",
+    "sleep"
+  ],
+  "faceAtlases": 12,
+  "bytes": 781080
+}

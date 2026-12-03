@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-02.json';
+import publishedEditorStages from '../editor-saved/world-02-04.json';
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData } from "../LevelTypes";
 import {upgradeCoastalFinale} from './CoastalFinale';

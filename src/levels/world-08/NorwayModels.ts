@@ -6,6 +6,7 @@ import { createKyotoModel } from "../world-07/KyotoModels";
 import { norwayArc, norwayPath, norwayTileAngle, v } from "./NorwayRoutes";
 import { createFjordModel, previewFjordModel } from "./FjordModels";
 import { createOsloModel, previewOsloModel } from "./OsloModels";
+import {trollTowerLayout} from './TrollTowerLayout';
 const snow = 0xecf5f8,
   ice = 0x8fbdd3,
   blue = 0x568ba8,
@@ -197,6 +198,7 @@ export function createNorwayModel(
     model.group.name = "norway-path";
     model.group.userData.neonSurface = obj.id;
     model.group.userData.neonPath = true;
+    model.group.userData.neonSelfJunctions = obj.id.startsWith('w8n1e7-');
     return model;
   }
   const group = new THREE.Group(),
@@ -409,7 +411,8 @@ export function createNorwayModel(
         width = Number(p.width ?? 2.4),
         turn =
           kind === "tower" ? Math.PI * 2 * Number(p.turns ?? 4) : Math.PI * 1.5,
-        points = norwayArc(0, 0, r, Math.PI, turn, 0, h),
+        points = kind==='tower'?[]:norwayArc(0, 0, r, Math.PI, turn, 0, h),
+        towerLayout=kind==='tower'?trollTowerLayout(r,h,width,Number(p.turns??4)):undefined,
         road = createKyotoModel(
           {
             ...obj,
@@ -418,12 +421,13 @@ export function createNorwayModel(
             scale: v(1, 1, 1),
             properties: {
               subType: "kyoto_path",
-              ...norwayPath(points, width, false),
+              ...(towerLayout?.route??norwayPath(points, width, false)),
               surfaceColor: snow,
               surfaceAltColor: 0xc5dce9,
               sideColor: dark,
               edgeColor: ice,
               rails: true,
+              railsUntil: towerLayout?.railsUntil??1,
             },
           },
           quality,
@@ -437,16 +441,19 @@ export function createNorwayModel(
           material.dispose();
       }
       if (kind === "tower") {
-        b.cylinder(r - width / 2 - 0.12, h, 0, h / 2, 0, blue, "solid", 48);
+        const bodyRadius=towerLayout!.bodyRadius;
+        // The blue drum stops below the snow cap: no duplicate summit faces.
+        b.add(new THREE.CylinderGeometry(bodyRadius,bodyRadius,h-.3,64,1,true),blue,v(0,(h-.3)/2,0));
+        b.add(new THREE.CircleGeometry(bodyRadius,64),blue,v(0,0,0),v(Math.PI/2,0,0));
         b.cylinder(
-          r - width / 2 - 0.12,
+          bodyRadius,
           0.3,
           0,
           h - 0.15,
           0,
           snow,
           "solid",
-          48,
+          64,
         );
       } else
         for (let i = 0; i < 8; i++) {

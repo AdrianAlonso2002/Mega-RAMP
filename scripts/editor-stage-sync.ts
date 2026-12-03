@@ -9,6 +9,7 @@ import {applyCollectibleCorrections} from '../src/levels/CollectibleCorrections'
 import type {LevelData} from '../src/levels/LevelTypes';
 import {upgradeCoastalFinale} from '../src/levels/world-02/CoastalFinale';
 import {rebuildWheelTrain} from '../src/levels/WheelTrainRoute';
+import {editorStageFileName,serializeEditorStages} from './editor-stage-data.mjs';
 
 /** Development only: same-origin, loopback-only bridge to fixed project data files. */
 export function editorStageSync(): Plugin {
@@ -18,7 +19,7 @@ export function editorStageSync(): Plugin {
     apply: 'serve',
     handleHotUpdate(context) {
       // Saving a level must not reload the editor and discard work in progress.
-      if (/[/\\]levels[/\\](editor-saved[/\\]world-\d+|StageBudgets)\.json$/.test(context.file)) return [];
+      if (/[/\\]levels[/\\](editor-saved[/\\]world-\d+(?:-\d+)?|StageBudgets)\.json$/.test(context.file)) return [];
     },
     transformIndexHtml: () => [{tag:'script',attrs:{type:'module',src:'/src/editor/ProjectStageSync.ts'},injectTo:'body'}],
     configureServer(server) {
@@ -50,11 +51,19 @@ export function editorStageSync(): Plugin {
             const folder = join(server.config.root, 'src/levels/editor-saved');
             await mkdir(folder, {recursive:true});
             let changed = 0;
-            for (const world of new Set([...incoming.values()].map(data=>data.world as number))) {
-              const file = join(folder, `world-${String(world).padStart(2,'0')}.json`);
-              const previous = await readFile(file,'utf8');
+            const levels=new Map([...incoming.values()].map(data=>[`${data.world}_${data.level}`,{world:data.world as number,level:data.level as number}]));
+            for (const {world,level} of levels.values()) {
+              const file = join(folder, editorStageFileName(world,level));
+              let previous:string,missing=false;
+              try{previous=await readFile(file,'utf8');}catch(error){
+                if((error as NodeJS.ErrnoException).code!=='ENOENT')throw error;
+                missing=true;
+                // Read-only compatibility while upgrading an already-running dev server.
+                let legacy={};try{legacy=JSON.parse(await readFile(join(folder,`world-${String(world).padStart(2,'0')}.json`),'utf8'));}catch(legacyError){if((legacyError as NodeJS.ErrnoException).code!=='ENOENT')throw legacyError;}
+                previous=serializeEditorStages(Object.fromEntries(Object.entries(legacy).filter(([key])=>key.startsWith(`${world}_${level}_`))));
+              }
               const saved = JSON.parse(previous);
-              for (const [key, data] of incoming) if (data.world === world) {
+              for (const [key, data] of incoming) if (data.world === world&&data.level===level) {
                 // An already-open tab may still send the previous prize layout after a project update.
                 // Apply the same one-time migration as the game before writing data or HUD budgets.
                 const normalized=rebuildWheelTrain(data as LevelData);
@@ -67,8 +76,8 @@ export function editorStageSync(): Plugin {
                 incoming.set(key, normalized);
                 saved[key] = {...normalized,properties:{...normalized.properties,editorPublished:true}};
               }
-              const next = JSON.stringify(Object.fromEntries(Object.entries(saved).sort(([a],[b])=>a.localeCompare(b)))) + '\n';
-              if (next !== previous) { await writeFile(file+'.tmp',next); await rename(file+'.tmp',file); changed++; }
+              const next = serializeEditorStages(saved);
+              if (missing||next !== previous) { await writeFile(file+'.tmp',next); await rename(file+'.tmp',file); changed++; }
             }
             const metadataFile=join(server.config.root,'src/levels/StageBudgets.json');
             const previousMetadata=await readFile(metadataFile,'utf8');

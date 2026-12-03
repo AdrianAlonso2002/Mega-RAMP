@@ -5,13 +5,15 @@ import type { PhysicsWorld } from '../../physics/PhysicsWorld';
 import type { Player } from '../../player/Player';
 import type { InputAxis } from '../../input/InputManager';
 import { previewNaraModel, poseNaraTrainDoors } from './NaraModels';
-import { bowlHeight, naraFloatHeight, naraTrainPose, naraDoorOpen, NARA_DOOR_TIME, NARA_TRAIN_ARRIVAL, NARA_TRAIN_RELEASE } from './NaraRoutes';
+import { NaraRotorCollider } from './NaraRotorCollider';
+import { bowlHeight, naraTrainPose, naraDoorOpen, NARA_DOOR_TIME, NARA_TRAIN_ARRIVAL, NARA_TRAIN_RELEASE } from './NaraRoutes';
 
 interface Actor {
   obj: LevelObjectData;
   group: THREE.Group;
   part?: THREE.Object3D;
   body?: RAPIER.RigidBody;
+  rotor?: NaraRotorCollider;
   doors?: {part:THREE.Object3D;body:RAPIER.RigidBody|undefined}[];
   base: THREE.Vector3;
   cooldown: number;
@@ -23,6 +25,10 @@ export class NaraLevel {
   private time=0;
   private stopped=false;
   private readonly actors:Actor[]=[];
+  private readonly movingActors:Actor[]=[];
+  private mechanismTime=0;
+  private mechanismsRunning=false;
+  private removeMechanismStep?:()=>void;
   private readonly temp=new THREE.Vector3();
   private readonly worldPosition=new THREE.Vector3();
   private readonly quaternion=new THREE.Quaternion();
@@ -65,10 +71,25 @@ export class NaraLevel {
       group.traverse(part=>{if(part.userData.trainDoorDirection!==undefined)actor.doors!.push({part,body:this.physics.createKinematicBox(part.getWorldPosition(this.worldPosition),part.getWorldQuaternion(this.quaternion),{x:.12,y:1.85,z:1.5},.7,.01,{x:0,y:1.85,z:0})?.body});});
       this.poseTrain(actor,true);return true;
     }
-    if(action==='seesaw'||action==='float'||action==='bowl'){actor.body=this.bodyFor(group,meshes);return true;}
+    if(action==='float'){
+      // The visible plank is one solid box. Baking its world scale avoids narrow,
+      // unscaled triangle collisions under editor-enlarged boards.
+      if(obj.properties?.hasCollision===true){
+        group.updateWorldMatrix(true,true);const scale=group.getWorldScale(new THREE.Vector3());
+        actor.body=this.physics.createKinematicBox(group.getWorldPosition(this.worldPosition),group.getWorldQuaternion(this.quaternion),
+          {x:Number(obj.properties.length??28)*Math.abs(scale.x)/2,y:.225*Math.abs(scale.y),z:Number(obj.properties.width??4.4)*Math.abs(scale.z)/2},
+          .8,.01,{x:0,y:-.225*scale.y,z:0})?.body;
+      }
+      this.movingActors.push(actor);
+      this.removeMechanismStep??=this.physics.onBeforeStep(this.stepMovingMechanisms);
+      return true;
+    }
+    if(action==='seesaw'||action==='bowl'){actor.body=this.bodyFor(group,meshes);return true;}
     if(action==='rotor') {
       actor.part=group.getObjectByName('nara-sweep-arm');
-      if(actor.part)actor.body=this.physics.createKinematicBox(actor.part.getWorldPosition(this.worldPosition),actor.part.getWorldQuaternion(this.quaternion),{x:Number(obj.properties?.length??8)/2,y:.18,z:.24},.5,.05)?.body;
+      if(actor.part&&obj.properties?.hasCollision===true){actor.rotor=new NaraRotorCollider(this.physics,actor.part,obj);actor.body=actor.rotor.body;}
+      this.movingActors.push(actor);
+      this.removeMechanismStep??=this.physics.onBeforeStep(this.stepMovingMechanisms);
       return false; // The fixed pillar is collidable too, separately from its sweeping arm.
     }
     return false;
@@ -85,8 +106,17 @@ export class NaraLevel {
     if(immediate){body.setTranslation(this.worldPosition,true);body.setRotation(this.quaternion,true);}
     body.setNextKinematicTranslation(this.worldPosition);body.setNextKinematicRotation(this.quaternion);
   }
+  private readonly stepMovingMechanisms=():void=>{
+    if(!this.mechanismsRunning||this.stopped)return;
+    this.mechanismTime+=this.physics.getWorld()?.timestep??1/60;
+    for(const actor of this.movingActors){
+      previewNaraModel(actor.obj,actor.group,this.mechanismTime);
+      if(actor.rotor)actor.rotor.sync();else this.poseBody(actor.body,actor.group);
+    }
+  };
   update(delta:number,player:Player,input:InputAxis=this.idleInput,camera:THREE.Camera=this.controlCamera):{position:THREE.Vector3;velocity:THREE.Vector3;fellOut:boolean}|undefined {
     if(this.stopped)return;
+    this.mechanismsRunning=true;
     this.time+=delta;
     const position=player.getPosition();
     if(this.trainStage&&!this.released) {
@@ -97,7 +127,9 @@ export class NaraLevel {
     }
     for(const actor of this.actors) {
       const action=actor.obj.properties?.naraAction;
-      previewNaraModel(actor.obj,actor.group,this.time);
+      // Native fixed steps own the visible and physical mechanism poses.
+      if(action==='float')continue;
+      if(action!=='rotor')previewNaraModel(actor.obj,actor.group,this.time);
       if(action==='train'){this.poseTrain(actor);continue;}
       if(action==='seesaw') {
         actor.group.worldToLocal(this.temp.copy(position));
@@ -107,16 +139,10 @@ export class NaraLevel {
         let remaining=Math.min(delta,.12);while(remaining>0){const dt=Math.min(remaining,1/120);actor.angularSpeed+=(target-actor.angle)*15*dt;actor.angularSpeed*=Math.exp(-1.65*dt);actor.angle=THREE.MathUtils.clamp(actor.angle+actor.angularSpeed*dt,-.43,.43);remaining-=dt;}
         actor.group.rotation.z=actor.angle;this.poseBody(actor.body,actor.group);
       }
-      if(action==='float') {
-        // The editor preview and the native collider share the exact same pose.
-        const index=Number(actor.obj.properties?.index??Math.round(Number(actor.obj.properties?.phase??0)/.8));
-        actor.group.position.y=actor.base.y+naraFloatHeight(this.time,index);this.poseBody(actor.body,actor.group);
-      }
       if(action==='bowl') {
         this.poseBody(actor.body,actor.group);
       }
       if(action==='rotor'&&actor.part) {
-        this.poseBody(actor.body,actor.part);
         if(this.time-actor.cooldown>.85&&actor.body&&player.getBody()&&this.physics.hasBodyContact(player.getBody()!,actor.body)) {
           const velocity=player.linvel();player.setLinearVelocity({x:velocity.x+Math.cos(this.time)*7,y:3.5,z:velocity.z+Math.sin(this.time)*7});actor.cooldown=this.time;
         }
@@ -184,9 +210,10 @@ export class NaraLevel {
   }
   stop():void{this.stopped=true;}
   reset():void {
+    this.mechanismTime=0;this.mechanismsRunning=false;
     this.stickyBowl=undefined;this.stickyVelocity.set(0,0,0);
     this.passenger?.setVehicleMounted(false);this.passenger=undefined;this.time=0;this.stopped=false;this.released=false;this.trainClock=-1;
-    for(const a of this.actors){a.cooldown=-10;a.angle=0;a.angularSpeed=0;a.group.position.copy(a.base);a.group.rotation.set(a.obj.rotation.x,a.obj.rotation.y,a.obj.rotation.z);previewNaraModel(a.obj,a.group,0);if(a.obj.properties?.naraAction==='train')this.poseTrain(a,true);else this.poseBody(a.body,a.part??a.group,true);}
+    for(const a of this.actors){a.cooldown=-10;a.angle=0;a.angularSpeed=0;a.group.position.copy(a.base);a.group.rotation.set(a.obj.rotation.x,a.obj.rotation.y,a.obj.rotation.z);previewNaraModel(a.obj,a.group,0);if(a.obj.properties?.naraAction==='train')this.poseTrain(a,true);else if(a.rotor)a.rotor.sync(true);else this.poseBody(a.body,a.part??a.group,true);}
   }
-  destroy():void{this.passenger?.setVehicleMounted(false);this.passenger=undefined;this.stickyBowl=undefined;this.actors.length=0;}
+  destroy():void{this.removeMechanismStep?.();this.removeMechanismStep=undefined;this.movingActors.length=0;this.mechanismsRunning=false;this.passenger?.setVehicleMounted(false);this.passenger=undefined;this.stickyBowl=undefined;this.actors.length=0;}
 }

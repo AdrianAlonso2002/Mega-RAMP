@@ -1,8 +1,9 @@
+import {editorStageFileName,serializeEditorStages} from './editor-stage-data.mjs';
 import {gunzipSync} from 'node:zlib';
 import {readFileSync,writeFileSync} from 'node:fs';
 const read=p=>JSON.parse(readFileSync(p,'utf8')),before=JSON.parse(gunzipSync(readFileSync('reports/collectibles-before-audit.json.gz')).toString('utf8')),plans=read('reports/collectibles-correction-draft.json'),budgets=read('src/levels/StageBudgets.json'),worlds=new Map(),corrections={};
 for(const [key,coins] of Object.entries(plans)){
- const data=before[key],w=data.world,path=`src/levels/editor-saved/world-${String(w).padStart(2,'0')}.json`;
+ const data=before[key],w=data.world,path=`src/levels/editor-saved/${editorStageFileName(w,data.level)}`;
  if(!worlds.has(path))worlds.set(path,read(path));
  const originals=new Set(data.objects.filter(o=>o.type==='collectible').map(o=>o.id));
  corrections[key]={keep:coins.filter(o=>originals.has(o.id)).map(o=>o.id),add:coins.filter(o=>!originals.has(o.id))};
@@ -22,7 +23,7 @@ for(let w=1;w<=8;w++)for(let l=1;l<=4;l++){
  rows.push({world:w,level:l,before:old,counts,total:100});md+=`| M${w}-N${l} | ${counts.map(n=>String(n).padStart(2,'0')).join(' | ')} | **100** |\n`;
 }
 md+='\n## Niveles corregidos\n\n| Nivel | Antes | Ahora |\n|---|---:|---:|\n';for(const r of rows.filter(r=>r.before!==100))md+=`| M${r.world}-N${r.level} | ${r.before} | 100 |\n`;
-for(const [path,data] of worlds)writeFileSync(path,JSON.stringify(data)+'\n');
+for(const [path,data] of worlds)writeFileSync(path,serializeEditorStages(data));
 writeFileSync('src/levels/CollectibleCorrections.json',JSON.stringify(corrections)+'\n');writeFileSync('src/levels/StageBudgets.json',JSON.stringify(budgets)+'\n');
 writeFileSync('reports/coleccionables-mundos-1-8.md',md);writeFileSync('reports/coleccionables-mundos-1-8.json',JSON.stringify(rows,null,2)+'\n');
 writeFileSync('reports/coleccionables-mundos-1-8.csv','\uFEFFNivel;E1;E2;E3;E4;E5;E6;E7;E8;E9;E10;Total\r\n'+rows.map(r=>`M${r.world}-N${r.level};${r.counts.join(';')};100`).join('\r\n')+'\r\n');

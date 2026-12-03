@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-05.json';
+import publishedEditorStages from '../editor-saved/world-05-03.json';
 import {registerStageSet} from '../StageRegistry';
 import { CatmullRomCurve3,Vector3 } from "three";
 import type { LevelData,Vector3Data } from "../LevelTypes";

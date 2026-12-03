@@ -1,9 +1,10 @@
+import {newMinigameStats,MINIGAME_CONFIG,DIFFICULTIES,type Difficulty,type MinigameId,type MiniResult} from '../features/minigames/MinigameData';
 import {validateProgress,readProgressBackup} from './ProgressBackup';
 import type { GameProgress, StageProgress, LevelRecord, SkinReward } from "./ProgressionData";
 import { LevelLoader } from "../levels/LevelLoader";
 import {getCharacterSkin, CHARACTER_SKINS} from '../player/CharacterSkins';
 import {stageMetadata} from '../levels/StageRegistry';
-import {MEDALS, BALL_UNLOCK_COUNT, medalTarget, earnedMedals, type Medal, type BallFinish, type LevelRewards} from '../features/rewards/Medals';
+import {MEDALS, BALL_FINISHES, BALL_UNLOCK_COUNT, medalTarget, earnedMedals, type Medal, type BallFinish, type LevelRewards} from '../features/rewards/Medals';
 const getCollectibleBudget=(w:number,l:number,s:number)=>stageMetadata(w,l,s)?.count;
 
 const STORAGE_KEY = "monkey-ball-progress-v1";
@@ -17,11 +18,32 @@ export class ProgressionManager {
 
   constructor() {
     this.data = this.load();
+    this.initializeMinigameRewards();
+    this.initializeSkinNotices();
+  }
+
+  private initializeMinigameRewards():void {
+    if(this.data.minigameRewards!==undefined)return;
+    const stats=this.getMinigameStats();this.data.minigameRewards=[];
+    // Existing published saves earned these under the original requirements.
+    if(stats.sota.hard.wins>0)this.data.minigameRewards.push('green');
+    if(stats.bombas.bestScore>=600)this.data.minigameRewards.push('lilac');
+    if(stats.buscados.bestScore>=1000)this.data.minigameRewards.push('red');
+    this.save();
+  }
+  /** Old saves already own these skins; do not present them as new unlocks. */
+  private initializeSkinNotices():void {
+    if(this.data.announcedSkinRewards!==undefined)return;
+    this.data.announcedSkinRewards=[];
+    for(let world=1;world<=8;world++)for(const reward of this.getUnannouncedSkinRewards(world))this.data.announcedSkinRewards.push(`${reward.characterId}:${reward.skinId}`);
+    this.save();
   }
 
   private createDefault(): GameProgress {
     return {
       admin: false,
+      minigameRewards:[],
+      announcedSkinRewards: [],
       selectedCharacter: "rony",
       worlds: {
         "1": {
@@ -78,7 +100,7 @@ export class ProgressionManager {
     this.data=next;this.collectedIds.clear();this.recoveryPayload=undefined;this.storageWarning='';
     this.resetSeenNodes();
   }
-  importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();}
+  importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();this.initializeMinigameRewards();this.initializeSkinNotices();}
   getSummary(){let completed=0,collectibles=0,time=0;for(const levels of Object.values(this.data.worlds))for(const stages of Object.values(levels))for(const stage of Object.values(stages)){if(stage.completed)completed++;collectibles+=stage.collectibles;time+=stage.bestTime??0;}return {completed,collectibles,time,characters:new Set(Object.values(this.data.levelRecords??{}).flatMap(r=>r.completedCharacters)).size};}
   getLevelMedals(world:number,level:number):Medal[] {
     const record=this.data.levelRecords?.[`${world}-${level}`];
@@ -91,12 +113,35 @@ export class ProgressionManager {
     let count=0;for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)if(this.getLevelMedals(w,l).includes(medal))count++;
     return count;
   }
-  isBallUnlocked(finish:BallFinish):boolean{return finish==='clear'||this.getMedalCount(finish)>=BALL_UNLOCK_COUNT;}
+  isBallUnlocked(finish:BallFinish):boolean{return finish==='clear'||(MEDALS.includes(finish as Medal)?this.getMedalCount(finish as Medal)>=BALL_UNLOCK_COUNT:(this.data.minigameRewards??[]).some(ball=>ball===finish));}
   getBallFinish():BallFinish {const finish=this.data.ballFinish??'clear';return this.isBallUnlocked(finish)?finish:'clear';}
   setBallFinish(finish:BallFinish):void {
-    if(finish!=='clear'&&!MEDALS.includes(finish))return;
+    if(!BALL_FINISHES.includes(finish))return;
     if(!this.isBallUnlocked(finish))return;
     this.data.ballFinish=finish;this.save();
+  }
+  getMinigameStats(){return structuredClone(this.data.minigames??newMinigameStats());}
+  isMinigameDifficultyUnlocked(d:Difficulty):boolean {const i=DIFFICULTIES.indexOf(d);return i===0||(i>0&&this.getMinigameStats().sota[DIFFICULTIES[i-1]].wins>0);}
+  beginMinigame(game:MinigameId,difficulty:Difficulty):boolean {
+    if(game==='sota'&&!this.isMinigameDifficultyUnlocked(difficulty))return false;
+    const stats=this.data.minigames??=newMinigameStats();
+    if(game==='sota')stats.sota[difficulty].plays++;else stats[game].plays++;
+    this.save();return true;
+  }
+  recordMinigame(result:MiniResult):BallFinish[] {
+    if(!Number.isFinite(result.duration)||result.duration<0||!Number.isFinite(result.score)||result.score<0)return [];
+    const before=new Set(BALL_FINISHES.filter(f=>this.isBallUnlocked(f)));
+    const stats=this.data.minigames??=newMinigameStats();
+    if(result.game==='sota'){
+      const record=stats.sota[result.difficulty];
+      if(!this.isMinigameDifficultyUnlocked(result.difficulty)||record.plays<=record.wins)return [];
+      if(result.won){record.wins++;record.bestTime=Math.min(record.bestTime??Infinity,result.duration);}
+    }else{const record=stats[result.game];record.bestScore=Math.max(record.bestScore,Math.floor(result.score));record.bestDuration=Math.max(record.bestDuration,result.duration);}
+    const rewards=this.data.minigameRewards??=[];
+    if(result.game==='sota'&&result.difficulty==='hard'&&result.won&&!rewards.includes('green'))rewards.push('green');
+    if(result.game==='bombas'&&result.score>=MINIGAME_CONFIG.bombasRewardScore&&!rewards.includes('lilac'))rewards.push('lilac');
+    if(result.game==='buscados'&&result.score>=MINIGAME_CONFIG.buscadosRewardScore&&!rewards.includes('red'))rewards.push('red');
+    this.save();return BALL_FINISHES.filter(f=>!before.has(f)&&this.isBallUnlocked(f));
   }
   getStage(
     world: number,
@@ -409,6 +454,8 @@ export class ProgressionManager {
     }
     const totalCol = collectibles ?? this.getLevelTotalCollectibles(world, level);
     this.recordLevelCompletion(world, level, time, totalCol, characterId);
+    // The admin shortcut has no victory screen; its unlocks are already applied.
+    this.markSkinRewardsAnnounced(this.getUnannouncedSkinRewards(world));
   }
 
   /**
@@ -635,9 +682,6 @@ export class ProgressionManager {
   }
 
   private graphicsQualityMemory: "low" | "medium" | "high" = "medium";
-  private visualEffectsMemory:'normal'|'reduced'='normal';
-  getVisualEffects():'normal'|'reduced' {try{const value=localStorage.getItem('mega-ramp-visual-effects');return value==='reduced'?'reduced':value==='normal'?'normal':this.visualEffectsMemory;}catch{return this.visualEffectsMemory;}}
-  setVisualEffects(value:'normal'|'reduced'):void {this.visualEffectsMemory=value;try{localStorage.setItem('mega-ramp-visual-effects',value);}catch{/* Keep the session preference. */}}
   private cameraModeMemory:1|2=1;
   getCameraMode():1|2 {
     try {

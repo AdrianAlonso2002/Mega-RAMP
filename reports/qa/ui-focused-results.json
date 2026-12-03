@@ -1,58 +1,23 @@
 [
   {
-    "screen": "bigben-intro-orbit",
+    "screen": "norway-walkway",
     "width": 1366,
     "height": 726,
     "horizontalOverflow": false,
-    "outside": [],
     "errors": []
   },
   {
-    "screen": "bigben-intro-clock",
+    "screen": "norway-walkway-high",
     "width": 1366,
     "height": 726,
     "horizontalOverflow": false,
-    "outside": [],
     "errors": []
   },
   {
-    "screen": "bigben-intro-clock-high",
-    "width": 1366,
-    "height": 726,
-    "horizontalOverflow": false,
-    "outside": [],
-    "errors": []
-  },
-  {
-    "screen": "bigben-intro-shaft",
-    "width": 1366,
-    "height": 726,
-    "horizontalOverflow": false,
-    "outside": [],
-    "errors": []
-  },
-  {
-    "screen": "bigben-intro-end",
-    "width": 1366,
-    "height": 726,
-    "horizontalOverflow": false,
-    "outside": [],
-    "errors": []
-  },
-  {
-    "screen": "bigben-intro-orbit",
+    "screen": "norway-walkway",
     "width": 780,
     "height": 360,
     "horizontalOverflow": false,
-    "outside": [],
-    "errors": []
-  },
-  {
-    "screen": "bigben-intro-end",
-    "width": 780,
-    "height": 360,
-    "horizontalOverflow": false,
-    "outside": [],
     "errors": []
   }
 ]

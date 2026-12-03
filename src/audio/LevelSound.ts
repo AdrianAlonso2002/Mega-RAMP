@@ -51,6 +51,19 @@ export function levelSound(world: number, level: number): LevelSound {
   };
 }
 export function soundFromId(id: string): LevelSound | undefined {
+  const profiles: Record<string, number[]> = {
+    mini_sota: [1, 1, 104],
+    mini_bombas: [7, 3, 128],
+    mini_buscados: [2, 2, 116],
+  };
+  const mini = profiles[id];
+  if (mini)
+    return {
+      ...levelSound(mini[0], mini[1]),
+      id,
+      bpm: mini[2],
+      ambient: "room",
+    };
   const m = /^level_([1-8])_([1-4])$/.exec(id);
   return m ? levelSound(Number(m[1]), Number(m[2])) : undefined;
 }

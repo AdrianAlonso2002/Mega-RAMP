@@ -331,6 +331,11 @@ export class PhysicsWorld {
     return this.createTrackedCollider(shape,body);
   }
 
+  /** Update a small deforming solid without replacing its tracked collider or body. */
+  setConvexColliderShape(collider:RAPIER.Collider,vertices:Float32Array):void {
+    collider.setShape(new engine.ConvexPolyhedron(vertices));
+  }
+
   addTrimeshColliderToBody(body:RAPIER.RigidBody,vertices:Float32Array,indices:Uint32Array,friction=.3,restitution=.02,lowGrip=false):RAPIER.Collider|null {
     if(!this.world) return null;
     const shape=engine.ColliderDesc.trimesh(vertices,indices).setFriction(friction).setRestitution(restitution);

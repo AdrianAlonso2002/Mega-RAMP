@@ -2,11 +2,14 @@ import * as THREE from 'three';
 import {CollectibleVisual} from './CollectibleVisual';
 import {GRAPHICS_PROFILES,type GraphicsQuality} from './GraphicsQuality';
 import {surfaceFamily,SURFACE_STYLES,type SurfaceFamily} from './ArtDirection';
+import {WorldColorGrade} from './WorldColorGrade';
 type RenderObject=THREE.Mesh|THREE.Sprite|THREE.Points|THREE.Line;
 interface MaterialEntry {source:THREE.Material;refs:number;variants:Map<GraphicsQuality,THREE.Material>;custom:boolean;bump:THREE.Texture|null;normal:THREE.Texture|null}
 interface ObjectEntry {source:THREE.Material|THREE.Material[];rendered:THREE.Material|THREE.Material[];cast:boolean;receive:boolean;layers:number;detail:number;unwatch?:()=>void}
 /** Visual-only material variants. Geometry, transforms, physics and animation clocks are never edited. */
 export class SceneQuality {
+  private readonly colorGrade=new WorldColorGrade();
+  private gradingActive=false;
   private root?:THREE.Object3D;
   private quality:GraphicsQuality='medium';
   private readonly objects=new Map<RenderObject,ObjectEntry>();
@@ -24,7 +27,14 @@ export class SceneQuality {
   private readonly added=(event:{child:THREE.Object3D})=>this.track(event.child);
   private readonly removed=(event:{child:THREE.Object3D})=>this.untrack(event.child);
   prepare(root:THREE.Object3D):void {
-    if(this.root!==root) {this.dispose();this.root=root;this.track(root);}
+    if(this.root!==root) {this.dispose();this.root=root;this.gradingActive=Boolean(root.userData.artDirection);this.track(root);}
+    if(!this.gradingActive&&root.userData.artDirection) {
+      this.gradingActive=true;
+      for(const entry of this.objects.values())for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) {
+        this.materialObserver?.removed(material);this.colorGrade.add(material);this.materialObserver?.added(material);
+      }
+    }
+    this.colorGrade.configure(root.userData.artDirection,root.userData.artDark===true);
     // Material assignments (character changes, editor selection) don't emit Object3D events.
     for(const object of this.dirty) {const entry=this.objects.get(object);if(entry&&object.material!==entry.rendered) {
       this.releaseMaterials(entry.source);entry.source=object.material;this.retainMaterials(entry.source);this.apply(object,entry);
@@ -71,7 +81,8 @@ export class SceneQuality {
     for(const source of Array.isArray(value)?value:[value]) {
       const entry=this.materials.get(source);if(!entry||--entry.refs>0) continue;
       this.materialObserver?.removed(source);
-      for(const variant of entry.variants.values()) if(variant!==source) {this.materialObserver?.removed(variant);variant.dispose();}
+      this.colorGrade.remove(source);
+      for(const variant of entry.variants.values()) if(variant!==source) {this.materialObserver?.removed(variant);this.colorGrade.remove(variant);variant.dispose();}
       if(entry.custom) {const lit=source as THREE.MeshStandardMaterial;lit.bumpMap=entry.bump;lit.normalMap=entry.normal;}
       this.materials.delete(source);
     }
@@ -135,7 +146,7 @@ export class SceneQuality {
   }
   private apply(object:RenderObject,entry:ObjectEntry):void {
     object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;this.dirty.delete(object);
-    for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) this.materialObserver?.added(material);
+    for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) {if(this.gradingActive)this.colorGrade.add(material);this.materialObserver?.added(material);}
     const high=this.quality==='high',source=Array.isArray(entry.source)?entry.source[0]:entry.source;
     if(object instanceof THREE.Mesh) {
       if(!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
@@ -158,5 +169,5 @@ export class SceneQuality {
     for(const geometry of geometries)geometry.dispose();
     for(const texture of textures){texture.dispose();texture.needsUpdate=true;}
   }
-  dispose():void {if(this.root) this.untrack(this.root);this.root=undefined;this.detailIndex=0;}
+  dispose():void {if(this.root) this.untrack(this.root);this.root=undefined;this.detailIndex=0;this.gradingActive=false;this.colorGrade.configure(undefined);}
 }

@@ -641,7 +641,10 @@ describe("Sella canoe real physics",()=>{
   it("keeps Correr5 on foot and treats falling into the river as a loss",async()=>{
     const f=await setup(3);try {
       f.step(0,0);expect(f.player.isInVehicle()).toBe(false);
-      f.player.teleportTo(0,8.1,15);expect(f.step(0,0).fellOut).toBe(true);
+      f.player.teleportTo(0,8.1,15);
+      let fell=false;
+      for(let i=0;i<60;i++){if(f.step(0,0).fellOut){fell=true;break;}}
+      expect(fell).toBe(true);
     } finally {f.dispose();}
   });
 

@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-08.json';
+import publishedEditorStages from '../editor-saved/world-08-04.json';
 import {registerStageSet} from '../StageRegistry';
 import { AURORA_NAMES, AURORA_BUDGETS, AURORA_REVISION } from "./AuroraRoutes";
 import type { LevelData, LevelObjectData, Vector3Data } from "../LevelTypes";

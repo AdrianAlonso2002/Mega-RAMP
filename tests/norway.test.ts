@@ -2,12 +2,12 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import RAPIER from "@dimforge/rapier3d-compat";
 import { WORLD_08_LEVEL_01_STAGES as stages } from "../src/levels/world-08/level-01-stages";
+import {trollTowerLayout} from '../src/levels/world-08/TrollTowerLayout';
 import {
   NORWAY_BUDGETS,
   NORWAY_DECORATIONS,
   NORWAY_NAMES,
   norwayTileAngle,
-  norwayArc,
   v,
 } from "../src/levels/world-08/NorwayRoutes";
 import {
@@ -139,15 +139,16 @@ describe("Norway: ten snowy mountain courses and native mechanisms", () => {
       f.dispose();
     }
   }, 15000);
-  it("can ascend the complete moving troll spiral under native collision", async () => {
+  it.each([30,60,120])("can ascend the complete moving troll spiral and enter the summit at %s FPS", async (fps) => {
     const f = await fixture(9);
     try {
       const tower = f.scene.group.getObjectByName("norway-tower")!,
-        points = norwayArc(0, 0, 11, Math.PI, Math.PI * 8, 0, 48);
+        points = [...trollTowerLayout().route.points];
+      const last=points.at(-1)!;for(let i=1;i<=16;i++)points.push({x:last.x*(1-i/16),y:last.y,z:last.z*(1-i/16)});
       f.player.teleportTo(-11, 14.9, 0);
       let index = 1,
         reached = false;
-      for (let frame = 0; frame < 12000; frame++) {
+      for (let frame = 0; frame < fps*200; frame++) {
         const p = f.player.getPosition(),
           target = tower.localToWorld(
             new THREE.Vector3(
@@ -169,12 +170,12 @@ describe("Norway: ten snowy mountain courses and native mechanisms", () => {
           y: f.player.linvel().y,
           z: (dz / d) * 6 - 0.42 * p.x,
         });
-        f.step(1 / 60, { horizontal: 0.1, vertical: 0 });
+        f.step(1 / fps, { horizontal: 0.1, vertical: 0 });
         expect(
           f.player.getPosition().y,
           `spiral at ${index}: ${JSON.stringify(p)}`,
         ).toBeGreaterThan(target.y - 2);
-        if (index === points.length - 1 && f.player.getPosition().y > 61) {
+        if (index === points.length - 1 && f.player.getPosition().y > 61 && Math.hypot(f.player.getPosition().x,f.player.getPosition().z)<1) {
           reached = true;
           break;
         }
@@ -257,6 +258,7 @@ describe("Norway: ten snowy mountain courses and native mechanisms", () => {
     const draft = {
       ...structuredClone(stages[2]),
       name: "old",
+      customSaved: false,
       properties: {},
       objects: [],
     };

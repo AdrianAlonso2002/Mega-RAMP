@@ -1,0 +1,5139 @@
+{
+  "format": "mega-ramp-progress",
+  "version": 1,
+  "createdAt": "2026-12-03T22:35:45.962Z",
+  "progress": {
+    "admin": true,
+    "selectedCharacter": "adri",
+    "worlds": {
+      "1": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 2.4753999999999046,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-126-balance-1_1_1-2",
+              "collectible-126-balance-1_1_1-1",
+              "collectible-127-balance-1_1_1-5",
+              "collectible-127",
+              "collectible-126",
+              "collectible-128-balance-1_1_1-3",
+              "collectible-128",
+              "collectible-128-balance-1_1_1-4"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 4.3483999999998995,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-228",
+              "collectible-226-balance-1_1_2-1",
+              "collectible-227-balance-1_1_2-2",
+              "collectible-226-balance-1_1_2-5",
+              "collectible-227",
+              "collectible-226",
+              "collectible-226-balance-1_1_2-4",
+              "collectible-227-balance-1_1_2-3"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 5.151400000000362,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-322-balance-1_1_3-5",
+              "collectible-322",
+              "collectible-322-balance-1_1_3-3",
+              "collectible-322-balance-1_1_3-2",
+              "collectible-323",
+              "collectible-323-balance-1_1_3-6",
+              "collectible-322-balance-1_1_3-1",
+              "collectible-323-balance-1_1_3-4",
+              "collectible-324",
+              "collectible-325"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 8.178400000000368,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-426-balance-1_1_4-4",
+              "collectible-426",
+              "collectible-426-balance-1_1_4-1",
+              "collectible-427-balance-1_1_4-3",
+              "collectible-427",
+              "collectible-427-balance-1_1_4-5",
+              "collectible-428",
+              "collectible-429",
+              "collectible-430",
+              "collectible-430-balance-1_1_4-2"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 3.211200000000183,
+            "collectibles": 20,
+            "collectedIds": [
+              "collectible-520-balance-1_1_5-4",
+              "collectible-520",
+              "collectible-519",
+              "collectible-518-balance-1_1_5-3",
+              "collectible-518",
+              "collectible-517",
+              "collectible-517-balance-1_1_5-1",
+              "collectible-521",
+              "collectible-525",
+              "collectible-529",
+              "collectible-529-balance-1_1_5-2",
+              "collectible-530",
+              "collectible-531",
+              "collectible-532",
+              "collectible-528",
+              "collectible-524",
+              "collectible-523",
+              "collectible-527",
+              "collectible-526",
+              "collectible-522"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 3.4287000000001826,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-629-balance-1_1_6-3",
+              "collectible-629-balance-1_1_6-2",
+              "collectible-629",
+              "collectible-629-balance-1_1_6-1",
+              "collectible-627",
+              "collectible-627-balance-1_1_6-4",
+              "collectible-628-balance-1_1_6-5",
+              "collectible-628"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 6.054399999999903,
+            "collectibles": 7,
+            "collectedIds": [
+              "collectible-732",
+              "collectible-733",
+              "collectible-734",
+              "collectible-732-balance-1_1_7-2",
+              "collectible-736",
+              "collectible-732-balance-1_1_7-3",
+              "collectible-734-balance-1_1_7-5"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 5.000699999999715,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-822-balance-1_1_8-1",
+              "collectible-822",
+              "collectible-823",
+              "collectible-824",
+              "collectible-825",
+              "collectible-826",
+              "collectible-826-balance-1_1_8-3",
+              "collectible-826-balance-1_1_8-2"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 6.32199999999999,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-923-balance-1_1_9-3",
+              "collectible-923-balance-1_1_9-4",
+              "collectible-923-balance-1_1_9-2",
+              "collectible-923",
+              "collectible-924",
+              "collectible-925",
+              "collectible-926",
+              "collectible-926-balance-1_1_9-1"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 8.195100000000085,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-1023-balance-1_1_10-5",
+              "collectible-1023-balance-1_1_10-2",
+              "collectible-1023-balance-1_1_10-6",
+              "collectible-1023-balance-1_1_10-1",
+              "collectible-1023",
+              "collectible-1024",
+              "collectible-1025",
+              "collectible-1026-balance-1_1_10-4",
+              "collectible-1026-balance-1_1_10-3",
+              "collectible-1026"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 13.730999999999996,
+            "collectibles": 10,
+            "collectedIds": [
+              "col-bus-rear",
+              "col-bus-front",
+              "col-bus-rear-balance-1_2_1-bus-0",
+              "col-bus-front-balance-1_2_1-bus-1",
+              "col-road-bridge-balance-1_2_1-bus-2",
+              "col-road-bridge",
+              "col-road-bridge-balance-1_2_1-bus-3",
+              "col-road-approach",
+              "col-road-bridge-balance-1_2_1-bus-4",
+              "col-terminal"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 16.94390000000003,
+            "collectibles": 8,
+            "collectedIds": [
+              "s2-col-1",
+              "s2-col-2",
+              "s2-col-3",
+              "s2-col-4",
+              "s2-col-4-balance-1_2_2-1",
+              "s2-col-4-balance-1_2_2-3",
+              "s2-col-4-balance-1_2_2-2",
+              "s2-col-4-balance-1_2_2-4"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 12.471399999999788,
+            "collectibles": 8,
+            "collectedIds": [
+              "s3-col-1",
+              "s3-col-2",
+              "s3-col-1-balance-1_2_3-3",
+              "s3-col-3",
+              "s3-col-4",
+              "s3-col-5",
+              "s3-col-5-balance-1_2_3-2",
+              "s3-col-5-balance-1_2_3-1"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 35.372799999999955,
+            "collectibles": 10,
+            "collectedIds": [
+              "s4-col-1-balance-1_2_4-1",
+              "s4-col-1",
+              "s4-col-2-balance-1_2_4-2",
+              "s4-col-2",
+              "s4-col-3",
+              "s4-col-4-balance-1_2_4-4",
+              "s4-col-4-balance-1_2_4-5",
+              "s4-col-4",
+              "s4-col-5",
+              "s4-col-5-balance-1_2_4-3"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 28.281700000000168,
+            "collectibles": 20,
+            "collectedIds": [
+              "s5-col-1-balance-1_2_5-3",
+              "s5-col-1-balance-1_2_5-4",
+              "s5-col-1",
+              "s5-col-4",
+              "s5-col-8",
+              "s5-col-8-balance-1_2_5-1",
+              "s5-col-12-balance-1_2_5-8",
+              "s5-col-12",
+              "s5-col-11-balance-1_2_5-2",
+              "s5-col-11",
+              "s5-col-7",
+              "s5-col-3-balance-1_2_5-6",
+              "s5-col-3",
+              "s5-col-3-balance-1_2_5-7",
+              "s5-col-2-balance-1_2_5-5",
+              "s5-col-2",
+              "s5-col-6",
+              "s5-col-10",
+              "s5-col-9",
+              "s5-col-5"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 29.12309999999991,
+            "collectibles": 8,
+            "collectedIds": [
+              "s6-col-1-balance-1_2_6-4",
+              "s6-col-1",
+              "s6-col-1-balance-1_2_6-1",
+              "s6-col-2",
+              "s6-col-1-balance-1_2_6-2",
+              "s6-col-3",
+              "s6-col-2-balance-1_2_6-3",
+              "s6-col-4"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 7.509299999999812,
+            "collectibles": 8,
+            "collectedIds": [
+              "s7-col-1-balance-1_2_7-4",
+              "s7-col-1",
+              "s7-col-1-balance-1_2_7-3",
+              "s7-col-2-balance-1_2_7-1",
+              "s7-col-2-balance-1_2_7-2",
+              "s7-col-2",
+              "s7-col-3",
+              "s7-col-4"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 4.733100000000091,
+            "collectibles": 8,
+            "collectedIds": [
+              "s8-col-1-balance-1_2_8-1",
+              "s8-col-1",
+              "s8-col-2",
+              "s8-col-4",
+              "s8-col-3",
+              "s8-col-3-balance-1_2_8-2",
+              "s8-col-5",
+              "s8-col-4-balance-1_2_8-3"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 10.687100000000104,
+            "collectibles": 7,
+            "collectedIds": [
+              "s9-col-1-balance-1_2_9-2",
+              "s9-col-1-balance-1_2_9-1",
+              "s9-col-1-balance-1_2_9-5",
+              "s9-col-1",
+              "s9-col-2",
+              "s9-col-3",
+              "s9-col-3-balance-1_2_9-4"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 10.804200000000193,
+            "collectibles": 12,
+            "collectedIds": [
+              "s10-col-1-balance-1_2_10-5",
+              "s10-col-1",
+              "s10-col-1-balance-1_2_10-4",
+              "s10-col-1-balance-1_2_10-6",
+              "s10-col-2",
+              "s10-col-3",
+              "s10-col-3-balance-1_2_10-7",
+              "s10-col-2-balance-1_2_10-1",
+              "s10-col-4-balance-1_2_10-2",
+              "s10-col-4",
+              "s10-col-5",
+              "s10-col-5-balance-1_2_10-3"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 6.154700000001122,
+            "collectibles": 10,
+            "collectedIds": [
+              "s1-col-1-balance-1_3_1-layout-0",
+              "s1-col-1-balance-1_3_1-layout-2",
+              "s1-col-2-balance-1_3_1-layout-3",
+              "s1-col-2-balance-1_3_1-layout-4",
+              "s1-col-3-balance-1_3_1-layout-6",
+              "s1-col-4-balance-1_3_1-layout-8",
+              "s1-col-4-balance-1_3_1-layout-9",
+              "s1-col-1-balance-1_3_1-layout-1",
+              "s1-col-2-balance-1_3_1-layout-5",
+              "s1-col-4-balance-1_3_1-layout-7"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 10.469700000001058,
+            "collectibles": 6,
+            "collectedIds": [
+              "s2-col-1-balance-1_3_2-1",
+              "s2-col-1",
+              "s2-col-1-balance-1_3_2-2",
+              "s2-col-2-balance-1_3_2-3",
+              "s2-col-2",
+              "s2-col-3"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 16.574199999999067,
+            "collectibles": 12,
+            "collectedIds": [
+              "s3-col-1-balance-1_3_3-4",
+              "s3-col-1",
+              "s3-col-1-balance-1_3_3-7",
+              "s3-col-1-balance-1_3_3-2",
+              "s3-col-1-balance-1_3_3-8",
+              "s3-col-2",
+              "s3-col-2-balance-1_3_3-5",
+              "s3-col-2-balance-1_3_3-1",
+              "s3-col-2-balance-1_3_3-6",
+              "s3-col-3",
+              "s3-col-3-balance-1_3_3-3",
+              "s3-col-4"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 14.366699999999115,
+            "collectibles": 10,
+            "collectedIds": [
+              "s4-col-1",
+              "s4-col-3",
+              "s4-col-1-balance-1_3_4-4",
+              "s4-col-1-balance-1_3_4-6",
+              "s4-col-1-balance-1_3_4-5",
+              "s4-col-1-balance-1_3_4-2",
+              "s4-col-2",
+              "s4-col-4-balance-1_3_4-1",
+              "s4-col-4",
+              "s4-col-4-balance-1_3_4-3"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 35.80780000000024,
+            "collectibles": 20,
+            "collectedIds": [
+              "s5-col-5",
+              "s5-col-6",
+              "s5-col-1-balance-1_3_5-4",
+              "s5-col-1-balance-1_3_5-9",
+              "s5-col-1-balance-1_3_5-1",
+              "s5-col-3-balance-1_3_5-6",
+              "s5-col-3-balance-1_3_5-2",
+              "s5-col-3",
+              "s5-col-3-balance-1_3_5-7",
+              "s5-col-4-balance-1_3_5-3",
+              "s5-col-4",
+              "s5-col-4-balance-1_3_5-12",
+              "s5-col-2-balance-1_3_5-5",
+              "s5-col-2",
+              "s5-col-2-balance-1_3_5-10",
+              "s5-col-2-balance-1_3_5-11",
+              "s5-col-1",
+              "s5-col-7",
+              "s5-col-4-balance-1_3_5-8",
+              "s5-col-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 15.704599999999443,
+            "collectibles": 8,
+            "collectedIds": [
+              "s6-col-1-balance-1_3_6-4",
+              "s6-col-2-balance-1_3_6-3",
+              "s6-col-1",
+              "s6-col-3",
+              "s6-col-4-balance-1_3_6-1",
+              "s6-col-1-balance-1_3_6-2",
+              "s6-col-2",
+              "s6-col-4"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 15.679599999997563,
+            "collectibles": 8,
+            "collectedIds": [
+              "s7-col-1",
+              "s7-col-3-balance-1_3_7-2",
+              "s7-col-3",
+              "s7-col-2-balance-1_3_7-1",
+              "s7-col-2",
+              "s7-col-4",
+              "s7-col-4-balance-1_3_7-3",
+              "s7-col-4-balance-1_3_7-4"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 28.44880000000058,
+            "collectibles": 6,
+            "collectedIds": [
+              "s8-col-3-balance-1_3_8-2",
+              "s8-col-3",
+              "s8-col-2",
+              "s8-col-4",
+              "s8-col-3-balance-1_3_8-1",
+              "s8-col-1"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 20.638200000000925,
+            "collectibles": 6,
+            "collectedIds": [
+              "s9-col-1",
+              "s9-col-2",
+              "s9-col-3",
+              "s9-col-4",
+              "s9-col-4-balance-1_3_9-2",
+              "s9-col-4-balance-1_3_9-1"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 27.127599999999436,
+            "collectibles": 14,
+            "collectedIds": [
+              "s10-col-1-balance-1_3_10-layout-13",
+              "s10-col-1-balance-1_3_10-layout-12",
+              "s10-col-1-balance-1_3_10-layout-0",
+              "s10-col-1-balance-1_3_10-layout-1",
+              "s10-col-1-balance-1_3_10-layout-2",
+              "s10-col-2-balance-1_3_10-layout-3",
+              "s10-col-2-balance-1_3_10-layout-4",
+              "s10-col-3-balance-1_3_10-layout-6",
+              "s10-col-3-balance-1_3_10-layout-7",
+              "s10-col-5-balance-1_3_10-layout-9",
+              "s10-col-5-balance-1_3_10-layout-10",
+              "s10-col-5-balance-1_3_10-layout-11",
+              "s10-col-3-balance-1_3_10-layout-5",
+              "s10-col-4-balance-1_3_10-layout-8"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 16.373500000000018,
+            "collectibles": 7,
+            "collectedIds": [
+              "s1-col-2-balance-1_4_1-4",
+              "s1-col-1",
+              "s1-col-3-balance-1_4_1-1",
+              "s1-col-2",
+              "s1-col-4",
+              "s1-col-4-balance-1_4_1-3",
+              "s1-col-3-balance-1_4_1-2"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 33.90119999999998,
+            "collectibles": 10,
+            "collectedIds": [
+              "s2-col-1-balance-1_4_2-6",
+              "s2-col-1",
+              "s2-col-1-balance-1_4_2-1",
+              "s2-col-1-balance-1_4_2-2",
+              "s2-col-2",
+              "s2-col-3-balance-1_4_2-3",
+              "s2-col-3",
+              "s2-col-4",
+              "s2-col-4-balance-1_4_2-4",
+              "s2-col-4-balance-1_4_2-5"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 17.443900000000035,
+            "collectibles": 10,
+            "collectedIds": [
+              "s3-col-1",
+              "s3-col-2",
+              "s3-col-2-balance-1_4_3-4",
+              "s3-col-3",
+              "s3-col-4-balance-1_4_3-6",
+              "s3-col-4-balance-1_4_3-2",
+              "s3-col-4-balance-1_4_3-5",
+              "s3-col-3-balance-1_4_3-3",
+              "s3-col-4-balance-1_4_3-1",
+              "s3-col-4"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 17.962400000000038,
+            "collectibles": 8,
+            "collectedIds": [
+              "s4-col-1-balance-1_4_4-4",
+              "s4-col-2",
+              "s4-col-1",
+              "s4-col-1-balance-1_4_4-1",
+              "s4-col-3",
+              "s4-col-4-balance-1_4_4-2",
+              "s4-col-4",
+              "s4-col-4-balance-1_4_4-3"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 29.38550000000012,
+            "collectibles": 20,
+            "collectedIds": [
+              "s5-col-5-balance-1_4_5-8",
+              "s5-col-1-balance-1_4_5-3",
+              "s5-col-1-balance-1_4_5-1",
+              "s5-col-7-balance-1_4_5-11",
+              "s5-col-7-balance-1_4_5-7",
+              "s5-col-7",
+              "s5-col-5",
+              "s5-col-3-balance-1_4_5-5",
+              "s5-col-3",
+              "s5-col-6",
+              "s5-col-6-balance-1_4_5-6",
+              "s5-col-2-balance-1_4_5-2",
+              "s5-col-8-balance-1_4_5-10",
+              "s5-col-8-balance-1_4_5-4",
+              "s5-col-8-balance-1_4_5-12",
+              "s5-col-8",
+              "s5-col-4",
+              "s5-col-1-balance-1_4_5-9",
+              "s5-col-1",
+              "s5-col-2"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 13.948400000000177,
+            "collectibles": 8,
+            "collectedIds": [
+              "s6-col-1-balance-1_4_6-1",
+              "s6-col-1-balance-1_4_6-4",
+              "s6-col-1",
+              "s6-col-2",
+              "s6-col-3",
+              "s6-col-4",
+              "s6-col-3-balance-1_4_6-2",
+              "s6-col-4-balance-1_4_6-3"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 33.73380000000001,
+            "collectibles": 10,
+            "collectedIds": [
+              "s7-col-1",
+              "s7-col-1-balance-1_4_7-3",
+              "s7-col-1-balance-1_4_7-6",
+              "s7-col-2-balance-1_4_7-4",
+              "s7-col-3-balance-1_4_7-5",
+              "s7-col-3",
+              "s7-col-1-balance-1_4_7-2",
+              "s7-col-4",
+              "s7-col-1-balance-1_4_7-1",
+              "s7-col-2"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 25.806200000000043,
+            "collectibles": 8,
+            "collectedIds": [
+              "s8-col-1",
+              "s8-col-1-balance-1_4_8-4",
+              "s8-col-3",
+              "s8-col-1-balance-1_4_8-3",
+              "s8-col-4",
+              "s8-col-2-balance-1_4_8-2",
+              "s8-col-2",
+              "s8-col-1-balance-1_4_8-1"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 26.107300000000148,
+            "collectibles": 8,
+            "collectedIds": [
+              "s9-col-1-balance-1_4_9-4",
+              "s9-col-1-balance-1_4_9-3",
+              "s9-col-1",
+              "s9-col-2",
+              "s9-col-3",
+              "s9-col-4-balance-1_4_9-1",
+              "s9-col-4-balance-1_4_9-2",
+              "s9-col-4"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 22.494600000000148,
+            "collectibles": 10,
+            "collectedIds": [
+              "s10-col-1-balance-1_4_10-3",
+              "s10-col-1",
+              "s10-col-1-balance-1_4_10-4",
+              "s10-col-2-balance-1_4_10-1",
+              "s10-col-2",
+              "s10-col-1-balance-1_4_10-2",
+              "s10-col-3-balance-1_4_10-5",
+              "s10-col-3",
+              "s10-col-3-balance-1_4_10-6",
+              "s10-col-4"
+            ]
+          }
+        }
+      },
+      "2": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 13.329699999999857,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s1-col-1",
+              "w2s1-col-1-balance-2_1_1-3",
+              "w2s1-col-3",
+              "w2s1-col-1-balance-2_1_1-2",
+              "w2s1-col-4",
+              "w2s1-col-2-balance-2_1_1-4",
+              "w2s1-col-2",
+              "w2s1-col-1-balance-2_1_1-1"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 25.521899999999828,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s2-col-1-balance-2_1_2-2",
+              "w2s2-col-1-balance-2_1_2-6",
+              "w2s2-col-1",
+              "w2s2-col-1-balance-2_1_2-3",
+              "w2s2-col-2",
+              "w2s2-col-3",
+              "w2s2-col-3-balance-2_1_2-4",
+              "w2s2-col-2-balance-2_1_2-1",
+              "w2s2-col-3-balance-2_1_2-5",
+              "w2s2-col-4"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 14.366699999999804,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s3-col-1-balance-2_1_3-2",
+              "w2s3-col-1-balance-2_1_3-5",
+              "w2s3-col-2-balance-2_1_3-3",
+              "w2s3-col-1-balance-2_1_3-4",
+              "w2s3-col-1",
+              "w2s3-col-2",
+              "w2s3-col-2-balance-2_1_3-6",
+              "w2s3-col-2-balance-2_1_3-1",
+              "w2s3-col-3",
+              "w2s3-col-4"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 31.743699999999713,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s4-col-1-balance-2_1_4-6",
+              "w2s4-col-1-balance-2_1_4-1",
+              "w2s4-col-1",
+              "w2s4-col-1-balance-2_1_4-2",
+              "w2s4-col-3",
+              "w2s4-col-2-balance-2_1_4-3",
+              "w2s4-col-4",
+              "w2s4-col-4-balance-2_1_4-4",
+              "w2s4-col-4-balance-2_1_4-5",
+              "w2s4-col-2"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 33.700499999999785,
+            "collectibles": 20,
+            "collectedIds": [
+              "w2s5-col-diag-1-balance-2_1_5-1",
+              "w2s5-col-diag-1-balance-2_1_5-7",
+              "w2s5-col-diag-1-balance-2_1_5-10",
+              "w2s5-col-diag-1",
+              "w2s5-col-diag-2-balance-2_1_5-8",
+              "w2s5-col-diag-2-balance-2_1_5-5",
+              "w2s5-col-diag-8",
+              "w2s5-col-diag-8-balance-2_1_5-4",
+              "w2s5-col-diag-2",
+              "w2s5-col-diag-6",
+              "w2s5-col-diag-5",
+              "w2s5-col-diag-5-balance-2_1_5-3",
+              "w2s5-col-diag-3-balance-2_1_5-6",
+              "w2s5-col-diag-3",
+              "w2s5-col-diag-4",
+              "w2s5-col-diag-3-balance-2_1_5-9",
+              "w2s5-col-diag-4-balance-2_1_5-12",
+              "w2s5-col-diag-4-balance-2_1_5-2",
+              "w2s5-col-diag-4-balance-2_1_5-11",
+              "w2s5-col-diag-7"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 25.204299999999733,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s6-col-1-balance-2_1_6-3",
+              "w2s6-col-1",
+              "w2s6-col-1-balance-2_1_6-1",
+              "w2s6-col-1-balance-2_1_6-4",
+              "w2s6-col-3",
+              "w2s6-col-4",
+              "w2s6-col-2-balance-2_1_6-2",
+              "w2s6-col-2"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 42.598000000000134,
+            "collectibles": 6,
+            "collectedIds": [
+              "w2s7-col-p1",
+              "w2s7-col-p2",
+              "w2s7-col-p4",
+              "w2s7-col-p5",
+              "w2s7-col-p7",
+              "w2s7-col-p8"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 19.501099999999717,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s8-col-1-balance-2_1_8-6",
+              "w2s8-col-1",
+              "w2s8-col-2-balance-2_1_8-2",
+              "w2s8-col-1-balance-2_1_8-4",
+              "w2s8-col-2",
+              "w2s8-col-2-balance-2_1_8-5",
+              "w2s8-col-2-balance-2_1_8-3",
+              "w2s8-col-3",
+              "w2s8-col-3-balance-2_1_8-1",
+              "w2s8-col-4"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 49.55560000000027,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s9-col-1-balance-2_1_9-layout-4",
+              "w2s9-col-1-balance-2_1_9-layout-5",
+              "w2s9-col-2-balance-2_1_9-layout-1",
+              "w2s9-col-4-balance-2_1_9-layout-3",
+              "w2s9-col-1-balance-2_1_9-layout-6",
+              "w2s9-col-3-balance-2_1_9-layout-7",
+              "w2s9-col-3-balance-2_1_9-layout-2",
+              "w2s9-col-1-balance-2_1_9-layout-0"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 27.227899999999668,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s10-col-1-balance-2_1_10-4",
+              "w2s10-col-1-balance-2_1_10-1",
+              "w2s10-col-1",
+              "w2s10-col-1-balance-2_1_10-6",
+              "w2s10-col-2",
+              "w2s10-col-1-balance-2_1_10-5",
+              "w2s10-col-3",
+              "w2s10-col-4-balance-2_1_10-2",
+              "w2s10-col-4",
+              "w2s10-col-4-balance-2_1_10-3"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 14.048799999999835,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s1-col-1",
+              "w2s1-col-2",
+              "w2s1-col-4",
+              "w2s1-col-6",
+              "w2s1-col-7",
+              "w2s1-col-5",
+              "w2s1-col-9",
+              "w2s1-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 17.99589999999984,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s2-col-1",
+              "w2s2-col-2",
+              "w2s2-col-4",
+              "w2s2-col-5",
+              "w2s2-col-6",
+              "w2s2-col-7",
+              "w2s2-col-10",
+              "w2s2-col-9"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 10.921399999999931,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s3-col-1",
+              "w2s3-col-2",
+              "w2s3-col-3",
+              "w2s3-col-4",
+              "w2s3-col-5",
+              "w2s3-col-6",
+              "w2s3-col-7",
+              "w2s3-col-8",
+              "w2s3-col-10",
+              "w2s3-col-9"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 21.59179999999981,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s4-col-1",
+              "w2s4-col-2",
+              "w2s4-col-4",
+              "w2s4-col-5",
+              "w2s4-col-6",
+              "w2s4-col-7",
+              "w2s4-col-9",
+              "w2s4-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 31.475999999999843,
+            "collectibles": 20,
+            "collectedIds": [
+              "w2s5-col-l1-balance-2_2_5-1",
+              "w2s5-col-l1",
+              "w2s5-col-l1-balance-2_2_5-8",
+              "w2s5-col-r1",
+              "w2s5-col-r2",
+              "w2s5-col-r3",
+              "w2s5-col-r4",
+              "w2s5-col-r5",
+              "w2s5-col-r5-balance-2_2_5-7",
+              "w2s5-col-l5-balance-2_2_5-2",
+              "w2s5-col-l5",
+              "w2s5-col-l4-balance-2_2_5-4",
+              "w2s5-col-l4",
+              "w2s5-col-l3",
+              "w2s5-col-l2",
+              "w2s5-col-l2-balance-2_2_5-9",
+              "w2s5-col-l2-balance-2_2_5-3",
+              "w2s5-col-r2-balance-2_2_5-5",
+              "w2s5-col-l4-balance-2_2_5-10",
+              "w2s5-col-r4-balance-2_2_5-6"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 87.05260000000415,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s6-col-1",
+              "w2s6-col-2",
+              "w2s6-col-6",
+              "w2s6-col-7",
+              "w2s6-col-9",
+              "w2s6-col-10",
+              "w2s6-col-5",
+              "w2s6-col-4"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 22.896199999999745,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s7-col-4",
+              "w2s7-col-7",
+              "w2s7-col-5",
+              "w2s7-col-6",
+              "w2s7-col-2",
+              "w2s7-col-10",
+              "w2s7-col-9",
+              "w2s7-col-1"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 49.9235000000004,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s8-col-corr-1",
+              "w2s8-col-shop4",
+              "w2s8-col-shop1",
+              "w2s8-col-corr-2",
+              "w2s8-col-corr-3",
+              "w2s8-col-shop5",
+              "w2s8-col-shop2",
+              "w2s8-col-corr-4",
+              "w2s8-col-shop3",
+              "w2s8-col-corr-5"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 65.97920000000136,
+            "collectibles": 9,
+            "collectedIds": [
+              "w2s9-col-street-1",
+              "w2s9-col-2",
+              "w2s9-col-1",
+              "w2s9-col-3",
+              "w2s9-col-6",
+              "w2s9-col-5",
+              "w2s9-col-7",
+              "w2s9-col-8",
+              "w2s9-col-street-2"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 19.60149999999973,
+            "collectibles": 5,
+            "collectedIds": [
+              "w2s10-col-2",
+              "w2s10-col-1",
+              "w2s10-col-4",
+              "w2s10-col-7",
+              "w2s10-col-10"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 15.370000000000033,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s1-col-1",
+              "w2s1-col-2",
+              "w2s1-col-5",
+              "w2s1-col-4",
+              "w2s1-col-6",
+              "w2s1-col-7",
+              "w2s1-col-10",
+              "w2s1-col-9"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 24.167299999999898,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s2-col-1",
+              "w2s2-col-2",
+              "w2s2-col-3",
+              "w2s2-col-5",
+              "w2s2-col-4",
+              "w2s2-col-9",
+              "w2s2-col-10",
+              "w2s2-col-7",
+              "w2s2-col-6",
+              "w2s2-col-8"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 19.868899999999975,
+            "collectibles": 12,
+            "collectedIds": [
+              "w2s3-col-1",
+              "w2s3-col-2",
+              "w2s3-col-3",
+              "w2s3-col-1-balance-2_3_3-1",
+              "w2s3-col-4",
+              "w2s3-col-5",
+              "w2s3-col-6",
+              "w2s3-col-7",
+              "w2s3-col-8",
+              "w2s3-col-9",
+              "w2s3-col-9-balance-2_3_3-2",
+              "w2s3-col-10"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 34.8544000000002,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s4-col-1",
+              "w2s4-col-2",
+              "w2s4-col-4",
+              "w2s4-col-5",
+              "w2s4-col-6",
+              "w2s4-col-7",
+              "w2s4-col-9",
+              "w2s4-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 32.06139999999983,
+            "collectibles": 20,
+            "collectedIds": [
+              "w2s5-col-1-balance-2_3_5-5",
+              "w2s5-col-1",
+              "w2s5-col-1-balance-2_3_5-6",
+              "w2s5-col-3",
+              "w2s5-col-5-balance-2_3_5-1",
+              "w2s5-col-7-balance-2_3_5-2",
+              "w2s5-col-9-balance-2_3_5-4",
+              "w2s5-col-9",
+              "w2s5-col-10",
+              "w2s5-col-8-balance-2_3_5-3",
+              "w2s5-col-8",
+              "w2s5-col-4-balance-2_3_5-9",
+              "w2s5-col-4",
+              "w2s5-col-2-balance-2_3_5-8",
+              "w2s5-col-2",
+              "w2s5-col-1-balance-2_3_5-7",
+              "w2s5-col-6",
+              "w2s5-col-5",
+              "w2s5-col-7",
+              "w2s5-col-7-balance-2_3_5-10"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 14.935299999999838,
+            "collectibles": 6,
+            "collectedIds": [
+              "w2s6-col-1",
+              "w2s6-col-3",
+              "w2s6-col-8",
+              "w2s6-col-5",
+              "w2s6-col-10",
+              "w2s6-col-6"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 8.144999999999996,
+            "collectibles": 6,
+            "collectedIds": [
+              "w2s7-col-1",
+              "w2s7-col-3",
+              "w2s7-col-5",
+              "w2s7-col-6",
+              "w2s7-col-8",
+              "w2s7-col-10"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 22.996599999999823,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s8-col-1",
+              "w2s8-col-2",
+              "w2s8-col-3",
+              "w2s8-col-4",
+              "w2s8-col-6",
+              "w2s8-col-7",
+              "w2s8-col-5",
+              "w2s8-col-8",
+              "w2s8-col-9",
+              "w2s8-col-10"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 33.131699999999725,
+            "collectibles": 10,
+            "collectedIds": [
+              "obj-custom-1795622791513",
+              "obj-custom-1795622781971",
+              "obj-custom-1795622859861",
+              "obj-custom-1795622724323",
+              "obj-custom-1795622803721",
+              "obj-custom-1795622813312",
+              "obj-custom-1795622816983",
+              "obj-custom-1795622829007",
+              "obj-custom-1795622840859",
+              "obj-custom-1795622850350"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 10.737399999999944,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s10-col-1",
+              "w2s10-col-2",
+              "w2s10-col-3",
+              "w2s10-col-4",
+              "w2s10-col-5",
+              "w2s10-col-6",
+              "w2s10-col-7",
+              "w2s10-col-8",
+              "w2s10-col-9",
+              "w2s10-col-10"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 30.873899999999892,
+            "collectibles": 12,
+            "collectedIds": [
+              "w2s4e1-col-1",
+              "w2s4e1-col-2",
+              "w2s4e1-col-3",
+              "w2s4e1-col-3-balance-2_4_1-1",
+              "w2s4e1-col-5",
+              "w2s4e1-col-6",
+              "w2s4e1-col-6-balance-2_4_1-2",
+              "w2s4e1-col-7",
+              "w2s4e1-col-8",
+              "w2s4e1-col-9",
+              "w2s4e1-col-4",
+              "w2s4e1-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 37.46350000000026,
+            "collectibles": 7,
+            "collectedIds": [
+              "w2s4e2-col-1",
+              "w2s4e2-col-7",
+              "w2s4e2-col-4",
+              "w2s4e2-col-2",
+              "w2s4e2-col-5",
+              "w2s4e2-col-9",
+              "w2s4e2-col-10"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 31.509499999999655,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s4e3-col-2",
+              "w2s4e3-col-6",
+              "w2s4e3-col-10",
+              "w2s4e3-col-8",
+              "w2s4e3-col-4",
+              "w2s4e3-col-1",
+              "w2s4e3-col-5",
+              "w2s4e3-col-9",
+              "w2s4e3-col-7",
+              "w2s4e3-col-3"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 37.51379999999993,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s4e4-col-2",
+              "w2s4e4-col-1",
+              "w2s4e4-col-4",
+              "w2s4e4-col-6",
+              "w2s4e4-col-5",
+              "w2s4e4-col-7",
+              "w2s4e4-col-9",
+              "w2s4e4-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 35.12199999999979,
+            "collectibles": 20,
+            "collectedIds": [
+              "w2s4e5-col-2",
+              "w2s4e5-col-2-balance-2_4_5-2",
+              "w2s4e5-col-5",
+              "w2s4e5-col-8-balance-2_4_5-5",
+              "w2s4e5-col-8",
+              "w2s4e5-col-8-balance-2_4_5-10",
+              "w2s4e5-col-10",
+              "w2s4e5-col-7-balance-2_4_5-9",
+              "w2s4e5-col-7",
+              "w2s4e5-col-7-balance-2_4_5-4",
+              "w2s4e5-col-4",
+              "w2s4e5-col-1-balance-2_4_5-1",
+              "w2s4e5-col-1",
+              "w2s4e5-col-3-balance-2_4_5-7",
+              "w2s4e5-col-3",
+              "w2s4e5-col-3-balance-2_4_5-3",
+              "w2s4e5-col-6",
+              "w2s4e5-col-9",
+              "w2s4e5-col-9-balance-2_4_5-6",
+              "w2s4e5-col-9-balance-2_4_5-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 36.09209999999987,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s4e6-col-4",
+              "w2s4e6-col-9",
+              "w2s4e6-col-1",
+              "w2s4e6-col-3",
+              "w2s4e6-col-8",
+              "w2s4e6-col-6",
+              "w2s4e6-col-7",
+              "w2s4e6-col-5",
+              "w2s4e6-col-10",
+              "w2s4e6-col-2"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 38.46689999999999,
+            "collectibles": 7,
+            "collectedIds": [
+              "w2s4e7-col-1",
+              "w2s4e7-col-2",
+              "w2s4e7-col-5",
+              "w2s4e7-col-4",
+              "w2s4e7-col-9",
+              "w2s4e7-col-6",
+              "w2s4e7-col-10"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 9.566599999999996,
+            "collectibles": 8,
+            "collectedIds": [
+              "w2s4e8-col-1",
+              "w2s4e8-col-2",
+              "w2s4e8-col-4",
+              "w2s4e8-col-5",
+              "w2s4e8-col-6",
+              "w2s4e8-col-7",
+              "w2s4e8-col-9",
+              "w2s4e8-col-10"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 31.559599999999648,
+            "collectibles": 6,
+            "collectedIds": [
+              "w2s4e9-col-1",
+              "w2s4e9-col-3",
+              "w2s4e9-col-5",
+              "w2s4e9-col-8",
+              "w2s4e9-col-6",
+              "w2s4e9-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 39.53749999999957,
+            "collectibles": 10,
+            "collectedIds": [
+              "w2s4e10-col-1",
+              "w2s4e10-col-2",
+              "w2s4e10-col-3",
+              "w2s4e10-col-4",
+              "w2s4e10-col-5",
+              "w2s4e10-col-6",
+              "w2s4e10-col-7",
+              "w2s4e10-col-8",
+              "w2s4e10-col-9",
+              "w2s4e10-col-10"
+            ]
+          }
+        }
+      },
+      "3": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 10.871299999999913,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s1-col-4",
+              "w3s1-col-7",
+              "w3s1-col-9",
+              "w3s1-col-5",
+              "w3s1-col-1",
+              "w3s1-col-10",
+              "w3s1-col-6",
+              "w3s1-col-2"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 12.209199999999909,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s2-col-2",
+              "w3s2-col-1",
+              "w3s2-col-4",
+              "w3s2-col-5",
+              "w3s2-col-6",
+              "w3s2-col-7",
+              "w3s2-col-9",
+              "w3s2-col-10"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 43.71860000000105,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s3-col-1",
+              "w3s3-col-5",
+              "w3s3-col-7",
+              "w3s3-col-4",
+              "w3s3-col-2",
+              "w3s3-col-10",
+              "w3s3-col-9",
+              "w3s3-col-6"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 9.783799999999943,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s4-col-2",
+              "w3s4-col-3",
+              "w3s4-col-4",
+              "w3s4-col-5",
+              "w3s4-col-6",
+              "w3s4-col-7",
+              "w3s4-col-8",
+              "w3s4-col-9",
+              "w3s4-col-10",
+              "w3s4-col-1"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 28.365099999999707,
+            "collectibles": 20,
+            "collectedIds": [
+              "w3s5-col-1-balance-3_1_5-1",
+              "w3s5-col-2-balance-3_1_5-2",
+              "w3s5-col-2",
+              "w3s5-col-3-balance-3_1_5-5",
+              "w3s5-col-3-balance-3_1_5-4",
+              "w3s5-col-8-balance-3_1_5-7",
+              "w3s5-col-8",
+              "w3s5-col-10",
+              "w3s5-col-9",
+              "w3s5-col-7",
+              "w3s5-col-7-balance-3_1_5-6",
+              "w3s5-col-4",
+              "w3s5-col-2-balance-3_1_5-3",
+              "w3s5-col-2-balance-3_1_5-9",
+              "w3s5-col-1",
+              "w3s5-col-3",
+              "w3s5-col-6",
+              "w3s5-col-3-balance-3_1_5-10",
+              "w3s5-col-5",
+              "w3s5-col-9-balance-3_1_5-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 14.316299999999856,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s6-col-2",
+              "w3s6-col-1",
+              "w3s6-col-4",
+              "w3s6-col-5",
+              "w3s6-col-6",
+              "w3s6-col-7",
+              "w3s6-col-9",
+              "w3s6-col-10"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 10.135199999999957,
+            "collectibles": 5,
+            "collectedIds": [
+              "obj-custom-1795647045395",
+              "obj-custom-1795647017239",
+              "w3s7-col-5-balance-3_1_7-layout-4",
+              "obj-custom-1795647055728",
+              "w3s7-col-6-balance-3_1_7-layout-5"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 30.623099999999734,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s8-col-1",
+              "w3s8-col-2",
+              "w3s8-col-4",
+              "w3s8-col-5",
+              "w3s8-col-6",
+              "w3s8-col-7",
+              "w3s8-col-9",
+              "w3s8-col-10"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 17.878799999999792,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s9-col-1",
+              "w3s9-col-2",
+              "w3s9-col-4",
+              "w3s9-col-5",
+              "w3s9-col-6",
+              "w3s9-col-7",
+              "w3s9-col-9",
+              "w3s9-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 6.372100000000045,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s10-col-1",
+              "w3s10-col-2",
+              "w3s10-col-3",
+              "w3s10-col-4",
+              "w3s10-col-5",
+              "w3s10-col-6",
+              "w3s10-col-7",
+              "w3s10-col-8",
+              "w3s10-col-9",
+              "w3s10-col-10"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 8.295399999999905,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s11-col-1",
+              "w3s11-col-2",
+              "w3s11-col-4",
+              "w3s11-col-5",
+              "w3s11-col-7",
+              "w3s11-col-6",
+              "w3s11-col-9",
+              "w3s11-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 6.606100000000089,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s12-col-1",
+              "w3s12-col-2",
+              "w3s12-col-4",
+              "w3s12-col-5",
+              "w3s12-col-6",
+              "w3s12-col-7",
+              "w3s12-col-9",
+              "w3s12-col-10"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 35.67389999999986,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s13-col-3",
+              "w3s13-col-2",
+              "w3s13-col-1",
+              "w3s13-col-4",
+              "w3s13-col-10",
+              "w3s13-col-6",
+              "w3s13-col-5",
+              "w3s13-col-7",
+              "w3s13-col-9",
+              "w3s13-col-8"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 44.80569999999963,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s14-col-2",
+              "w3s14-col-4",
+              "w3s14-col-5",
+              "w3s14-col-1",
+              "w3s14-col-6",
+              "w3s14-col-9",
+              "w3s14-col-7",
+              "w3s14-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 28.766599999999972,
+            "collectibles": 20,
+            "collectedIds": [
+              "w3s15-col-10-balance-3_2_5-7",
+              "w3s15-col-9-balance-3_2_5-9",
+              "w3s15-col-8-balance-3_2_5-6",
+              "w3s15-col-8",
+              "w3s15-col-7",
+              "w3s15-col-7-balance-3_2_5-10",
+              "w3s15-col-6",
+              "w3s15-col-5-balance-3_2_5-4",
+              "w3s15-col-4-balance-3_2_5-8",
+              "w3s15-col-3-balance-3_2_5-3",
+              "w3s15-col-3",
+              "w3s15-col-2",
+              "w3s15-col-2-balance-3_2_5-2",
+              "w3s15-col-1",
+              "w3s15-col-10",
+              "w3s15-col-9",
+              "w3s15-col-7-balance-3_2_5-5",
+              "w3s15-col-1-balance-3_2_5-1",
+              "w3s15-col-4",
+              "w3s15-col-5"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 22.86279999999975,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s16-col-2",
+              "w3s16-col-4",
+              "w3s16-col-7",
+              "w3s16-col-9",
+              "w3s16-col-10",
+              "w3s16-col-6",
+              "w3s16-col-5",
+              "w3s16-col-1"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 34.05159999999997,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s17-col-1",
+              "w3s17-col-2",
+              "w3s17-col-4",
+              "w3s17-col-5",
+              "w3s17-col-6",
+              "w3s17-col-9",
+              "w3s17-col-10",
+              "w3s17-col-7"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 15.119100000000136,
+            "collectibles": 5,
+            "collectedIds": [
+              "w3s18-col-4",
+              "obj-custom-1795650516808",
+              "obj-custom-1795650514310",
+              "w3s18-col-7",
+              "w3s18-col-5"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 19.969299999999762,
+            "collectibles": 7,
+            "collectedIds": [
+              "w3s19-col-1",
+              "w3s19-col-2",
+              "w3s19-col-3",
+              "w3s19-col-4",
+              "w3s19-col-6",
+              "w3s19-col-9",
+              "w3s19-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 26.525499999999855,
+            "collectibles": 11,
+            "collectedIds": [
+              "w3s20-col-1",
+              "w3s20-col-2",
+              "w3s20-col-3",
+              "w3s20-col-4",
+              "w3s20-col-5",
+              "w3s20-col-6",
+              "w3s20-col-7-balance-3_2_10-2",
+              "w3s20-col-7",
+              "w3s20-col-8",
+              "w3s20-col-9-balance-3_2_10-1"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 7.693400000000379,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s21-col-1",
+              "w3s21-col-2",
+              "w3s21-col-3",
+              "w3s21-col-4",
+              "w3s21-col-5",
+              "w3s21-col-6",
+              "w3s21-col-7",
+              "w3s21-col-8",
+              "w3s21-col-9",
+              "w3s21-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 47.96679999999911,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s22-col-2",
+              "w3s22-col-1",
+              "w3s22-col-4",
+              "w3s22-col-5",
+              "w3s22-col-6",
+              "w3s22-col-7",
+              "w3s22-col-9",
+              "w3s22-col-10"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 33.081600000001266,
+            "collectibles": 12,
+            "collectedIds": [
+              "w3s23-col-1",
+              "w3s23-col-2"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 25.354999999999816,
+            "collectibles": 4,
+            "collectedIds": [
+              "w3s24-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 31.124900000000178,
+            "collectibles": 20,
+            "collectedIds": [
+              "w3s25-col-1",
+              "w3s25-col-2",
+              "w3s25-col-5",
+              "w3s25-col-9",
+              "w3s25-col-10",
+              "w3s25-col-4-balance-3_3_5-2",
+              "w3s25-col-4-balance-3_3_5-10",
+              "w3s25-col-4-balance-3_3_5-3",
+              "w3s25-col-7-balance-3_3_5-7",
+              "w3s25-col-7",
+              "w3s25-col-4",
+              "w3s25-col-8",
+              "w3s25-col-8-balance-3_3_5-5",
+              "w3s25-col-8-balance-3_3_5-9",
+              "w3s25-col-6-balance-3_3_5-4",
+              "w3s25-col-3-balance-3_3_5-8",
+              "w3s25-col-6",
+              "w3s25-col-3",
+              "w3s25-col-1-balance-3_3_5-1",
+              "w3s25-col-1-balance-3_3_5-6"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 21.173599999999436,
+            "collectibles": 5,
+            "collectedIds": [
+              "w3s26-col-1",
+              "w3s26-col-5",
+              "w3s26-col-7",
+              "w3s26-col-2",
+              "w3s26-col-4"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 13.864900000000246,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s27-col-1",
+              "w3s27-col-2",
+              "w3s27-col-4",
+              "w3s27-col-6",
+              "w3s27-col-7",
+              "w3s27-col-9",
+              "w3s27-col-10",
+              "w3s27-col-5"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 65.15969999999828,
+            "collectibles": 10
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 8.997999999999982,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s29-col-2",
+              "w3s29-col-6",
+              "w3s29-col-9",
+              "w3s29-col-1",
+              "w3s29-col-4",
+              "w3s29-col-5",
+              "w3s29-col-7",
+              "w3s29-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 32.79729999999867,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s30-col-1",
+              "w3s30-col-2",
+              "w3s30-col-6",
+              "w3s30-col-9",
+              "w3s30-col-10",
+              "w3s30-col-4",
+              "w3s30-col-5",
+              "w3s30-col-7"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 4.95070000000299,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s31-col-3",
+              "w3s31-col-1",
+              "w3s31-col-6",
+              "w3s31-col-8",
+              "w3s31-col-7",
+              "w3s31-col-5",
+              "w3s31-col-9",
+              "w3s31-col-10",
+              "w3s31-col-2",
+              "w3s31-col-4"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 9.748800000004431,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s32-col-1",
+              "w3s32-col-2",
+              "w3s32-col-3",
+              "w3s32-col-4",
+              "w3s32-col-5",
+              "w3s32-col-6",
+              "w3s32-col-7",
+              "w3s32-col-8",
+              "w3s32-col-9",
+              "w3s32-col-10"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 9.783999999999956,
+            "collectibles": 5,
+            "collectedIds": [
+              "w3s33-col-2",
+              "w3s33-col-4",
+              "w3s33-col-5",
+              "obj-custom-1795700336478"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 15.353400000002004,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s34-col-1",
+              "w3s34-col-2",
+              "w3s34-col-4",
+              "w3s34-col-5",
+              "w3s34-col-6",
+              "w3s34-col-7",
+              "w3s34-col-9",
+              "w3s34-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 25.956900000001927,
+            "collectibles": 20,
+            "collectedIds": [
+              "w3s35-col-1",
+              "w3s35-col-8",
+              "w3s35-col-7-balance-3_4_5-5",
+              "w3s35-col-1-balance-3_4_5-6",
+              "w3s35-col-1-balance-3_4_5-1",
+              "w3s35-col-2-balance-3_4_5-7",
+              "w3s35-col-3-balance-3_4_5-2",
+              "w3s35-col-4-balance-3_4_5-8",
+              "w3s35-col-5-balance-3_4_5-3",
+              "w3s35-col-5",
+              "w3s35-col-5-balance-3_4_5-9",
+              "w3s35-col-6-balance-3_4_5-4",
+              "w3s35-col-7-balance-3_4_5-10",
+              "w3s35-col-7",
+              "w3s35-col-6",
+              "w3s35-col-10",
+              "w3s35-col-9",
+              "w3s35-col-2",
+              "w3s35-col-3",
+              "w3s35-col-4"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 38.01539999999765,
+            "collectibles": 9,
+            "collectedIds": [
+              "w3s36-col-1",
+              "w3s36-col-2",
+              "w3s36-col-3",
+              "w3s36-col-4",
+              "w3s36-col-5",
+              "w3s36-col-6",
+              "w3s36-col-9",
+              "w3s36-col-10",
+              "w3s36-col-8"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 42.34710000000024,
+            "collectibles": 4,
+            "collectedIds": [
+              "w3s37-col-1",
+              "w3s37-col-10",
+              "w3s37-col-3",
+              "w3s37-col-8"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 21.05649999999974,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s38-col-1",
+              "w3s38-col-2",
+              "w3s38-col-3",
+              "w3s38-col-4",
+              "w3s38-col-5",
+              "w3s38-col-6",
+              "w3s38-col-7",
+              "w3s38-col-8",
+              "w3s38-col-9",
+              "w3s38-col-10"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 16.406900000001993,
+            "collectibles": 8,
+            "collectedIds": [
+              "w3s39-col-1",
+              "w3s39-col-2",
+              "w3s39-col-4",
+              "w3s39-col-5",
+              "w3s39-col-6",
+              "w3s39-col-7",
+              "w3s39-col-9",
+              "w3s39-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 23.197299999996723,
+            "collectibles": 10,
+            "collectedIds": [
+              "w3s40-col-1",
+              "w3s40-col-4",
+              "w3s40-col-2",
+              "w3s40-col-3",
+              "w3s40-col-5",
+              "w3s40-col-6",
+              "w3s40-col-7",
+              "w3s40-col-8",
+              "w3s40-col-9",
+              "w3s40-col-10"
+            ]
+          }
+        }
+      },
+      "4": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 13.664199999999726,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s11-col-1",
+              "w4s11-col-4",
+              "w4s11-col-9",
+              "w4s11-col-7",
+              "w4s11-col-10",
+              "w4s11-col-5",
+              "w4s11-col-6",
+              "w4s11-col-2"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 25.321399999999873,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s12-col-3",
+              "w4s12-col-2",
+              "w4s12-col-4",
+              "w4s12-col-5",
+              "w4s12-col-6",
+              "w4s12-col-1",
+              "w4s12-col-9",
+              "w4s12-col-7",
+              "w4s12-col-10",
+              "w4s12-col-8"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 14.834899999999937,
+            "collectibles": 5,
+            "collectedIds": [
+              "w4s13-col-2",
+              "w4s13-col-4",
+              "w4s13-col-6",
+              "w4s13-col-8",
+              "w4s13-col-10"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 29.636299999999668,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s14-col-1",
+              "w4s14-col-4",
+              "w4s14-col-6",
+              "w4s14-col-7",
+              "w4s14-col-5",
+              "w4s14-col-2",
+              "w4s14-col-9",
+              "w4s14-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 31.977799999999693,
+            "collectibles": 20,
+            "collectedIds": [
+              "w4s15-col-1-balance-4_1_5-10",
+              "w4s15-col-1",
+              "w4s15-col-1-balance-4_1_5-9",
+              "w4s15-col-2",
+              "w4s15-col-3-balance-4_1_5-4",
+              "w4s15-col-2-balance-4_1_5-6",
+              "w4s15-col-4-balance-4_1_5-7",
+              "w4s15-col-4",
+              "w4s15-col-5-balance-4_1_5-1",
+              "w4s15-col-6",
+              "w4s15-col-7",
+              "w4s15-col-7-balance-4_1_5-8",
+              "w4s15-col-8",
+              "w4s15-col-9",
+              "w4s15-col-10",
+              "w4s15-col-5",
+              "w4s15-col-3",
+              "w4s15-col-4-balance-4_1_5-5",
+              "w4s15-col-2-balance-4_1_5-3",
+              "w4s15-col-9-balance-4_1_5-2"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 11.456499999999998,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s16-col-1",
+              "w4s16-col-3",
+              "w4s16-col-4",
+              "w4s16-col-5",
+              "w4s16-col-6",
+              "w4s16-col-7",
+              "w4s16-col-8",
+              "w4s16-col-9"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 15.537199999999737,
+            "collectibles": 6,
+            "collectedIds": [
+              "w4s17-col-2",
+              "w4s17-col-5",
+              "w4s17-col-4",
+              "w4s17-col-8",
+              "w4s17-col-7",
+              "w4s17-col-10"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 6.773600000000084,
+            "collectibles": 6,
+            "collectedIds": [
+              "w4s18-col-4",
+              "w4s18-col-5",
+              "w4s18-col-10",
+              "w4s18-col-8",
+              "w4s18-col-9"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 40.85870000000014,
+            "collectibles": 12,
+            "collectedIds": [
+              "w4s19-col-2",
+              "w4s19-col-3",
+              "w4s19-col-4",
+              "w4s19-col-5",
+              "w4s19-col-6",
+              "obj-custom-1795729033178",
+              "obj-custom-1795729011181",
+              "w4s19-col-7",
+              "obj-custom-1795729068162"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 4.950600000000089,
+            "collectibles": 7,
+            "collectedIds": [
+              "w4s110-col-1",
+              "w4s110-col-2",
+              "w4s110-col-4",
+              "w4s110-col-5",
+              "w4s110-col-7",
+              "w4s110-col-8",
+              "w4s110-col-10"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 19.5177000000001,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s21-col-2",
+              "w4s21-col-3",
+              "w4s21-col-4",
+              "w4s21-col-5",
+              "w4s21-col-1",
+              "w4s21-col-6",
+              "w4s21-col-7",
+              "w4s21-col-8",
+              "w4s21-col-9",
+              "w4s21-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 31.074599999999453,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s22-col-2",
+              "w4s22-col-4",
+              "w4s22-col-6",
+              "w4s22-col-7",
+              "w4s22-col-8",
+              "obj-custom-1795730262652",
+              "obj-custom-1795730279043",
+              "w4s22-col-10",
+              "obj-custom-1795730333673",
+              "obj-custom-1795730312959"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 22.210499999999943,
+            "collectibles": 6,
+            "collectedIds": [
+              "w4s23-col-1",
+              "w4s23-col-4",
+              "w4s23-col-5",
+              "obj-custom-1795730405067",
+              "w4s23-col-10",
+              "w4s23-col-9"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 43.63489999999818,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s24-col-2",
+              "w4s24-col-3",
+              "w4s24-col-9",
+              "w4s24-col-5",
+              "w4s24-col-6",
+              "obj-custom-1795730555294",
+              "w4s24-col-7",
+              "w4s24-col-4",
+              "w4s24-col-8"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 28.415400000000268,
+            "collectibles": 20,
+            "collectedIds": [
+              "obj-custom-1795730655535",
+              "obj-custom-1795730647845",
+              "obj-custom-1795730640519",
+              "w4s25-col-3",
+              "obj-custom-1795730670263"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 12.84459999999963,
+            "collectibles": 5,
+            "collectedIds": [
+              "w4s26-col-6",
+              "w4s26-col-4",
+              "w4s26-col-5",
+              "w4s26-col-3",
+              "obj-custom-1795730901103"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 66.51439999999666,
+            "collectibles": 7,
+            "collectedIds": [
+              "w4s27-col-2",
+              "w4s27-col-3",
+              "w4s27-col-4",
+              "w4s27-col-5",
+              "w4s27-col-8",
+              "w4s27-col-9",
+              "w4s27-col-10"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 13.914999999999964,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s28-col-2",
+              "w4s28-col-3",
+              "w4s28-col-4",
+              "w4s28-col-5",
+              "w4s28-col-6",
+              "w4s28-col-7",
+              "w4s28-col-8",
+              "w4s28-col-9"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 35.28899999999954,
+            "collectibles": 9,
+            "collectedIds": [
+              "w4s29-col-3",
+              "w4s29-col-2",
+              "w4s29-col-4",
+              "w4s29-col-5",
+              "w4s29-col-6",
+              "w4s29-col-7",
+              "w4s29-col-8",
+              "w4s29-col-9",
+              "w4s29-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 65.2768999999974,
+            "collectibles": 6,
+            "collectedIds": [
+              "w4s210-col-2",
+              "w4s210-col-3",
+              "w4s210-col-4",
+              "w4s210-col-6",
+              "w4s210-col-8",
+              "w4s210-col-10"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 24.986899999999842,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s31-col-1",
+              "w4s31-col-2",
+              "w4s31-col-3",
+              "w4s31-col-4",
+              "w4s31-col-5",
+              "w4s31-col-6",
+              "w4s31-col-7",
+              "w4s31-col-8"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 49.589099999999995,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s32-col-1",
+              "w4s32-col-5",
+              "w4s32-col-7",
+              "w4s32-col-3",
+              "w4s32-col-6",
+              "w4s32-col-4",
+              "w4s32-col-2",
+              "w4s32-col-9",
+              "w4s32-col-10",
+              "w4s32-col-8"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 16.457299999999865,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-audit-4_3_3-1",
+              "w4s33-col-2",
+              "w4s33-col-3",
+              "w4s33-col-4",
+              "w4s33-col-5",
+              "w4s33-col-6",
+              "w4s33-col-7",
+              "w4s33-col-8",
+              "w4s33-col-9",
+              "w4s33-col-10"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 5.151200000000178,
+            "collectibles": 3,
+            "collectedIds": [
+              "w4s34-col-6",
+              "obj-custom-1795737414985",
+              "obj-custom-1795737359511"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 10.202100000000101,
+            "collectibles": 20,
+            "collectedIds": [
+              "w4s35-col-1",
+              "w4s35-col-1-balance-4_3_5-13",
+              "w4s35-col-1-balance-4_3_5-3",
+              "w4s35-col-2-balance-4_3_5-14",
+              "w4s35-col-2",
+              "w4s35-col-2-balance-4_3_5-4",
+              "w4s35-col-2-balance-4_3_5-6",
+              "w4s35-col-3",
+              "w4s35-col-1-balance-4_3_5-5",
+              "w4s35-col-3-balance-4_3_5-2",
+              "w4s35-col-4",
+              "w4s35-col-4-balance-4_3_5-11",
+              "w4s35-col-4-balance-4_3_5-9",
+              "w4s35-col-4-balance-4_3_5-15",
+              "w4s35-col-4-balance-4_3_5-1",
+              "w4s35-col-4-balance-4_3_5-12",
+              "w4s35-col-5-balance-4_3_5-7",
+              "w4s35-col-5",
+              "w4s35-col-5-balance-4_3_5-10",
+              "w4s35-col-5-balance-4_3_5-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 118.12729999999809,
+            "collectibles": 10,
+            "collectedIds": [
+              "w4s36-col-2",
+              "w4s36-col-3",
+              "w4s36-col-4",
+              "w4s36-col-5",
+              "w4s36-col-6",
+              "w4s36-col-7",
+              "w4s36-col-8",
+              "w4s36-col-9",
+              "w4s36-col-10",
+              "obj-custom-1795737484196"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 18.698299999999836,
+            "collectibles": 9,
+            "collectedIds": [
+              "collectible-audit-4_3_7-1",
+              "w4s37-col-6",
+              "collectible-audit-4_3_7-3",
+              "w4s37-col-5",
+              "w4s37-col-2",
+              "collectible-audit-4_3_7-2",
+              "w4s37-col-3",
+              "w4s37-col-9",
+              "w4s37-col-10"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 59.088699999999776,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s38-col-1",
+              "w4s38-col-4",
+              "w4s38-col-5",
+              "w4s38-col-6",
+              "w4s38-col-7",
+              "w4s38-col-9",
+              "w4s38-col-10",
+              "w4s38-col-2"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 26.124199999999664,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s39-col-2",
+              "collectible-audit-4_3_9-4",
+              "w4s39-col-4",
+              "collectible-audit-4_3_9-5",
+              "collectible-audit-4_3_9-1",
+              "collectible-audit-4_3_9-3",
+              "w4s39-col-6",
+              "collectible-audit-4_3_9-2"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 52.61629999999981,
+            "collectibles": 6,
+            "collectedIds": [
+              "collectible-audit-4_3_10-3",
+              "w4s310-col-2",
+              "w4s310-col-3",
+              "w4s310-col-4",
+              "collectible-audit-4_3_10-5",
+              "collectible-audit-4_3_10-1"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 24.786099999999866,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s41-col-3",
+              "w4s41-col-2",
+              "w4s41-col-1",
+              "w4s41-col-4",
+              "w4s41-col-5",
+              "w4s41-col-6",
+              "w4s41-col-9",
+              "w4s41-col-10"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 37.84830000000033,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s42-col-2",
+              "w4s42-col-3",
+              "w4s42-col-6",
+              "w4s42-col-8",
+              "w4s42-col-7",
+              "w4s42-col-9",
+              "w4s42-col-5",
+              "w4s42-col-4"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 44.32070000000076,
+            "collectibles": 7,
+            "collectedIds": [
+              "collectible-audit-4_4_3-4",
+              "collectible-audit-4_4_3-3",
+              "w4s43-col-4",
+              "collectible-audit-4_4_3-1",
+              "collectible-audit-4_4_3-2",
+              "w4s43-col-9",
+              "w4s43-col-10"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 50.65940000000146,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-audit-4_4_4-1",
+              "w4s44-col-2",
+              "collectible-audit-4_4_4-2",
+              "w4s44-col-5",
+              "collectible-audit-4_4_4-3",
+              "w4s44-col-8",
+              "collectible-audit-4_4_4-4",
+              "w4s44-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 47.64890000000117,
+            "collectibles": 20,
+            "collectedIds": [
+              "w4s45-col-1-balance-4_4_5-8",
+              "w4s45-col-1",
+              "w4s45-col-1-balance-4_4_5-6",
+              "w4s45-col-1-balance-4_4_5-7",
+              "w4s45-col-1-balance-4_4_5-1",
+              "w4s45-col-2",
+              "w4s45-col-2-balance-4_4_5-9",
+              "w4s45-col-5-balance-4_4_5-2",
+              "w4s45-col-5",
+              "w4s45-col-4-balance-4_4_5-5",
+              "w4s45-col-6",
+              "w4s45-col-6-balance-4_4_5-3",
+              "w4s45-col-3-balance-4_4_5-10",
+              "w4s45-col-3",
+              "w4s45-col-1-balance-4_4_5-4",
+              "w4s45-col-4",
+              "w4s45-col-7-balance-4_4_5-12",
+              "w4s45-col-7",
+              "w4s45-col-7-balance-4_4_5-11",
+              "w4s45-col-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 51.445500000000585,
+            "collectibles": 9,
+            "collectedIds": [
+              "collectible-audit-4_4_6-1",
+              "w4s46-col-2",
+              "w4s46-col-3",
+              "w4s46-col-6",
+              "w4s46-col-7",
+              "w4s46-col-8",
+              "w4s46-col-9",
+              "w4s46-col-10",
+              "w4s46-col-5"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 15.70439999999979,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s47-col-1",
+              "w4s47-col-4",
+              "w4s47-col-5",
+              "w4s47-col-6",
+              "w4s47-col-8",
+              "w4s47-col-9",
+              "w4s47-col-10",
+              "w4s47-col-3"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 36.29279999999982,
+            "collectibles": 8,
+            "collectedIds": [
+              "w4s48-col-4",
+              "w4s48-col-2",
+              "collectible-audit-4_4_8-2",
+              "w4s48-col-6",
+              "collectible-audit-4_4_8-1",
+              "collectible-audit-4_4_8-3",
+              "w4s48-col-8",
+              "w4s48-col-10"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 58.03500000000079,
+            "collectibles": 7,
+            "collectedIds": [
+              "w4s49-col-2",
+              "w4s49-col-3",
+              "w4s49-col-4",
+              "w4s49-col-5",
+              "w4s49-col-7",
+              "w4s49-col-8",
+              "w4s49-col-10"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 24.565800000000497,
+            "collectibles": 6,
+            "collectedIds": [
+              "w4s410-col-6",
+              "w4s410-col-10",
+              "w4s410-col-2",
+              "w4s410-col-7",
+              "w4s410-col-9",
+              "w4s410-col-1"
+            ]
+          }
+        }
+      },
+      "5": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 12.409799999999862,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s11-col-1",
+              "w5s11-col-4",
+              "w5s11-col-6",
+              "w5s11-col-9",
+              "w5s11-col-7",
+              "w5s11-col-5",
+              "w5s11-col-3",
+              "w5s11-col-8"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 23.44819999999972,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-audit-5_1_2-1",
+              "w5s12-col-1",
+              "collectible-audit-5_1_2-2",
+              "collectible-audit-5_1_2-6",
+              "w5s12-col-2",
+              "collectible-audit-5_1_2-5",
+              "w5s12-col-3",
+              "collectible-audit-5_1_2-3",
+              "collectible-audit-5_1_2-4",
+              "w5s12-col-4"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 18.982699999999753,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s13-col-1",
+              "w5s13-col-2",
+              "w5s13-col-3",
+              "w5s13-col-4",
+              "w5s13-col-5",
+              "w5s13-col-6",
+              "w5s13-col-7",
+              "w5s13-col-8"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 21.959699999999724,
+            "collectibles": 4,
+            "collectedIds": [
+              "w5s14-col-1",
+              "w5s14-col-2",
+              "w5s14-col-3",
+              "w5s14-col-4"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 67.85240000000144,
+            "collectibles": 20,
+            "collectedIds": [
+              "w5s15-col-1",
+              "w5s15-col-14",
+              "w5s15-col-13",
+              "w5s15-col-12",
+              "w5s15-col-11",
+              "w5s15-col-10",
+              "w5s15-col-9-balance-5_1_5-6",
+              "w5s15-col-9",
+              "w5s15-col-8",
+              "w5s15-col-7",
+              "w5s15-col-6-balance-5_1_5-5",
+              "w5s15-col-6",
+              "w5s15-col-5",
+              "w5s15-col-4",
+              "w5s15-col-3",
+              "w5s15-col-3-balance-5_1_5-3",
+              "w5s15-col-2-balance-5_1_5-2",
+              "w5s15-col-2",
+              "w5s15-col-4-balance-5_1_5-1",
+              "w5s15-col-5-balance-5_1_5-4"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 22.244099999999772,
+            "collectibles": 5,
+            "collectedIds": [
+              "w5s16-col-5",
+              "w5s16-col-7",
+              "w5s16-col-8",
+              "w5s16-col-9",
+              "w5s16-col-10"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 64.64119999999907,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s17-col-10",
+              "w5s17-col-9",
+              "w5s17-col-5",
+              "w5s17-col-2",
+              "w5s17-col-4",
+              "w5s17-col-6",
+              "w5s17-col-1",
+              "w5s17-col-7"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 32.563200000000045,
+            "collectibles": 4,
+            "collectedIds": [
+              "w5s18-col-17",
+              "w5s18-col-20",
+              "w5s18-col-22",
+              "w5s18-col-25"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 8.7972999999999,
+            "collectibles": 3,
+            "collectedIds": [
+              "w5s19-col-1",
+              "w5s19-col-6",
+              "w5s19-col-8"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 43.48429999999974,
+            "collectibles": 10,
+            "collectedIds": [
+              "w5s110-col-11",
+              "w5s110-col-10",
+              "w5s110-col-9",
+              "w5s110-col-8",
+              "w5s110-col-7",
+              "w5s110-col-5",
+              "w5s110-col-4",
+              "w5s110-col-3",
+              "w5s110-col-2",
+              "w5s110-col-1"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 14.935199999999798,
+            "collectibles": 10,
+            "collectedIds": [
+              "w5s21-col-1",
+              "w5s21-col-2",
+              "w5s21-col-3",
+              "w5s21-col-5",
+              "w5s21-col-6",
+              "w5s21-col-7",
+              "w5s21-col-8",
+              "w5s21-col-10",
+              "w5s21-col-11",
+              "w5s21-col-12"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 8.178599999999932,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s22-col-2",
+              "w5s22-col-5",
+              "w5s22-col-8",
+              "w5s22-col-9",
+              "w5s22-col-11",
+              "w5s22-col-3",
+              "w5s22-col-6",
+              "w5s22-col-12"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 7.960999999999954,
+            "collectibles": 6,
+            "collectedIds": [
+              "collectible-audit-5_2_3-1",
+              "w5s23-col-5",
+              "w5s23-col-1",
+              "w5s23-col-3",
+              "w5s23-col-4",
+              "w5s23-col-6"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 8.111599999999985,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s24-col-1",
+              "w5s24-col-3",
+              "w5s24-col-4",
+              "w5s24-col-6",
+              "w5s24-col-7",
+              "w5s24-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 4.131000000000008,
+            "collectibles": 20,
+            "collectedIds": [
+              "w5s25-col-1",
+              "w5s25-col-2",
+              "w5s25-col-3",
+              "w5s25-col-4",
+              "w5s25-col-5",
+              "w5s25-col-6",
+              "w5s25-col-5-balance-5_2_5-6",
+              "w5s25-col-3-balance-5_2_5-5",
+              "w5s25-col-2-balance-5_2_5-4",
+              "w5s25-col-14",
+              "w5s25-col-13",
+              "w5s25-col-12",
+              "w5s25-col-10-balance-5_2_5-3",
+              "w5s25-col-10",
+              "w5s25-col-9",
+              "w5s25-col-11",
+              "w5s25-col-11-balance-5_2_5-2",
+              "w5s25-col-7",
+              "w5s25-col-4-balance-5_2_5-1",
+              "w5s25-col-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 22.979799999999756,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s26-col-1",
+              "w5s26-col-3",
+              "w5s26-col-4",
+              "w5s26-col-6",
+              "w5s26-col-8",
+              "w5s26-col-10",
+              "w5s26-col-11",
+              "w5s26-col-13"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 12.326199999999949,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s27-col-1",
+              "w5s27-col-3",
+              "w5s27-col-4",
+              "w5s27-col-6",
+              "w5s27-col-8",
+              "w5s27-col-10",
+              "w5s27-col-11",
+              "w5s27-col-13"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 13.229499999999998,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s28-col-1",
+              "w5s28-col-3",
+              "w5s28-col-4",
+              "w5s28-col-6",
+              "w5s28-col-7",
+              "w5s28-col-9",
+              "w5s28-col-10",
+              "w5s28-col-12"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 7.810400000000017,
+            "collectibles": 5,
+            "collectedIds": [
+              "w5s29-col-1",
+              "w5s29-col-2",
+              "collectible-audit-5_2_9-1",
+              "w5s29-col-9",
+              "w5s29-col-8"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 15.637700000000077,
+            "collectibles": 13,
+            "collectedIds": [
+              "w5s210-col-1",
+              "w5s210-col-2",
+              "w5s210-col-4",
+              "w5s210-col-8",
+              "w5s210-col-10",
+              "w5s210-col-11",
+              "w5s210-col-13",
+              "w5s210-col-14",
+              "w5s210-col-15",
+              "w5s210-col-17",
+              "w5s210-col-18",
+              "w5s210-col-20",
+              "w5s210-col-21"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 12.058599999999915,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s31-col-2",
+              "w5s31-col-6",
+              "w5s31-col-12",
+              "w5s31-col-16",
+              "w5s31-col-22",
+              "w5s31-col-26"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 10.202099999999948,
+            "collectibles": 4,
+            "collectedIds": [
+              "w5s32-col-3",
+              "w5s32-col-8",
+              "w5s32-col-14",
+              "w5s32-col-17"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 20.136599999999813,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s33-col-1",
+              "w5s33-col-4",
+              "w5s33-col-7",
+              "w5s33-col-10",
+              "w5s33-col-17",
+              "w5s33-col-20",
+              "w5s33-col-14",
+              "w5s33-col-23"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 47.53190000000118,
+            "collectibles": 10,
+            "collectedIds": [
+              "collectible-audit-5_3_4-2",
+              "collectible-audit-5_3_4-8",
+              "collectible-audit-5_3_4-7",
+              "w5s34-col-10",
+              "collectible-audit-5_3_4-5",
+              "collectible-audit-5_3_4-6",
+              "w5s34-col-7",
+              "collectible-audit-5_3_4-3",
+              "collectible-audit-5_3_4-4",
+              "collectible-audit-5_3_4-1"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 21.089999999999698,
+            "collectibles": 24,
+            "collectedIds": [
+              "w5s35-col-2",
+              "collectible-audit-5_3_5-4",
+              "w5s35-col-4",
+              "collectible-audit-5_3_5-5",
+              "w5s35-col-6",
+              "collectible-audit-5_3_5-6",
+              "w5s35-col-8",
+              "collectible-audit-5_3_5-7",
+              "w5s35-col-10",
+              "collectible-audit-5_3_5-8",
+              "w5s35-col-12",
+              "w5s35-col-14",
+              "w5s35-col-16",
+              "w5s35-col-18",
+              "w5s35-col-20",
+              "w5s35-col-22",
+              "w5s35-col-24",
+              "w5s35-col-26",
+              "collectible-audit-5_3_5-2",
+              "w5s35-col-28",
+              "collectible-audit-5_3_5-3",
+              "w5s35-col-30",
+              "collectible-audit-5_3_5-1",
+              "w5s35-col-31"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 74.86020000000242,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s36-col-3",
+              "w5s36-col-5",
+              "w5s36-col-7",
+              "w5s36-col-9",
+              "w5s36-col-15",
+              "w5s36-col-19",
+              "w5s36-col-1",
+              "w5s36-col-11"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 22.9130999999997,
+            "collectibles": 5,
+            "collectedIds": [
+              "collectible-audit-5_3_7-1",
+              "collectible-audit-5_3_7-5",
+              "collectible-audit-5_3_7-3",
+              "collectible-audit-5_3_7-6",
+              "collectible-audit-5_3_7-2"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 67.11660000000147,
+            "collectibles": 7,
+            "collectedIds": [
+              "w5s38-col-2",
+              "w5s38-col-3",
+              "w5s38-col-4",
+              "w5s38-col-8",
+              "w5s38-col-10",
+              "w5s38-col-13",
+              "w5s38-col-18"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 20.420999999999715,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s39-col-1",
+              "w5s39-col-6",
+              "w5s39-col-21",
+              "w5s39-col-24",
+              "w5s39-col-26",
+              "w5s39-col-28"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 162.74900000001315,
+            "collectibles": 14,
+            "collectedIds": [
+              "w5s310-col-1",
+              "w5s310-col-4",
+              "w5s310-col-3",
+              "w5s310-col-6",
+              "w5s310-col-7",
+              "w5s310-col-8",
+              "w5s310-col-9",
+              "w5s310-col-12",
+              "w5s310-col-13",
+              "w5s310-col-10",
+              "w5s310-col-15",
+              "w5s310-col-11",
+              "w5s310-col-16",
+              "w5s310-col-18"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 22.979900000000082,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s41-col-2",
+              "w5s41-col-8",
+              "w5s41-col-13",
+              "w5s41-col-16",
+              "w5s41-col-21",
+              "w5s41-col-26"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 37.88360000000003,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s42-col-2",
+              "w5s42-col-6",
+              "w5s42-col-8",
+              "w5s42-col-12",
+              "w5s42-col-16",
+              "w5s42-col-20",
+              "w5s42-col-22",
+              "w5s42-col-26"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 37.824499999999794,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s43-col-3",
+              "w5s43-col-6",
+              "w5s43-col-13",
+              "w5s43-col-20",
+              "w5s43-col-23",
+              "w5s43-col-26"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 132.09250000000557,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s44-col-1",
+              "w5s44-col-2",
+              "w5s44-col-3",
+              "w5s44-col-5",
+              "w5s44-col-6",
+              "w5s44-col-8",
+              "w5s44-col-9",
+              "w5s44-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 25.471899999999994,
+            "collectibles": 20,
+            "collectedIds": [
+              "w5s45-col-1",
+              "w5s45-col-14",
+              "w5s45-col-13",
+              "w5s45-col-12",
+              "collectible-audit-5_4_5-5",
+              "w5s45-col-10",
+              "w5s45-col-9",
+              "w5s45-col-7",
+              "w5s45-col-6",
+              "w5s45-col-5",
+              "collectible-audit-5_4_5-3",
+              "collectible-audit-5_4_5-6",
+              "collectible-audit-5_4_5-4",
+              "w5s45-col-2",
+              "w5s45-col-3",
+              "w5s45-col-4",
+              "collectible-audit-5_4_5-1",
+              "w5s45-col-11",
+              "collectible-audit-5_4_5-2",
+              "w5s45-col-8"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 67.13339999999782,
+            "collectibles": 18,
+            "collectedIds": [
+              "w5s46-col-2",
+              "w5s46-col-3",
+              "w5s46-col-6",
+              "w5s46-col-7",
+              "w5s46-col-10",
+              "w5s46-col-11",
+              "w5s46-col-14",
+              "w5s46-col-15",
+              "collectible-audit-5_4_6-1",
+              "collectible-audit-5_4_6-2",
+              "w5s46-col-41",
+              "w5s46-col-42",
+              "w5s46-col-43",
+              "w5s46-col-44",
+              "w5s46-col-45",
+              "w5s46-col-46",
+              "w5s46-col-47",
+              "w5s46-col-48"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 43.88579999999923,
+            "collectibles": 8,
+            "collectedIds": [
+              "w5s47-col-1",
+              "w5s47-col-4",
+              "w5s47-col-8",
+              "w5s47-col-12",
+              "w5s47-col-18",
+              "w5s47-col-22",
+              "w5s47-col-26",
+              "w5s47-col-14"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 34.102099999999844,
+            "collectibles": 6,
+            "collectedIds": [
+              "w5s48-col-2",
+              "w5s48-col-4",
+              "w5s48-col-5",
+              "w5s48-col-6",
+              "w5s48-col-7",
+              "collectible-audit-5_4_8-1"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 20.52129999999989,
+            "collectibles": 4,
+            "collectedIds": [
+              "w5s49-col-5",
+              "w5s49-col-3",
+              "collectible-audit-5_4_9-1",
+              "w5s49-col-4"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 125.25210000000361,
+            "collectibles": 12,
+            "collectedIds": [
+              "w5s410-col-1",
+              "w5s410-col-3",
+              "w5s410-col-5",
+              "w5s410-col-8",
+              "w5s410-col-10",
+              "w5s410-col-12",
+              "w5s410-col-14",
+              "w5s410-col-16",
+              "w5s410-col-18",
+              "w5s410-col-21",
+              "w5s410-col-23",
+              "w5s410-col-25"
+            ]
+          }
+        }
+      },
+      "6": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 13.296100000000004,
+            "collectibles": 8,
+            "collectedIds": [
+              "collectible-audit-6_1_1-1",
+              "w6s11-coin-2",
+              "w6s11-coin-6",
+              "w6s11-coin-10",
+              "w6s11-coin-13",
+              "w6s11-coin-9",
+              "w6s11-coin-5",
+              "w6s11-coin-1"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 89.62810000000577,
+            "collectibles": 4,
+            "collectedIds": [
+              "w6s12-coin-0-balance-6_1_2-1",
+              "w6s12-coin-0",
+              "w6s12-coin-1",
+              "w6s12-coin-2"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 50.49230000000126,
+            "collectibles": 9,
+            "collectedIds": [
+              "w6s13-coin-2",
+              "w6s13-coin-1",
+              "w6s13-coin-0",
+              "w6s13-coin-3",
+              "w6s13-coin-4",
+              "w6s13-coin-5",
+              "w6s13-coin-6",
+              "w6s13-coin-7",
+              "w6s13-coin-8"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 38.768100000000295,
+            "collectibles": 9,
+            "collectedIds": [
+              "w6s14-coin-0",
+              "w6s14-coin-1",
+              "w6s14-coin-4",
+              "w6s14-coin-7",
+              "w6s14-coin-9",
+              "w6s14-coin-12",
+              "w6s14-coin-13",
+              "w6s14-coin-3",
+              "w6s14-coin-6"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 23.71569999999984,
+            "collectibles": 20,
+            "collectedIds": [
+              "collectible-audit-6_1_5-10",
+              "w6s15-coin-0",
+              "collectible-audit-6_1_5-8",
+              "w6s15-coin-2",
+              "collectible-audit-6_1_5-5",
+              "w6s15-coin-6",
+              "collectible-audit-6_1_5-3",
+              "w6s15-coin-8",
+              "collectible-audit-6_1_5-1",
+              "w6s15-coin-10",
+              "collectible-audit-6_1_5-7",
+              "w6s15-coin-12",
+              "collectible-audit-6_1_5-6",
+              "w6s15-coin-16",
+              "collectible-audit-6_1_5-4",
+              "w6s15-coin-18",
+              "w6s15-coin-5",
+              "collectible-audit-6_1_5-9",
+              "w6s15-coin-14",
+              "collectible-audit-6_1_5-2"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 10.70399999999995,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s16-coin-1",
+              "w6s16-coin-3",
+              "w6s16-coin-6",
+              "w6s16-coin-8",
+              "w6s16-coin-10",
+              "w6s16-coin-12",
+              "w6s16-coin-15",
+              "w6s16-coin-17"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 28.699799999999726,
+            "collectibles": 12,
+            "collectedIds": [
+              "w6s17-coin-2",
+              "w6s17-coin-3",
+              "w6s17-coin-6",
+              "w6s17-coin-8",
+              "w6s17-coin-10",
+              "w6s17-coin-11",
+              "w6s17-coin-14",
+              "w6s17-coin-15",
+              "w6s17-coin-17",
+              "w6s17-coin-18",
+              "w6s17-coin-21",
+              "w6s17-coin-22"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 6.907299999999998,
+            "collectibles": 5,
+            "collectedIds": [
+              "w6s18-coin-0",
+              "w6s18-coin-1",
+              "w6s18-coin-2",
+              "w6s18-coin-3",
+              "w6s18-coin-4"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 13.814699999999855,
+            "collectibles": 10,
+            "collectedIds": [
+              "w6s19-coin-0",
+              "w6s19-coin-2",
+              "w6s19-coin-4",
+              "w6s19-coin-6",
+              "w6s19-coin-8",
+              "w6s19-coin-11",
+              "w6s19-coin-13",
+              "w6s19-coin-15",
+              "w6s19-coin-17",
+              "w6s19-coin-19"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 74.60920000000228,
+            "collectibles": 14,
+            "collectedIds": [
+              "w6s110-coin-0",
+              "w6s110-coin-1",
+              "w6s110-coin-3",
+              "w6s110-coin-5",
+              "w6s110-coin-6",
+              "w6s110-coin-7",
+              "w6s110-coin-8",
+              "w6s110-coin-10",
+              "w6s110-coin-13",
+              "w6s110-coin-14",
+              "w6s110-coin-15",
+              "w6s110-coin-2",
+              "w6s110-coin-9",
+              "w6s110-coin-12"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 23.665600000000047,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s21-coin-1",
+              "w6s21-coin-3",
+              "w6s21-coin-5",
+              "w6s21-coin-9",
+              "w6s21-coin-8",
+              "w6s21-coin-6",
+              "w6s21-coin-4",
+              "w6s21-coin-0"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 11.506699999999933,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s22-coin-0",
+              "w6s22-coin-4",
+              "w6s22-coin-2",
+              "w6s22-coin-10",
+              "w6s22-coin-6",
+              "w6s22-coin-8",
+              "w6s22-coin-12",
+              "w6s22-coin-14"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 31.8106000000001,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s23-coin-0",
+              "w6s23-coin-1",
+              "w6s23-coin-2",
+              "w6s23-coin-3",
+              "w6s23-coin-4",
+              "w6s23-coin-5",
+              "w6s23-coin-6",
+              "w6s23-coin-7"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 19.283700000000106,
+            "collectibles": 10,
+            "collectedIds": [
+              "w6s24-coin-1",
+              "w6s24-coin-5",
+              "w6s24-coin-9",
+              "w6s24-coin-11",
+              "w6s24-coin-13",
+              "w6s24-coin-15",
+              "w6s24-coin-19",
+              "w6s24-coin-21",
+              "w6s24-coin-23",
+              "w6s24-coin-3"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 53.56959999999837,
+            "collectibles": 20,
+            "collectedIds": [
+              "w6s25-coin-0",
+              "collectible-audit-6_2_5-5",
+              "collectible-audit-6_2_5-11",
+              "w6s25-coin-2",
+              "collectible-audit-6_2_5-7",
+              "w6s25-coin-4",
+              "w6s25-coin-6",
+              "collectible-audit-6_2_5-4",
+              "collectible-audit-6_2_5-8",
+              "w6s25-coin-8",
+              "collectible-audit-6_2_5-6",
+              "w6s25-coin-10",
+              "collectible-audit-6_2_5-10",
+              "collectible-audit-6_2_5-2",
+              "collectible-audit-6_2_5-1",
+              "collectible-audit-6_2_5-3",
+              "w6s25-coin-16",
+              "collectible-audit-6_2_5-9",
+              "w6s25-coin-12",
+              "w6s25-coin-18"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 9.248700000000184,
+            "collectibles": 6,
+            "collectedIds": [
+              "w6s26-coin-20",
+              "w6s26-coin-22",
+              "w6s26-coin-23",
+              "w6s26-coin-3",
+              "w6s26-coin-12",
+              "w6s26-coin-13"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 4.716399999999913,
+            "collectibles": 6,
+            "collectedIds": [
+              "w6s27-coin-4",
+              "w6s27-coin-2",
+              "w6s27-coin-6",
+              "w6s27-coin-10",
+              "w6s27-coin-14",
+              "w6s27-coin-12"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 25.956800000000133,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s28-coin-0",
+              "w6s28-coin-1",
+              "w6s28-coin-2",
+              "w6s28-coin-3",
+              "w6s28-coin-4",
+              "w6s28-coin-5",
+              "w6s28-coin-6",
+              "w6s28-coin-7"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 82.503499999999,
+            "collectibles": 6,
+            "collectedIds": [
+              "w6s29-coin-0",
+              "collectible-audit-6_2_9-2",
+              "collectible-audit-6_2_9-1",
+              "w6s29-coin-1",
+              "w6s29-coin-2",
+              "collectible-audit-6_2_9-3"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 62.13259999999848,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s210-coin-20",
+              "w6s210-coin-5",
+              "w6s210-coin-10",
+              "w6s210-coin-25",
+              "w6s210-coin-0",
+              "w6s210-coin-39",
+              "w6s210-coin-29",
+              "w6s210-coin-49"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 41.87890000000075,
+            "collectibles": 10,
+            "collectedIds": [
+              "w6s31-coin-0",
+              "w6s31-coin-1",
+              "w6s31-coin-4",
+              "w6s31-coin-7",
+              "w6s31-coin-8",
+              "w6s31-coin-9",
+              "w6s31-coin-6",
+              "w6s31-coin-3",
+              "w6s31-coin-10",
+              "w6s31-coin-2"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 112.24000000000798,
+            "collectibles": 4,
+            "collectedIds": [
+              "collectible-audit-6_3_2-3",
+              "collectible-audit-6_3_2-2",
+              "collectible-audit-6_3_2-1",
+              "w6s32-coin-2"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 19.601499999999746,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s33-coin-0",
+              "w6s33-coin-1",
+              "w6s33-coin-3",
+              "w6s33-coin-4",
+              "w6s33-coin-5",
+              "w6s33-coin-6",
+              "w6s33-coin-8",
+              "w6s33-coin-9"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 52.59960000000056,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s34-col-1",
+              "w6s34-col-2",
+              "w6s34-col-3",
+              "w6s34-col-7",
+              "w6s34-col-8",
+              "w6s34-col-10",
+              "w6s34-col-6",
+              "w6s34-col-5"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 13.413199999999863,
+            "collectibles": 20,
+            "collectedIds": [
+              "w6s35-coin-0",
+              "w6s35-coin-1",
+              "w6s35-coin-2",
+              "w6s35-coin-4",
+              "w6s35-coin-5",
+              "w6s35-coin-6",
+              "w6s35-coin-7",
+              "w6s35-coin-8",
+              "w6s35-coin-10",
+              "w6s35-coin-11",
+              "w6s35-coin-12",
+              "w6s35-coin-13",
+              "w6s35-coin-15",
+              "w6s35-coin-16",
+              "w6s35-coin-17",
+              "w6s35-coin-18",
+              "w6s35-coin-19",
+              "w6s35-coin-23",
+              "w6s35-coin-21",
+              "w6s35-coin-22"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 123.62960000000943,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s36-coin-0",
+              "w6s36-coin-2",
+              "w6s36-coin-3",
+              "w6s36-coin-5",
+              "w6s36-coin-6",
+              "w6s36-coin-8",
+              "w6s36-coin-9",
+              "w6s36-coin-11"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 15.637700000000084,
+            "collectibles": 6,
+            "collectedIds": [
+              "w6s37-coin-0",
+              "w6s37-coin-1",
+              "collectible-audit-6_3_7-2",
+              "collectible-audit-6_3_7-3",
+              "w6s37-coin-3",
+              "w6s37-coin-4"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 9.432800000000015,
+            "collectibles": 2,
+            "collectedIds": [
+              "w6s38-coin-19",
+              "w6s38-coin-16"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 30.623200000000036,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s39-coin-0",
+              "w6s39-coin-1",
+              "w6s39-coin-2",
+              "w6s39-coin-3",
+              "w6s39-coin-5",
+              "w6s39-coin-6",
+              "w6s39-coin-7",
+              "w6s39-coin-8"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 16.607699999999973,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s310-coin-6",
+              "w6s310-coin-0",
+              "w6s310-coin-1",
+              "collectible-audit-6_3_10-5",
+              "w6s310-coin-3",
+              "w6s310-coin-4",
+              "collectible-audit-6_3_10-6",
+              "w6s310-coin-7"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 9.198600000000008,
+            "collectibles": 6,
+            "collectedIds": [
+              "w6s41-coin-2-balance-6_4_1-3",
+              "w6s41-coin-2-balance-6_4_1-4",
+              "w6s41-coin-2-balance-6_4_1-1",
+              "w6s41-coin-2-balance-6_4_1-2",
+              "obj-custom-1794954355280",
+              "w6s41-coin-2"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 129.46250000000975,
+            "collectibles": 3,
+            "collectedIds": [
+              "w6s42-coin-0",
+              "w6s42-coin-0-balance-6_4_2-1",
+              "w6s42-coin-3-balance-6_4_2-4"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 21.340899999999785,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s43-coin-0",
+              "w6s43-coin-1",
+              "w6s43-coin-2-balance-6_4_3-1",
+              "w6s43-coin-2",
+              "w6s43-coin-2-balance-6_4_3-2",
+              "w6s43-coin-3-balance-6_4_3-3",
+              "w6s43-coin-3",
+              "w6s43-coin-3-balance-6_4_3-4"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 46.5618000000002,
+            "collectibles": 8,
+            "collectedIds": [
+              "w6s44-w5s44-col-1",
+              "w6s44-w5s44-col-2",
+              "w6s44-w5s44-col-4",
+              "w6s44-w5s44-col-5",
+              "w6s44-w5s44-col-6",
+              "w6s44-w5s44-col-7",
+              "w6s44-w5s44-col-9",
+              "w6s44-w5s44-col-10"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 22.662099999999715,
+            "collectibles": 20,
+            "collectedIds": [
+              "w6s45-coin-0",
+              "w6s45-coin-4",
+              "w6s45-coin-8",
+              "w6s45-coin-12",
+              "w6s45-coin-16",
+              "w6s45-coin-17",
+              "w6s45-coin-13",
+              "w6s45-coin-9",
+              "w6s45-coin-5",
+              "w6s45-coin-1",
+              "w6s45-coin-2",
+              "w6s45-coin-3",
+              "w6s45-coin-7",
+              "w6s45-coin-11",
+              "w6s45-coin-15",
+              "w6s45-coin-19",
+              "w6s45-coin-18",
+              "w6s45-coin-14",
+              "w6s45-coin-20",
+              "w6s45-coin-6"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 58.98819999999929,
+            "collectibles": 10,
+            "collectedIds": [
+              "w6s46-coin-6",
+              "w6s46-coin-0",
+              "w6s46-coin-1",
+              "w6s46-coin-2",
+              "w6s46-coin-7",
+              "w6s46-coin-8",
+              "w6s46-coin-9",
+              "w6s46-coin-10",
+              "w6s46-coin-5",
+              "w6s46-coin-4"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 56.9978999999993,
+            "collectibles": 4,
+            "collectedIds": [
+              "w6s47-coin-1",
+              "w6s47-coin-0",
+              "w6s47-coin-8",
+              "w6s47-coin-6"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 30.640000000000054,
+            "collectibles": 10,
+            "collectedIds": [
+              "w6s48-coin-0",
+              "w6s48-coin-1",
+              "w6s48-coin-2",
+              "w6s48-coin-3",
+              "w6s48-coin-4",
+              "w6s48-coin-5",
+              "w6s48-coin-6",
+              "w6s48-coin-7",
+              "w6s48-coin-8",
+              "w6s48-coin-9"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 29.184600000000025,
+            "collectibles": 7,
+            "collectedIds": [
+              "w6s49-coin-5",
+              "w6s49-coin-4-balance-6_4_9-1",
+              "w6s49-coin-4",
+              "w6s49-coin-3",
+              "w6s49-coin-0",
+              "w6s49-coin-1",
+              "w6s49-coin-2"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 290.55760000003164,
+            "collectibles": 14,
+            "collectedIds": [
+              "w6s410-coin-0",
+              "w6s410-coin-1",
+              "w6s410-coin-3",
+              "w6s410-coin-4",
+              "w6s410-coin-6",
+              "w6s410-coin-7",
+              "w6s410-coin-9",
+              "w6s410-coin-10",
+              "w6s410-coin-12",
+              "w6s410-coin-13",
+              "w6s410-coin-15",
+              "w6s410-coin-16",
+              "w6s410-coin-18",
+              "w6s410-coin-19"
+            ]
+          }
+        }
+      },
+      "7": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7s11-coin-0",
+              "w7s11-coin-1",
+              "w7s11-coin-2",
+              "w7s11-coin-3",
+              "w7s11-coin-7",
+              "w7s11-coin-6",
+              "w7s11-coin-5",
+              "w7s11-coin-4"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7s12-coin-0",
+              "w7s12-coin-1",
+              "w7s12-coin-2",
+              "w7s12-coin-3",
+              "w7s12-coin-4",
+              "w7s12-coin-5",
+              "w7s12-coin-6",
+              "w7s12-coin-7",
+              "w7s12-coin-8",
+              "w7s12-coin-9"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7s13-coin-0",
+              "w7s13-coin-1",
+              "w7s13-coin-2",
+              "w7s13-coin-3",
+              "w7s13-coin-4",
+              "w7s13-coin-5",
+              "w7s13-coin-6",
+              "w7s13-coin-7",
+              "w7s13-coin-8",
+              "w7s13-coin-9"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7s14-coin-0",
+              "w7s14-coin-1",
+              "w7s14-coin-2",
+              "w7s14-coin-3",
+              "w7s14-coin-4",
+              "w7s14-coin-5",
+              "w7s14-coin-6",
+              "w7s14-coin-7",
+              "w7s14-coin-8",
+              "w7s14-coin-9"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 20,
+            "collectedIds": [
+              "w7s15-coin-0",
+              "w7s15-coin-4",
+              "w7s15-coin-8",
+              "w7s15-coin-12",
+              "w7s15-coin-16",
+              "w7s15-coin-17",
+              "w7s15-coin-18",
+              "w7s15-coin-19",
+              "w7s15-coin-15",
+              "w7s15-coin-11",
+              "w7s15-coin-7",
+              "w7s15-coin-3",
+              "w7s15-coin-2",
+              "w7s15-coin-1",
+              "w7s15-coin-5",
+              "w7s15-coin-6",
+              "w7s15-coin-9",
+              "w7s15-coin-10",
+              "w7s15-coin-14",
+              "w7s15-coin-13"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7s16-coin-0",
+              "w7s16-coin-1",
+              "w7s16-coin-2",
+              "w7s16-coin-3",
+              "w7s16-coin-4",
+              "w7s16-coin-5",
+              "w7s16-coin-6",
+              "w7s16-coin-7"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7s17-coin-0",
+              "w7s17-coin-1",
+              "w7s17-coin-2",
+              "w7s17-coin-3",
+              "w7s17-coin-4",
+              "w7s17-coin-5",
+              "w7s17-coin-6",
+              "w7s17-coin-7"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7s18-coin-0",
+              "w7s18-coin-1",
+              "w7s18-coin-2",
+              "w7s18-coin-3",
+              "w7s18-coin-4",
+              "w7s18-coin-5",
+              "w7s18-coin-6",
+              "w7s18-coin-7"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7s19-coin-0",
+              "w7s19-coin-1",
+              "w7s19-coin-2",
+              "w7s19-coin-3",
+              "w7s19-coin-5",
+              "w7s19-coin-6",
+              "w7s19-coin-4",
+              "w7s19-coin-7"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7s110-coin-0",
+              "w7s110-coin-1",
+              "w7s110-coin-2",
+              "w7s110-coin-3",
+              "w7s110-coin-4",
+              "w7s110-coin-5",
+              "w7s110-coin-6",
+              "w7s110-coin-7",
+              "w7s110-coin-8"
+            ]
+          }
+        },
+        "2": {
+          "1": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 6,
+            "collectedIds": [
+              "w7n2e1-prize-2",
+              "w7n2e1-prize-3",
+              "w7n2e1-prize-5",
+              "w7n2e1-prize-4",
+              "w7n2e1-prize-1",
+              "w7n2e1-prize-0"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n2e2-prize-0",
+              "w7n2e2-prize-1",
+              "w7n2e2-prize-2",
+              "w7n2e2-prize-3",
+              "w7n2e2-prize-4",
+              "w7n2e2-prize-5",
+              "w7n2e2-prize-7",
+              "w7n2e2-prize-9",
+              "w7n2e2-prize-6",
+              "w7n2e2-prize-8"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n2e3-prize-0",
+              "w7n2e3-prize-1",
+              "w7n2e3-prize-2",
+              "w7n2e3-prize-3",
+              "w7n2e3-prize-4",
+              "w7n2e3-prize-5",
+              "w7n2e3-prize-6",
+              "w7n2e3-prize-7",
+              "w7n2e3-prize-9",
+              "w7n2e3-prize-8"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n2e4-prize-0",
+              "w7n2e4-prize-1",
+              "w7n2e4-prize-2",
+              "w7n2e4-prize-3",
+              "w7n2e4-prize-6",
+              "w7n2e4-prize-9",
+              "w7n2e4-prize-7",
+              "w7n2e4-prize-4",
+              "w7n2e4-prize-5",
+              "w7n2e4-prize-8"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 20,
+            "collectedIds": [
+              "w7n2e5-prize-7",
+              "w7n2e5-prize-5",
+              "w7n2e5-prize-3",
+              "w7n2e5-prize-1",
+              "w7n2e5-prize-0",
+              "w7n2e5-prize-2",
+              "w7n2e5-prize-4",
+              "w7n2e5-prize-6",
+              "w7n2e5-prize-8",
+              "w7n2e5-prize-18",
+              "w7n2e5-prize-19",
+              "w7n2e5-prize-17",
+              "w7n2e5-prize-15",
+              "w7n2e5-prize-13",
+              "w7n2e5-prize-12",
+              "w7n2e5-prize-14",
+              "w7n2e5-prize-16",
+              "w7n2e5-prize-11",
+              "w7n2e5-prize-10",
+              "w7n2e5-prize-9"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 25.60000000000023,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n2e6-prize-0",
+              "w7n2e6-prize-1",
+              "w7n2e6-prize-2",
+              "w7n2e6-prize-3",
+              "w7n2e6-prize-4",
+              "w7n2e6-prize-5",
+              "w7n2e6-prize-6",
+              "w7n2e6-prize-7",
+              "w7n2e6-prize-8",
+              "w7n2e6-prize-9"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 36.342299999999746,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n2e7-prize-0",
+              "w7n2e7-prize-1",
+              "w7n2e7-prize-2",
+              "w7n2e7-prize-3",
+              "w7n2e7-prize-4",
+              "w7n2e7-prize-5",
+              "w7n2e7-prize-6",
+              "w7n2e7-prize-7"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n2e8-prize-0",
+              "w7n2e8-prize-1",
+              "w7n2e8-prize-2",
+              "w7n2e8-prize-3",
+              "w7n2e8-prize-4",
+              "w7n2e8-prize-5",
+              "w7n2e8-prize-6",
+              "w7n2e8-prize-7"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 0,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n2e9-prize-0",
+              "w7n2e9-prize-1",
+              "w7n2e9-prize-2",
+              "w7n2e9-prize-3",
+              "w7n2e9-prize-4",
+              "w7n2e9-prize-5",
+              "w7n2e9-prize-6",
+              "w7n2e9-prize-7"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 22.561800000000115,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n2e10-prize-0",
+              "w7n2e10-prize-1",
+              "w7n2e10-prize-2",
+              "w7n2e10-prize-3",
+              "w7n2e10-prize-4",
+              "w7n2e10-prize-5",
+              "w7n2e10-prize-6",
+              "w7n2e10-prize-7",
+              "w7n2e10-prize-8",
+              "w7n2e10-prize-9"
+            ]
+          }
+        },
+        "3": {
+          "1": {
+            "completed": true,
+            "bestTime": 42.129799999999605,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n3e1-prize-0",
+              "w7n3e1-prize-1",
+              "w7n3e1-prize-2",
+              "w7n3e1-prize-3",
+              "w7n3e1-prize-4",
+              "w7n3e1-prize-5",
+              "w7n3e1-prize-6",
+              "w7n3e1-prize-7"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 33.817499999999654,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n3e2-prize-0",
+              "w7n3e2-prize-1",
+              "w7n3e2-prize-2",
+              "w7n3e2-prize-3",
+              "w7n3e2-prize-4",
+              "w7n3e2-prize-5",
+              "w7n3e2-prize-6",
+              "w7n3e2-prize-7"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 60.86159999999771,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n3e3-prize-0",
+              "w7n3e3-prize-1",
+              "w7n3e3-prize-2",
+              "w7n3e3-prize-3",
+              "w7n3e3-prize-4",
+              "w7n3e3-prize-5",
+              "w7n3e3-prize-6",
+              "w7n3e3-prize-7",
+              "w7n3e3-prize-8",
+              "w7n3e3-prize-9"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 90.6485999999988,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n3e4-prize-0",
+              "w7n3e4-prize-1",
+              "w7n3e4-prize-2",
+              "w7n3e4-prize-3",
+              "w7n3e4-prize-4",
+              "w7n3e4-prize-5",
+              "w7n3e4-prize-6",
+              "w7n3e4-prize-7",
+              "w7n3e4-prize-8",
+              "w7n3e4-prize-9"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 26.492099999999443,
+            "collectibles": 20,
+            "collectedIds": [
+              "w7n3e5-prize-0",
+              "w7n3e5-prize-10",
+              "w7n3e5-prize-15",
+              "w7n3e5-prize-16",
+              "w7n3e5-prize-17",
+              "w7n3e5-prize-18",
+              "w7n3e5-prize-19",
+              "w7n3e5-prize-14",
+              "w7n3e5-prize-9",
+              "w7n3e5-prize-4",
+              "w7n3e5-prize-3",
+              "w7n3e5-prize-2",
+              "w7n3e5-prize-1",
+              "w7n3e5-prize-5",
+              "w7n3e5-prize-6",
+              "w7n3e5-prize-7",
+              "w7n3e5-prize-8",
+              "w7n3e5-prize-13",
+              "w7n3e5-prize-12",
+              "w7n3e5-prize-11"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 37.614099999998885,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n3e6-prize-0",
+              "w7n3e6-prize-1",
+              "w7n3e6-prize-2",
+              "w7n3e6-prize-3",
+              "w7n3e6-prize-4",
+              "w7n3e6-prize-5",
+              "w7n3e6-prize-6",
+              "w7n3e6-prize-7"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 136.40750000000313,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n3e7-prize-0",
+              "w7n3e7-prize-1",
+              "w7n3e7-prize-2",
+              "w7n3e7-prize-3",
+              "w7n3e7-prize-4",
+              "w7n3e7-prize-5",
+              "w7n3e7-prize-6",
+              "w7n3e7-prize-7"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 53.703299999997604,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n3e8-prize-0",
+              "w7n3e8-prize-2",
+              "w7n3e8-prize-1",
+              "w7n3e8-prize-4",
+              "w7n3e8-prize-3",
+              "w7n3e8-prize-5",
+              "w7n3e8-prize-6",
+              "w7n3e8-prize-7",
+              "w7n3e8-prize-9",
+              "w7n3e8-prize-8"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 50.70959999999774,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n3e9-prize-0",
+              "w7n3e9-prize-1",
+              "w7n3e9-prize-2",
+              "w7n3e9-prize-3",
+              "w7n3e9-prize-4",
+              "w7n3e9-prize-5",
+              "w7n3e9-prize-6",
+              "w7n3e9-prize-7"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 30.271900000000148,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n3e10-prize-0",
+              "w7n3e10-prize-1",
+              "w7n3e10-prize-2",
+              "w7n3e10-prize-3",
+              "w7n3e10-prize-4",
+              "w7n3e10-prize-5",
+              "w7n3e10-prize-6",
+              "w7n3e10-prize-7",
+              "w7n3e10-prize-8",
+              "w7n3e10-prize-9"
+            ]
+          }
+        },
+        "4": {
+          "1": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e1-prize-0",
+              "w7n4e1-prize-1",
+              "w7n4e1-prize-2",
+              "w7n4e1-prize-5",
+              "w7n4e1-prize-3",
+              "w7n4e1-prize-4",
+              "w7n4e1-prize-7"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e2-prize-4",
+              "w7n4e2-prize-6"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n4e3-prize-5",
+              "w7n4e3-prize-7",
+              "w7n4e3-prize-9",
+              "w7n4e3-prize-1",
+              "w7n4e3-prize-3",
+              "w7n4e3-prize-8",
+              "w7n4e3-prize-6",
+              "w7n4e3-prize-4",
+              "w7n4e3-prize-2",
+              "w7n4e3-prize-0"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e4-prize-0",
+              "w7n4e4-prize-1",
+              "w7n4e4-prize-2",
+              "w7n4e4-prize-3",
+              "w7n4e4-prize-4",
+              "w7n4e4-prize-5",
+              "w7n4e4-prize-6",
+              "w7n4e4-prize-7"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 20,
+            "collectedIds": [
+              "w7n4e5-prize-19",
+              "w7n4e5-prize-17",
+              "w7n4e5-prize-15",
+              "w7n4e5-prize-13",
+              "w7n4e5-prize-11",
+              "w7n4e5-prize-5",
+              "w7n4e5-prize-6",
+              "w7n4e5-prize-4",
+              "w7n4e5-prize-3",
+              "w7n4e5-prize-2",
+              "w7n4e5-prize-1",
+              "w7n4e5-prize-0",
+              "w7n4e5-prize-7",
+              "w7n4e5-prize-12",
+              "w7n4e5-prize-14",
+              "w7n4e5-prize-16",
+              "w7n4e5-prize-18",
+              "w7n4e5-prize-8",
+              "w7n4e5-prize-9",
+              "w7n4e5-prize-10"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e6-prize-0",
+              "w7n4e6-prize-1",
+              "w7n4e6-prize-2",
+              "w7n4e6-prize-3",
+              "w7n4e6-prize-4",
+              "w7n4e6-prize-5",
+              "w7n4e6-prize-6",
+              "w7n4e6-prize-7"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 10,
+            "collectedIds": [
+              "w7n4e7-prize-0",
+              "w7n4e7-prize-1",
+              "w7n4e7-prize-2",
+              "w7n4e7-prize-3",
+              "w7n4e7-prize-4",
+              "w7n4e7-prize-5",
+              "w7n4e7-prize-6",
+              "w7n4e7-prize-7",
+              "w7n4e7-prize-8",
+              "w7n4e7-prize-9"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e8-prize-0",
+              "w7n4e8-prize-1",
+              "w7n4e8-prize-3",
+              "w7n4e8-prize-2",
+              "w7n4e8-prize-6",
+              "w7n4e8-prize-7",
+              "w7n4e8-prize-5",
+              "w7n4e8-prize-4"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 8,
+            "collectedIds": [
+              "w7n4e9-prize-0",
+              "w7n4e9-prize-1",
+              "w7n4e9-prize-2",
+              "w7n4e9-prize-3",
+              "w7n4e9-prize-4",
+              "w7n4e9-prize-5",
+              "w7n4e9-prize-6",
+              "w7n4e9-prize-7"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 3.65,
+            "collectibles": 12,
+            "collectedIds": [
+              "w7n4e10-prize-1",
+              "w7n4e10-prize-3",
+              "w7n4e10-prize-2",
+              "w7n4e10-prize-6",
+              "w7n4e10-prize-10"
+            ]
+          }
+        }
+      },
+      "8": {
+        "1": {
+          "1": {
+            "completed": true,
+            "bestTime": 10.98810000000011,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e1-prize-0",
+              "w8n1e1-prize-1",
+              "w8n1e1-prize-2",
+              "w8n1e1-prize-4",
+              "w8n1e1-prize-3",
+              "w8n1e1-prize-5",
+              "w8n1e1-prize-7",
+              "w8n1e1-prize-6"
+            ]
+          },
+          "2": {
+            "completed": true,
+            "bestTime": 104.62620000000274,
+            "collectibles": 10,
+            "collectedIds": [
+              "w8n1e2-prize-0",
+              "w8n1e2-prize-2",
+              "w8n1e2-prize-3",
+              "w8n1e2-prize-1",
+              "w8n1e2-prize-4",
+              "w8n1e2-prize-6",
+              "w8n1e2-prize-8",
+              "w8n1e2-prize-9",
+              "w8n1e2-prize-5",
+              "w8n1e2-prize-7"
+            ]
+          },
+          "3": {
+            "completed": true,
+            "bestTime": 42.268599999997896,
+            "collectibles": 9,
+            "collectedIds": [
+              "w8n1e3-prize-0",
+              "w8n1e3-prize-1",
+              "w8n1e3-prize-2",
+              "w8n1e3-prize-3",
+              "w8n1e3-prize-5",
+              "w8n1e3-prize-6",
+              "w8n1e3-prize-7",
+              "w8n1e3-prize-8",
+              "w8n1e3-prize-4"
+            ]
+          },
+          "4": {
+            "completed": true,
+            "bestTime": 36.02519999999979,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e4-prize-0",
+              "w8n1e4-prize-1",
+              "w8n1e4-prize-2",
+              "w8n1e4-prize-3",
+              "w8n1e4-prize-6",
+              "w8n1e4-prize-4",
+              "w8n1e4-prize-5",
+              "w8n1e4-prize-7"
+            ]
+          },
+          "5": {
+            "completed": true,
+            "bestTime": 28.933999999998434,
+            "collectibles": 20,
+            "collectedIds": [
+              "w8n1e5-prize-8",
+              "w8n1e5-prize-11",
+              "w8n1e5-prize-10",
+              "w8n1e5-prize-12",
+              "w8n1e5-prize-15",
+              "w8n1e5-prize-16",
+              "w8n1e5-prize-17",
+              "w8n1e5-prize-14",
+              "w8n1e5-prize-13",
+              "w8n1e5-prize-9",
+              "w8n1e5-prize-7",
+              "w8n1e5-prize-6",
+              "w8n1e5-prize-18",
+              "w8n1e5-prize-19",
+              "w8n1e5-prize-3",
+              "w8n1e5-prize-4",
+              "w8n1e5-prize-5",
+              "w8n1e5-prize-0",
+              "w8n1e5-prize-1",
+              "w8n1e5-prize-2"
+            ]
+          },
+          "6": {
+            "completed": true,
+            "bestTime": 69.60859999999977,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e6-prize-0",
+              "w8n1e6-prize-1",
+              "w8n1e6-prize-2",
+              "w8n1e6-prize-3",
+              "w8n1e6-prize-4",
+              "w8n1e6-prize-5",
+              "w8n1e6-prize-7",
+              "w8n1e6-prize-6"
+            ]
+          },
+          "7": {
+            "completed": true,
+            "bestTime": 29.576799999999153,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e7-prize-0",
+              "w8n1e7-prize-1",
+              "w8n1e7-prize-2",
+              "w8n1e7-prize-3",
+              "w8n1e7-prize-4",
+              "w8n1e7-prize-6",
+              "w8n1e7-prize-7",
+              "w8n1e7-prize-5"
+            ]
+          },
+          "8": {
+            "completed": true,
+            "bestTime": 18.71510000000008,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e8-prize-0",
+              "w8n1e8-prize-1",
+              "w8n1e8-prize-2",
+              "w8n1e8-prize-4",
+              "w8n1e8-prize-5",
+              "w8n1e8-prize-8",
+              "w8n1e8-prize-3",
+              "w8n1e8-prize-9"
+            ]
+          },
+          "9": {
+            "completed": true,
+            "bestTime": 58.504599999999606,
+            "collectibles": 8,
+            "collectedIds": [
+              "w8n1e9-prize-0",
+              "w8n1e9-prize-1",
+              "w8n1e9-prize-2",
+              "w8n1e9-prize-3",
+              "w8n1e9-prize-4",
+              "w8n1e9-prize-5",
+              "w8n1e9-prize-6",
+              "w8n1e9-prize-7"
+            ]
+          },
+          "10": {
+            "completed": true,
+            "bestTime": 136.09289999999498,
+            "collectibles": 4,
+            "collectedIds": [
+              "w8n1e10-prize-0",
+              "w8n1e10-prize-1",
+              "w8n1e10-prize-4",
+              "w8n1e10-prize-9"
+            ]
+          }
+        }
+      }
+    },
+    "levelRecords": {
+      "7-2": {
+        "completed": true,
+        "bestTime": 114.18109999999692,
+        "totalCollectibles": 98,
+        "clearCount": 3,
+        "completedCharacters": [
+          "rony",
+          "adri"
+        ],
+        "medals": [
+          "bronze",
+          "platinum"
+        ]
+      },
+      "1-1": {
+        "completed": true,
+        "bestTime": 8.6802,
+        "totalCollectibles": 95,
+        "clearCount": 3,
+        "completedCharacters": [
+          "misi",
+          "adri"
+        ]
+      },
+      "1-2": {
+        "completed": true,
+        "bestTime": 232.89749999999984,
+        "totalCollectibles": 100,
+        "clearCount": 2,
+        "completedCharacters": [
+          "misi"
+        ]
+      },
+      "1-3": {
+        "completed": true,
+        "bestTime": 213.491700000001,
+        "totalCollectibles": 98,
+        "clearCount": 2,
+        "completedCharacters": [
+          "misi",
+          "rony"
+        ]
+      },
+      "1-4": {
+        "completed": true,
+        "bestTime": 237.15680000000071,
+        "totalCollectibles": 98,
+        "clearCount": 1,
+        "completedCharacters": [
+          "rony"
+        ]
+      },
+      "2-1": {
+        "completed": true,
+        "bestTime": 282.7493999999985,
+        "totalCollectibles": 96,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "2-2": {
+        "completed": true,
+        "bestTime": 341.48690000000465,
+        "totalCollectibles": 94,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "2-3": {
+        "completed": true,
+        "bestTime": 34.051699999999805,
+        "totalCollectibles": 87,
+        "clearCount": 3,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "2-4": {
+        "completed": true,
+        "bestTime": 327.7053999999986,
+        "totalCollectibles": 97,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "3-1": {
+        "completed": true,
+        "bestTime": 184.2734999999999,
+        "totalCollectibles": 91,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "3-2": {
+        "completed": true,
+        "bestTime": 242.67599999999896,
+        "totalCollectibles": 87,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "3-3": {
+        "completed": true,
+        "bestTime": 287.21519999999737,
+        "totalCollectibles": 90,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "3-4": {
+        "completed": true,
+        "bestTime": 206.81700000000765,
+        "totalCollectibles": 82,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "4-1": {
+        "completed": true,
+        "bestTime": 195.01119999999892,
+        "totalCollectibles": 90,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "4-2": {
+        "completed": true,
+        "bestTime": 338.6929999999911,
+        "totalCollectibles": 91,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "4-3": {
+        "completed": true,
+        "bestTime": 381.04139999999717,
+        "totalCollectibles": 83,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "4-4": {
+        "completed": true,
+        "bestTime": 391.3069000000051,
+        "totalCollectibles": 76,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "5-1": {
+        "completed": true,
+        "bestTime": 316.38289999999904,
+        "totalCollectibles": 80,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ]
+      },
+      "5-2": {
+        "completed": true,
+        "bestTime": 121.85689999999968,
+        "totalCollectibles": 88,
+        "clearCount": 3,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze",
+          "gold",
+          "platinum"
+        ]
+      },
+      "5-3": {
+        "completed": true,
+        "bestTime": 459.07910000001704,
+        "totalCollectibles": 69,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      },
+      "5-4": {
+        "completed": true,
+        "bestTime": 547.1471000000058,
+        "totalCollectibles": 94,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      },
+      "6-1": {
+        "completed": true,
+        "bestTime": 350.63530000000895,
+        "totalCollectibles": 92,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze",
+          "gold"
+        ]
+      },
+      "6-2": {
+        "completed": true,
+        "bestTime": 62.13259999999848,
+        "totalCollectibles": 63,
+        "clearCount": 3,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      },
+      "6-3": {
+        "completed": true,
+        "bestTime": 435.66420000001847,
+        "totalCollectibles": 76,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      },
+      "6-4": {
+        "completed": true,
+        "bestTime": 695.5942000000398,
+        "totalCollectibles": 85,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      },
+      "7-1": {
+        "completed": true,
+        "bestTime": 36.5,
+        "totalCollectibles": 100,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": []
+      },
+      "7-3": {
+        "completed": true,
+        "bestTime": 562.6559999999928,
+        "totalCollectibles": 100,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze",
+          "silver"
+        ]
+      },
+      "7-4": {
+        "completed": true,
+        "bestTime": 36.5,
+        "totalCollectibles": 100,
+        "clearCount": 2,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": []
+      },
+      "8-1": {
+        "completed": true,
+        "bestTime": 535.3400999999925,
+        "totalCollectibles": 86,
+        "clearCount": 1,
+        "completedCharacters": [
+          "adri"
+        ],
+        "medals": [
+          "bronze"
+        ]
+      }
+    },
+    "ballFinish": "clear",
+    "minigameRewards": [],
+    "minigames": {
+      "sota": {
+        "easy": {
+          "plays": 6,
+          "wins": 1,
+          "bestTime": 144.9707000000066
+        },
+        "medium": {
+          "plays": 0,
+          "wins": 0,
+          "bestTime": null
+        },
+        "hard": {
+          "plays": 0,
+          "wins": 0,
+          "bestTime": null
+        },
+        "impossible": {
+          "plays": 0,
+          "wins": 0,
+          "bestTime": null
+        }
+      },
+      "bombas": {
+        "plays": 7,
+        "bestScore": 1620,
+        "bestDuration": 70.39469999999996
+      },
+      "buscados": {
+        "plays": 4,
+        "bestScore": 1850,
+        "bestDuration": 56.49640000000064
+      }
+    },
+    "characterSkins": {
+      "misi": "normal",
+      "rony": "bebe",
+      "adri": "normal",
+      "pao": "normal"
+    },
+    "announcedSkinRewards": [
+      "rony:blue",
+      "rony:bebe",
+      "misi:bebe",
+      "adri:especial",
+      "pao:especial",
+      "pao:hp",
+      "adri:ssj"
+    ]
+  }
+}

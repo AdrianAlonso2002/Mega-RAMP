@@ -51,9 +51,8 @@ export class Game {
     this.root.append(notice);this.recoveryNotice=notice;
   };
   private readonly onContextRestored=():void=>{void this.restoreGraphics();};
-  private readonly onEffectsChanged=(event?:Event):void=>{
-    const value=event instanceof CustomEvent?event.detail:this.progression.getVisualEffects();
-    const reduced=value==='reduced'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly onEffectsChanged=():void=>{
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.scenes.setEffectsIntensity(reduced?.3:1);this.hud.setIconMotionEnabled(!reduced);document.documentElement.dataset.effects=reduced?'reduced':'normal';
   };
   private async restoreGraphics():Promise<void>{
@@ -144,7 +143,6 @@ export class Game {
   }
   private initialize(): void {
     window.addEventListener("keydown", this.onGameplayKeyDown);
-    window.addEventListener('mega-ramp-effects-change',this.onEffectsChanged);
     this.onEffectsChanged();
     this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
     this.root.addEventListener('mega-ramp-context-restored',this.onContextRestored);
@@ -551,7 +549,6 @@ export class Game {
 
     this.destroyed = true;
     window.removeEventListener("keydown", this.onGameplayKeyDown);
-    window.removeEventListener('mega-ramp-effects-change',this.onEffectsChanged);
     this.root.removeEventListener('mega-ramp-context-lost',this.onContextLost);
     this.root.removeEventListener('mega-ramp-context-restored',this.onContextRestored);
     this.recoveryNotice?.remove();

@@ -1,0 +1,6 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="background:#101824;color:white;font:18px Arial;padding:24px"><h1>Carga independiente por nivel</h1><p id="status">Comprobando los 32 bloques de producción...</p><script type="module">
+const errors=[],requested=new Set();window.addEventListener('error',e=>errors.push(e.message));const basename=url=>new URL(url,location.href).pathname.split('/').pop();
+try{const plan=await fetch('/reports/editor-saved-bundle-split.json').then(r=>r.json());for(const level of plan.levels){requested.add(level.file);await import(/* @vite-ignore */ '/dist/assets/'+level.file);for(const resource of performance.getEntriesByType('resource')){const name=basename(resource.name);if(name.startsWith('stages-')&&!requested.has(name))errors.push('Descarga anticipada de otro nivel: '+name);}}
+document.querySelector('#status').textContent='32 niveles cargados: cada uno solicita únicamente su propio bloque de etapas.';}catch(e){errors.push(e.stack||e.message);}
+const report=document.createElement('pre');report.id='review-result';report.hidden=true;report.textContent=JSON.stringify({screen:'level-bundles',width:innerWidth,height:innerHeight,horizontalOverflow:false,errors,loadedLevels:requested.size});document.body.append(report);
+</script></body></html>

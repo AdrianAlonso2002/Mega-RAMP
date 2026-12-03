@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import { editorStageSync } from './scripts/editor-stage-sync';
+import {editorStageFragments} from './scripts/editor-stage-fragments';
 
 export default defineConfig({
-  plugins: [editorStageSync()],
+  plugins: [editorStageSync(),editorStageFragments()],
   base: "./",
   build: {
     target: "es2022",
@@ -15,6 +16,7 @@ export default defineConfig({
         onlyExplicitManualChunks:true,
         manualChunks(id) {
           if(/StageRegistry\.ts|StageBudgets\.json/.test(id))return 'stage-index';
+          const saved=/editor-saved\/world-(\d{2})-(\d{2})\.json$/.exec(id);if(saved)return `stages-${saved[1]}-${saved[2]}`;
           const stages=/world-(\d{2})\/level-(\d{2})-stages\.ts/.exec(id);if(stages)return `stages-${stages[1]}-${stages[2]}`;
           if (id.includes("node_modules/three")) {
             return "three";

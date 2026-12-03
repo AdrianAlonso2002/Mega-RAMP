@@ -1,8 +1,11 @@
-import publishedEditorStages from '../editor-saved/world-06.json';
+import publishedEditorStages from '../editor-saved/world-06-03.json';
 import {registerStageSet} from '../StageRegistry';
 import type {LevelData,Vector3Data} from "../LevelTypes";
 import {LondonLayout,v} from "./LondonLayout";
-import {WORLD_04_LEVEL_03_STAGES} from "../world-04/level-03-stages";
+import wheelTrainTemplate from "../editor-saved/world-04-03.json?stage=4_3_1";
+import {rebuildWheelTrain} from "../WheelTrainRoute";
+import {polishLasCruces} from "../world-04/LasCrucesPolish";
+const wheelTrain=rebuildWheelTrain(structuredClone(wheelTrainTemplate));polishLasCruces(wheelTrain);
 import {OXFORD_REVISION,OXFORD_TRAIN_LENGTH,universityRoute,trailHeight} from "./OxfordRoutes";
 class OxfordLayout extends LondonLayout {
   constructor(n:number) {super(n,3);}
@@ -53,7 +56,7 @@ export const WORLD_06_LEVEL_03_STAGES:Record<number,LevelData>={
     const end=p.at(-1)!;l.goal(v(end.x,end.y+.1,end.z+2));
   }),
   4:stage(4,v(0,13.05,40),130,l=>{
-    const original=structuredClone(WORLD_04_LEVEL_03_STAGES[1]);
+    const original=structuredClone(wheelTrain);
     for(const obj of original.objects) {
       obj.id=obj.id.replace('w4s31-','w6s34-');obj.properties={...obj.properties};
       if(obj.properties.theme==='carabanchel'||obj.properties.customColor==='#d32f2f') {obj.properties.theme='custom_color';obj.properties.customColor='#315d58';}

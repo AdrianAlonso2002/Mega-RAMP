@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/cloud-transition.css';import {Game} from '/src/game/Game.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[],game=new Game(document.querySelector('#app'));window.addEventListener('error',e=>errors.push(e.message));
+try{await game.physics.waitForReady();await game.scenes.prepareLevel(7,4);await game.scenes.loadStage(7,4,screen.includes('pinball')?3:screen.includes('capsule')?7:6,{deferIntro:true});game.ui.renderScreen('gameplay');game.hud.setVisible(false);game.touchControls.setVisible(false);
+if(screen.includes('pinball')){game.camera.object.position.set(45,85,80);game.camera.object.lookAt(0,40,7);}else if(screen.includes('capsule')){game.camera.object.position.set(-25,48,-5);game.camera.object.lookAt(-47,23,-27);}else{game.camera.object.position.set(-45,34,-1);game.camera.object.lookAt(-42,17,-8);}
+await game.renderer.prepareScene(game.scenes.scene,game.camera.object);game.renderer.render(game.scenes.scene,game.camera.object);document.querySelectorAll('.cloud-transition').forEach(n=>n.remove());}catch(e){errors.push(e.stack||e.message);}const result=document.createElement('pre');result.id='review-result';result.hidden=true;result.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,errors});document.body.append(result);
+</script></body></html>

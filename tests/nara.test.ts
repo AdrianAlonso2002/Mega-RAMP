@@ -8,6 +8,8 @@ import type { LevelObjectData,Vector3Data } from '../src/levels/LevelTypes';
 import { applyRequestedStageUpdates } from '../src/levels/RequestedStageUpdates';
 import { WORLD_07_LEVEL_02_STAGES as stages } from '../src/levels/world-07/level-02-stages';
 import { createNaraModel,previewNaraModel } from '../src/levels/world-07/NaraModels';
+import { NaraLevel } from '../src/levels/world-07/NaraLevel';
+import { naraRotorSolids } from '../src/levels/world-07/NaraRotorCollider';
 import { NARA_BUDGETS,NARA_DECORATIONS,NARA_NAMES,naraTrainPose,naraFloatHeight } from '../src/levels/world-07/NaraRoutes';
 import { PhysicsWorld } from '../src/physics/PhysicsWorld';
 import { CHARACTERS } from '../src/player/Characters';
@@ -34,6 +36,87 @@ async function fixture(stage:number) {
   return {physics,scene,runtime,player,camera,step,dispose:()=>{scene.destroy();player.destroy();physics.getWorld()?.free();}};
 }
 describe('Nara: ten authored, playable stages',()=>{
+  it.each([{fps:30,scale:{x:2,y:1.5,z:3}},{fps:60,scale:{x:1.5,y:2,z:1.5}},{fps:120,scale:{x:3,y:.8,z:1.2}}])('fits rotating solids to edited length, width and scale at $fps FPS',async({fps,scale})=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    const obj:LevelObjectData={id:'edited-rotor',type:'decoration',position:{x:4,y:12,z:-3},rotation:{x:.13,y:.4,z:.1},scale,properties:{subType:'nara_rotor',naraAction:'rotor',hasCollision:true,length:12,width:1.7}};
+    const model=createNaraModel(obj)!,arm=model.group.getObjectByName('nara-sweep-arm')!;
+    const runtime=new NaraLevel({...stages[9],objects:[obj]},physics);
+    runtime.attach(obj,model.group,model.meshes);
+    const body=physics.getWorld()!.bodies.getAll()[0];
+    const player={getPosition:()=>new THREE.Vector3(100,100,100),getBody:()=>undefined} as unknown as Player;
+    const solids=naraRotorSolids(obj),point=new THREE.Vector3();
+    try{
+      expect(body.numColliders()).toBe(3);
+      runtime.update(0,player);
+      for(let frame=0;frame<fps*2;frame++){
+        physics.step(1/fps);runtime.update(1/fps,player);
+        arm.updateWorldMatrix(true,false);
+        solids.forEach((box,index)=>{
+          const collider=body.collider(index);
+          // All six faces follow the rendered dimensions, even under rotating shear.
+          for(const axis of ['x','y','z'] as const)for(const sign of [-1,1]){
+            const extent=axis==='x'?box.length/2:axis==='y'?box.height/2:box.width/2;
+            point.set(box.x,0,0);point[axis]+=sign*extent*.97;arm.localToWorld(point);
+            expect(point.distanceTo(collider.projectPoint(point,true)!.point),`${axis} inside at ${frame}`).toBeLessThan(1e-4);
+            point.set(box.x,0,0);point[axis]+=sign*extent*1.04;arm.localToWorld(point);
+            expect(point.distanceTo(collider.projectPoint(point,true)!.point),`${axis} outside at ${frame}`).toBeGreaterThan(.001);
+          }
+        });
+      }
+      runtime.reset();physics.step(1/60);
+      const box=solids[0];point.set(box.length*.49,0,box.width*.49);arm.localToWorld(point);
+      expect(point.distanceTo(body.collider(0).projectPoint(point,true)!.point)).toBeLessThan(1e-4);
+      // A real CCD ball must hit the resized surface, not just match query bounds.
+      const start=arm.localToWorld(new THREE.Vector3(2,2,0));
+      const normal=new THREE.Vector3(0,1,0).transformDirection(arm.matrixWorld);
+      const ball=physics.createBallBody(.75,start)!.body;
+      ball.setLinvel(normal.clone().multiplyScalar(-20),true);
+      let contacted=false;
+      for(let i=0;i<30;i++){physics.step(1/120);if(physics.hasBodyContact(ball,body))contacted=true;}
+      expect(contacted).toBe(true);
+    }finally{runtime.destroy();disposeStageResources(model.group);physics.getWorld()!.free();}
+  });
+  it('does not create moving rotor collisions when disabled in the editor',async()=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    const obj:LevelObjectData={id:'visual-rotor',type:'decoration',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:2,y:1,z:3},properties:{subType:'nara_rotor',naraAction:'rotor',hasCollision:false}};
+    const model=createNaraModel(obj)!,runtime=new NaraLevel({...stages[9],objects:[obj]},physics);
+    try{runtime.attach(obj,model.group,model.meshes);expect(physics.getWorld()!.colliders.len()).toBe(0);}
+    finally{runtime.destroy();disposeStageResources(model.group);physics.getWorld()!.free();}
+  });
+  it.each([30,60,120])('keeps enlarged floating boards solid and synchronized at %i FPS',async(fps)=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    const obj:LevelObjectData={id:'scaled-board',type:'decoration',position:{x:0,y:16,z:0},rotation:{x:0,y:0,z:0},scale:{x:2,y:1,z:1.2},properties:{subType:'nara_seesaw',naraAction:'float',hasCollision:true,length:3.8,width:2.5,phase:0}};
+    const model=createNaraModel(obj)!;
+    const runtime=new NaraLevel({...stages[9],objects:[obj]},physics);
+    runtime.attach(obj,model.group,model.meshes);
+    const board=physics.getWorld()!.bodies.getAll()[0];
+    const ball=physics.createBallBody(.75,{x:3,y:19,z:0})!.body;
+    const position=new THREE.Vector3();
+    const player={getPosition:()=>position.copy(ball.translation()),getBody:()=>ball} as unknown as Player;
+    try{
+      expect(board.numColliders()).toBe(1);
+      expect(board.collider(0).halfExtents()).toEqual({x:expect.closeTo(3.8),y:expect.closeTo(.225),z:expect.closeTo(1.5)});
+      // Land on the enlarged edge, outside the old unscaled collision mesh.
+      for(let i=0;i<60;i++)physics.step(1/60);
+      expect(ball.translation().y).toBeGreaterThan(16.7);
+      ball.setTranslation({x:0,y:16.8,z:0},true);ball.setLinvel({x:0,y:0,z:0},true);
+      runtime.update(0,player);
+      let contacts=0;
+      for(let i=0;i<fps*3;i++){
+        // Match Game: the solver runs before the level's render update.
+        physics.step(1/fps);runtime.update(1/fps,player);
+        expect(model.group.position.distanceTo(new THREE.Vector3().copy(board.translation()))).toBeLessThan(1e-5);
+        expect(new THREE.Quaternion().copy(board.rotation()).angleTo(model.group.quaternion)).toBeLessThan(.001);
+        expect(ball.translation().y).toBeGreaterThan(model.group.position.y+.55);
+        if(physics.hasBodyContact(ball,board))contacts++;
+      }
+      expect(contacts).toBeGreaterThan(fps);
+      runtime.reset();expect(board.translation().y).toBe(16);expect(model.group.position.y).toBe(16);
+      physics.step(1/30);expect(board.translation().y).toBe(16);
+      runtime.update(0,player);runtime.stop();physics.step(1/30);expect(board.translation().y).toBe(16);
+      runtime.destroy();physics.step(1/30);expect(board.translation().y).toBe(16);
+    }finally{runtime.destroy();disposeStageResources(model.group);physics.getWorld()!.free();}
+  });
   it('registers all names, a hundred prizes and the twenty-prize rest stage',async()=>{
     vi.stubGlobal('localStorage',{getItem:()=>null,setItem:()=>{}});
     let total=0;
@@ -285,7 +368,7 @@ const f=await fixture(9);try{
     }
   },15000);
   it('updates unsaved placeholders and preserves actual editor saves',()=>{
-    const draft=structuredClone(stages[3]);delete draft.properties!.naraRevision;draft.name='Generated placeholder';draft.objects=[];
+    const draft=structuredClone(stages[3]);delete draft.customSaved;delete draft.properties!.naraRevision;delete draft.properties!.editorPublished;delete draft.properties!.userSaved;draft.name='Generated placeholder';draft.objects=[];
     expect(applyRequestedStageUpdates(draft,7,2,3).name).toBe('Bowing Deer');
     const save=structuredClone(draft);save.customSaved=true;save.properties!.userSaved=true;
     const original=JSON.stringify(save.objects.filter(o=>o.type!=='collectible'));

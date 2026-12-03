@@ -49,6 +49,7 @@ import {KyotoLevel} from './world-07/KyotoLevel';
 import {stabilizeNeonSurfaces} from './world-07/NeonSurfaces';
 import {createNaraModel} from './world-07/NaraModels';
 import {NaraLevel} from './world-07/NaraLevel';
+import {trimSushiBridgeJoins} from '../rendering/SushiBridgeJoins';
 import {createOsakaModel} from './world-07/OsakaModels';
 import {TokyoLevel} from './world-07/TokyoLevel';
 import {createTokyoModel} from './world-07/TokyoModels';
@@ -4750,6 +4751,10 @@ export class LevelBuilder {
             const owns=osaka?.attach(obj,decResult.group,decResult.meshes);
             if(owns){if(obj.properties?.hasCollision===true)collidableMeshes.push(...decResult.meshes);}
             else if(obj.properties?.hasCollision===true)for(const mesh of decResult.meshes)attachTerrain(mesh,true);
+            if(data.world===7&&data.level===3&&data.stage===4&&asturiasModel==='osaka_path'){
+              const islands=data.objects.filter(o=>o.type==='cylinder');
+              for(const mesh of decResult.meshes)trimSushiBridgeJoins(mesh,islands);
+            }
             break;
           }
           if(typeof asturiasModel==='string'&&asturiasModel.startsWith('nara_')) {

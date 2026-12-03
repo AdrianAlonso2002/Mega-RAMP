@@ -33,6 +33,8 @@
   to { transform: rotate(360deg) translateX(var(--bird-radius)); }
 }
 .overworld-container .map-video-crt-overlay {
+  /* Above the cloud blanket (6), below interactive world/level markers (8/10). */
+  z-index: 7;
   /* Static phosphor mask and scanlines: no animated flicker or full-map blur. */
   background:
     radial-gradient(ellipse at 50% 45%, transparent 40%, #10202c55 100%),
@@ -42,6 +44,18 @@
   opacity: 1;
   transition: opacity .3s ease;
 }
+.overworld-container .map-clouds-canvas {
+  transform-origin: 50% 50%;
+  /* Reuse the painted texture: no canvas redraw, animated filter or JS loop. */
+  animation: map-clouds-breathe 10s ease-in-out infinite;
+}
+@keyframes map-clouds-breathe {
+  0%, 100% { transform: translate(-7px, 3px) scale(1.012, 1.008); }
+  50% { transform: translate(7px, -3px) scale(1.026, 1.02); }
+}
+.overworld-container.map-ambient-paused .map-clouds-canvas { animation-play-state: paused; }
+.overworld-container.map-ambient-static .map-clouds-canvas { animation: none; transform: none; }
+.overworld-container .map-clouds-canvas.map-clouds-empty { display: none; animation: none; }
 .overworld-container .map-controls-hud { gap: 8px; top: 22px; left: 22px; }
 .overworld-container .btn-map-hud {
   min-height: 44px;

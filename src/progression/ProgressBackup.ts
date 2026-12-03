@@ -1,4 +1,5 @@
-import {MEDALS, type BallFinish, type Medal} from '../features/rewards/Medals';
+import {validateMinigameStats,MINIGAME_BALLS,type MinigameBall} from '../features/minigames/MinigameData';
+import {MEDALS, BALL_FINISHES, type BallFinish, type Medal} from '../features/rewards/Medals';
 import type {
   GameProgress,
   LevelRecord,
@@ -30,7 +31,9 @@ export function validateProgress(input: unknown): GameProgress {
     levelRecords: {},
   };
   if(input.admin!==undefined){assert(typeof input.admin==='boolean');out.admin=input.admin;}
-  if(input.ballFinish!==undefined){assert(input.ballFinish==='clear'||MEDALS.includes(input.ballFinish as Medal));out.ballFinish=input.ballFinish as BallFinish;}
+  if(input.ballFinish!==undefined){assert(BALL_FINISHES.includes(input.ballFinish as BallFinish));out.ballFinish=input.ballFinish as BallFinish;}
+  if(input.minigameRewards!==undefined){assert(Array.isArray(input.minigameRewards)&&input.minigameRewards.length<=3&&input.minigameRewards.every(v=>MINIGAME_BALLS.includes(v as MinigameBall)));out.minigameRewards=[...new Set(input.minigameRewards as MinigameBall[])];}
+  if(input.minigames!==undefined)out.minigames=validateMinigameStats(input.minigames);
   for (const [w, levels] of Object.entries(input.worlds)) {
     assert(/^[1-8]$/.test(w) && object(levels));
     out.worlds[w] = {};

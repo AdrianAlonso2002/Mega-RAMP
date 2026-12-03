@@ -1,4 +1,4 @@
-import publishedEditorStages from '../editor-saved/world-08.json';
+import publishedEditorStages from '../editor-saved/world-08-02.json';
 import {registerStageSet} from '../StageRegistry';
 import { FJORD_NAMES, FJORD_BUDGETS, FJORD_REVISION } from "./FjordRoutes";
 import type { LevelData, LevelObjectData, Vector3Data } from "../LevelTypes";

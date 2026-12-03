@@ -15,7 +15,8 @@
     "qa:serve": "vite --config scripts/qa/vite.config.ts",
     "qa:ui": "node scripts/qa/check-responsive.mjs",
     "qa:runtime": "node scripts/qa/check-runtime.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "art:minigames": "node scripts/build-minigame-art.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.15.0",

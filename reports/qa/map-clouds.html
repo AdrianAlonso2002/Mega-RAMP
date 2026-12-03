@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[],check=(c,m)=>{if(!c)errors.push(m);};window.addEventListener('error',e=>errors.push(e.message));
+localStorage.clear();const root=document.querySelector('#app'),p=new ProgressionManager(),state=new GameState();
+const callbacks={onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),frame=()=>new Promise(r=>requestAnimationFrame(r));
+try{
+ if(screen.endsWith('low'))p.setGraphicsQuality('low');else p.setGraphicsQuality(screen.endsWith('medium')?'medium':'high');
+ localStorage.setItem('mega-ramp-visual-effects','reduced'); // Old hidden preferences must not stop motion.
+ const options=new UIManager(root,state,p,callbacks);options.renderScreen('options');check(!document.querySelector('#select-visual-effects'),'Effects option still exists');
+ const ui=new UIManager(root,state,p,callbacks);ui.renderScreen('world-select');const map=ui.overworldMap,canvas=document.querySelector('.map-clouds-canvas'),overlay=document.querySelector('.map-video-crt-overlay'),hubs=document.querySelector('.map-world-hubs-layer');
+ const image=document.querySelector('#map-bg-image');for(let i=0;i<80&&!image.complete;i++)await wait(25);
+ check(+getComputedStyle(overlay).zIndex>+getComputedStyle(canvas).zIndex,'VHS is below the clouds');check(+getComputedStyle(overlay).zIndex<+getComputedStyle(hubs).zIndex,'VHS covers the markers');
+ check(getComputedStyle(overlay).pointerEvents==='none','VHS intercepts controls');
+ const animated=!screen.endsWith('low'),animation=canvas.getAnimations().find(a=>a.animationName==='map-clouds-breathe');
+ if(animated){check(Boolean(animation),'Missing cloud animation');animation.pause();animation.currentTime=0;await frame();const before=getComputedStyle(canvas).transform;animation.currentTime=5000;await frame();const after=getComputedStyle(canvas).transform;check(after!==before,'Clouds do not move');check((new DOMMatrix(after).a-new DOMMatrix(before).a)*4128>40,'Motion is still too subtle');animation.play();const current=animation.currentTime;await wait(250);check(animation.currentTime>current,'Animation is not running');}
+ else check(!animation,'Cloud motion active in static/reduced mode');
+ let redraws=0;const render=map.renderClouds.bind(map);map.renderClouds=(...args)=>{redraws++;return render(...args);};await wait(250);check(redraws===0,'Clouds are repainted during idle motion');
+ if(animated){Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));check(getComputedStyle(canvas).animationPlayState==='paused','Hidden cloud animation keeps running');delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));}
+ document.querySelectorAll('.cloud-transition').forEach(n=>n.remove());
+}catch(e){errors.push(e.stack||e.message);}
+const result=document.createElement('pre');result.id='review-result';result.hidden=true;result.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:false,errors});document.body.append(result);
+</script></body></html>

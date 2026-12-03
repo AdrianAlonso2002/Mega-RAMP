@@ -1,12 +1,12 @@
-import publishedEditorStages from '../editor-saved/world-05.json';
+import publishedEditorStages from '../editor-saved/world-05-04.json';
 import {registerStageSet} from '../StageRegistry';
 import {Vector3} from "three";
 import type {LevelData,Vector3Data} from "../LevelTypes";
 import {AsturiasLayout,v} from "./AsturiasLayout";
 import {roundedSellaRoute} from "./SellaRoute";
 import {CovadongaPath,mineJunctions,mineOffset,stretchMineRoute} from "./CovadongaPath";
-import {WORLD_04_LEVEL_04_STAGES} from "../world-04/level-04-stages";
-import {WORLD_05_LEVEL_02_STAGES} from "./level-02-stages";
+import mallWallTemplate from "../editor-saved/world-04-04.json?stage=4_4_4";
+import cangasObjectsTemplate from "../editor-saved/world-05-02.json?stage=5_2_5";
 import {createBackRoundRoute} from "./BackRoundRoute";
 
 const zero=v(0,0,0),unit=v(1,1,1);
@@ -46,8 +46,8 @@ export const WORLD_05_LEVEL_04_STAGES:Record<number,LevelData>={
   1:stage(1,v(0,13.12,24),100,l=>roadStage(l,busRoad1,12),{covadongaMode:"bus",minimumTravelTime:15,boardAtSpawn:false}),
   2:stage(2,v(0,33.12,16),160,l=>roadStage(l,busRoad2,5.4),{covadongaMode:"bus",minimumTravelTime:30,boardAtSpawn:true}),
   3:stage(3,v(0,43.12,16),170,l=>roadStage(l,busRoad3,10.8,true),{covadongaMode:"bus",minimumTravelTime:30,boardAtSpawn:true}),
-  4:stage(4,{...WORLD_04_LEVEL_04_STAGES[4].spawn},110,l=>{
-    for(const original of WORLD_04_LEVEL_04_STAGES[4].objects) {
+  4:stage(4,{...mallWallTemplate.spawn},110,l=>{
+    for(const original of mallWallTemplate.objects) {
       const o=structuredClone(original);o.id=o.id.replace(/^w4s44-/,"w5s44-");
       if(o.type==="platform" || o.type==="moving-platform") o.properties={...o.properties,theme:"custom_color",customColor:o.id.includes("wall") ? "#8c9580":"#bec4b0"};
       if(o.type!=="decoration") l.objects.push(o);
@@ -58,7 +58,7 @@ export const WORLD_05_LEVEL_04_STAGES:Record<number,LevelData>={
     }
   }),
   5:stage(5,v(0,1.12,14),95,l=>{
-    for(const original of WORLD_05_LEVEL_02_STAGES[5].objects) {
+    for(const original of cangasObjectsTemplate.objects) {
       const o=structuredClone(original);o.id=o.id.replace(/^w5s25-/,"w5s45-");
       if(o.properties?.subType==="asturias_sign") o.properties={...o.properties,label:"PICOS DE COVADONGA",caption:"ENOL · ERCINA · LA SANTINA"};
       l.objects.push(o);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LondonBatch } from '../world-06/LondonModels';
 import type { LevelObjectData } from '../LevelTypes';
 import { createKyotoModel } from './KyotoModels';
+import { naraRotorSolids } from './NaraRotorCollider';
 import { bowlHeight, naraFloatHeight, naraSweep, naraTrainPose, naraDoorOpen, NARA_DOOR_TIME } from './NaraRoutes';
 
 const wood = 0x76503a, dark = 0x3e423b, stone = 0xa5aa96, cream = 0xe3d6b6, moss = 0x6b8052, bronze = 0x74654b;
@@ -204,10 +205,10 @@ export function createNaraModel(obj: LevelObjectData, quality: string='medium'):
       for(let i=0;i<Math.floor(length/.8);i++)b.box(.035,.008,width-.1,-length/2+.4+i*.8,.006,0,0x7d6547);break;
     }
     case 'rotor': {
-      const neon=p.neonRotor===true,accent=Number(p.neonAccent??0x73e5f2),length=Number(p.length??8);
+      const neon=p.neonRotor===true,accent=Number(p.neonAccent??0x73e5f2),length=Number(p.length??8),width=Number(p.width??.45);
       b.cylinder(.25,2.6,0,1.3,0,neon?0x273f58:wood);const arm=new THREE.Group(),a=new LondonBatch();arm.name='nara-sweep-arm';arm.position.y=.8;
-      a.box(length,.35,.45,0,0,0,neon?0x354d69:0xa16d47);for(const x of [-1,1])a.box(.3,.42,.52,x*(length/2-.2),0,0,neon?accent:0xb99a65,neon?'glow':'solid');
-      if(neon){a.box(length-.3,.05,.46,0,.16,0,accent,'glow');b.ring(.34,.055,0,2.55,0,accent,true,'glow');b.ring(.34,.055,0,.2,0,accent,true,'glow');}
+      naraRotorSolids(obj).forEach((box,index)=>a.box(box.length,box.height,box.width,box.x,0,0,index===0?(neon?0x354d69:0xa16d47):(neon?accent:0xb99a65),index!==0&&neon?'glow':'solid'));
+      if(neon){a.box(length-.3,.05,width+.01,0,.16,0,accent,'glow');b.ring(.34,.055,0,2.55,0,accent,true,'glow');b.ring(.34,.055,0,.2,0,accent,true,'glow');}
       a.finish(arm);group.add(arm);break;
     }
     case 'jump_pad': {

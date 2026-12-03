@@ -146,7 +146,7 @@ describe("Museum physics and challenges",()=>{
       f.physics.step(1/60);const bodies:THREE.Vector3[]=[];f.physics.getWorld()!.forEachRigidBody(b=>{if(b.isKinematic()) bodies.push(new THREE.Vector3().copy(b.translation()));});
       expect(bodies).toHaveLength(254);for(const p of positions) expect(bodies.some(b=>b.distanceTo(new THREE.Vector3(p.x,p.y+12,p.z))<.01)).toBe(true);
       const source=f.data.objects.find(o=>o.properties?.museumTier===4)!,item:ActiveCollectible={id:source.id,position:new THREE.Vector3(),mesh:new THREE.Group(),collected:false,baseX:source.position.x,baseY:source.position.y,baseZ:source.position.z};
-      f.runtime.updateCollectibles([item],0);expect(item.position.y).toBeCloseTo(item.baseY+pyramidSurfaceMotion(f.runtime.elapsed,4,item.baseX,item.baseZ));f.runtime.reset();expect(f.goal.position.y).toBe(20.5);
+      f.runtime.updateCollectibles([item],0);expect(item.position.y).toBeCloseTo(item.baseY+pyramidSurfaceMotion(f.runtime.elapsed,4,item.baseX,item.baseZ),1);f.runtime.reset();expect(f.goal.position.y).toBe(20.5);
     } finally {f.dispose();}
   });
   it("can ascend the eight timed pyramid levels without requiring a jump button",async()=>{

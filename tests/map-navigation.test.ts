@@ -1,7 +1,8 @@
 import {afterEach,describe,it,expect,vi} from 'vitest';
 import {pendingMapLevel} from '../src/ui/MapProgress';
 import {OverworldMap} from '../src/ui/OverworldMap';
-afterEach(()=>vi.unstubAllGlobals());
+import {ProgressionManager} from '../src/progression/ProgressionManager';
+afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 function harness(width=400,height=800){
  const viewport=Object.assign(new EventTarget(),{style:{cursor:''},clientWidth:width,clientHeight:height,getBoundingClientRect:()=>({left:10,top:20})}),win=Object.assign(new EventTarget(),{innerWidth:width,innerHeight:height});
  vi.stubGlobal('window',win);vi.stubGlobal('document',new EventTarget());
@@ -12,6 +13,16 @@ function harness(width=400,height=800){
  return {map,viewport,win,touch,frames};
 }
 describe('map progress and mobile zoom',()=>{
+ it.each(['test','normal'])('reveals M8 without leaving M7 after a %s completion',mode=>{
+  vi.useFakeTimers();const memory=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>memory.set(k,v)});
+  const progression=new ProgressionManager();for(let w=1;w<=7;w++)for(let l=1;l<=4;l++)if(w<7||l<4)progression.completeLevel(w,l);
+  progression.markNodeSeen('w7');for(let l=1;l<=4;l++)progression.markNodeSeen(`w7-l${l}`);
+  expect(progression.isWorldUnlocked(8)).toBe(false);
+  if(mode==='test')progression.completeLevel(7,4);else{for(let s=1;s<=10;s++)progression.completeStage(7,4,s,10,0);progression.recordLevelCompletion(7,4,100,0,'rony',{fullRun:true,deaths:0});}
+  const map=Object.assign(Object.create(OverworldMap.prototype),{progression,activeWorldId:7,isOverview:false,isDestroyed:false,playWorldCloudDissipation:vi.fn()});
+  map.checkNewlyUnlockedAnimation();vi.advanceTimersByTime(400);
+  expect(progression.isWorldUnlocked(8)).toBe(true);expect(map.playWorldCloudDissipation).toHaveBeenCalledWith(expect.objectContaining({id:8}));expect(progression.getSeenNodes()).toContain('w8');
+ });
  it('finds the next pending level across world boundaries and returns an overview after all 32',()=>{
   expect(pendingMapLevel({isLevelCompleted:()=>false})).toEqual({world:1,level:1});
   expect(pendingMapLevel({isLevelCompleted:(w,l)=>w<5||w===5&&l<3})).toEqual({world:5,level:3});

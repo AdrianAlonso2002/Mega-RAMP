@@ -34,7 +34,7 @@ describe('Selectable chase camera and stage departure framing',()=>{
     const custom=structuredClone(stages[8]);custom.properties={spawnYaw:1.2};expect(stageStartYaw(custom)).toBe(1.2);
   });
   it('does not infer a heading from a floor or a nearby goal',()=>{
-    const data=structuredClone(stages[8]);data.spawn={x:0,y:1,z:0};data.objects=[{id:'goal',type:'goal',position:{x:40,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}];
+    const data=structuredClone(stages[8]);data.spawn={x:0,y:1,z:0};delete data.properties?.spawnYaw;data.objects=[{id:'goal',type:'goal',position:{x:40,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}}];
     const floor=new THREE.Mesh(new THREE.BoxGeometry(40,1,4),new THREE.MeshBasicMaterial());floor.position.set(15,-.25,0);floor.updateMatrixWorld();
     expect(stageStartYaw(data,[floor])).toBe(0);floor.geometry.dispose();(floor.material as THREE.Material).dispose();
   });

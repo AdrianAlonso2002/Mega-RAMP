@@ -1,40 +1,60 @@
 import type {LevelData} from '../levels/LevelTypes';
 export interface ArtDirection {
-  sky:number;ground:number;sun:number;fill:number;horizon:number;
-  ambient:number;sunIntensity:number;fillIntensity:number;exposure:number;
-  sunOffset:readonly [number,number,number];interior:boolean;dark:boolean;weather:'motes'|'snow'|'petals'|'none';
+ sky:number;ground:number;sun:number;fill:number;horizon:number;
+ ambient:number;sunIntensity:number;fillIntensity:number;exposure:number;fogDensity:number;
+ sunOffset:readonly [number,number,number];interior:boolean;dark:boolean;weather:'motes'|'snow'|'petals'|'none';
 }
-const PALETTES=[
-  [0xfff3df,0x69513d,0xffdfac,0xb4cede,0xc6ccb3],
-  [0xdff4ff,0x92764f,0xffe7bc,0x8cc8dc,0xb1d4d3],
-  [0xe1eee4,0x3e5141,0xffedd0,0xa8c5bf,0xa9c4b6],
-  [0xe8eef6,0x555865,0xffe3bf,0xb2bfd3,0xc5c9cb],
-  [0xe4f0ed,0x345248,0xffedcf,0xa0c9c8,0xb2c9be],
-  [0xe7edf8,0x525767,0xffdfb4,0xa5bfd7,0xcbd4df],
-  [0xffebef,0x765b61,0xffe2bc,0xc6bedc,0xe4cbd8],
-  [0xd3e9f3,0x33546c,0xd3ecff,0x86b8ce,0xb4d1dc]
-] as const;
+type Palette=Omit<ArtDirection,'interior'|'dark'>;
+// One existing hemisphere, sun and fill: the profiles add no lights or render passes.
+const BASE:readonly Palette[]=[
+ {sky:0xfff3e3,ground:0x73634f,sun:0xffe6c2,fill:0xb4cbdc,horizon:0xc9d2bc,ambient:1.07,sunIntensity:1.42,fillIntensity:.35,exposure:1.02,fogDensity:.0016,sunOffset:[24,38,18],weather:'motes'},
+ {sky:0xe6f6ff,ground:0x9c8966,sun:0xffe7be,fill:0x88c8df,horizon:0xb3d6d9,ambient:1.02,sunIntensity:1.76,fillIntensity:.4,exposure:1.02,fogDensity:.0015,sunOffset:[28,44,16],weather:'motes'},
+ {sky:0xe9efe2,ground:0x655f46,sun:0xf5e8c7,fill:0xa7beb0,horizon:0xb9c5ac,ambient:1.02,sunIntensity:1.28,fillIntensity:.34,exposure:1.02,fogDensity:.0021,sunOffset:[26,36,16],weather:'motes'},
+ {sky:0xe5edf5,ground:0x66616a,sun:0xffe1c5,fill:0xa4b8d2,horizon:0xbac4ce,ambient:1.02,sunIntensity:1.34,fillIntensity:.33,exposure:1.02,fogDensity:.0019,sunOffset:[25,35,18],weather:'motes'},
+ {sky:0xdeeee8,ground:0x435f53,sun:0xe5efdf,fill:0x91c3bd,horizon:0xa7c3b9,ambient:1.12,sunIntensity:1.02,fillIntensity:.43,exposure:1.02,fogDensity:.0031,sunOffset:[-24,42,18],weather:'motes'},
+ {sky:0xe6edf8,ground:0x596477,sun:0xe2eafb,fill:0xa5bedf,horizon:0xbdcede,ambient:1.05,sunIntensity:1.12,fillIntensity:.36,exposure:1.02,fogDensity:.0023,sunOffset:[-24,32,18],weather:'snow'},
+ {sky:0xffeff2,ground:0x74616b,sun:0xffe8d1,fill:0xc9c3e0,horizon:0xe4cfd8,ambient:1.05,sunIntensity:1.25,fillIntensity:.34,exposure:1.02,fogDensity:.0019,sunOffset:[24,38,18],weather:'petals'},
+ {sky:0xd3e8f4,ground:0x39556e,sun:0xe1efff,fill:0x93bed9,horizon:0xaac7db,ambient:1.08,sunIntensity:1.26,fillIntensity:.4,exposure:1.01,fogDensity:.0029,sunOffset:[-32,45,20],weather:'snow'},
+];
+// N1..N4; deliberately restrained differences within a recognisable world palette.
+const LEVELS:readonly (readonly Partial<Palette>[])[]=[
+ // M1 · Villamanta: calle, parroquia, polideportivo, plaza al atardecer.
+ [{},{sun:0xffe0b7,sunIntensity:1.3,fillIntensity:.38},{sky:0xeaf4f5,sun:0xffedcf,sunIntensity:1.52,horizon:0xc5d5c6},{sun:0xffc99e,sky:0xf5e8e1,horizon:0xd6c6ba,ambient:.98,sunIntensity:1.27,sunOffset:[-30,24,22]}],
+ // M2 · San Juan: apartamento, Alicante, playa, Fontana al atardecer.
+ [{sunIntensity:1.62},{sunIntensity:1.82,fill:0x93c6e2,horizon:0xb8d4dc},{sky:0xdff6fa,fill:0x82c9dc,horizon:0xa9d9d9},{sun:0xffc795,sky:0xf5e5dd,ground:0x897562,horizon:0xd2c7bd,ambient:.97,sunIntensity:1.48,sunOffset:[-30,23,22]}],
+ // M3 · Mesegal: casina, era, río y valle de Ovejuela.
+ [{sun:0xffe7c7},{sky:0xeef1e3,sunIntensity:1.38,horizon:0xc9ccb0},{fill:0x9bbdb5,sunIntensity:1.2,horizon:0xadc4b7,fogDensity:.0024},{sky:0xdfeae3,sun:0xeaf0df,sunIntensity:1.13,fill:0x9dbcb7,horizon:0xaac1b6,fogDensity:.0026}],
+ // M4 · Carabanchel: barrio, atardecer urbano, parque, centro comercial.
+ [{},{sun:0xffc3a0,sky:0xeee4e7,horizon:0xcbbfc6,ambient:.98,sunIntensity:1.24,sunOffset:[-30,23,22]},{sky:0xe3eee9,ground:0x5d6860,fill:0xa1bfb5,horizon:0xb6c9bf},{sun:0xffdeb8,fill:0xaabbd5,sunIntensity:1.24,horizon:0xc5c8d0}],
+ // M5 · Asturias: Oviedo cálido, Cangas, Sella húmedo, Covadonga fría.
+ [{sun:0xffd7b4,sky:0xe9eee5,horizon:0xbbc8bc,sunIntensity:1.08,sunOffset:[-30,28,22]},{sun:0xf0edde,sunIntensity:1.12,fill:0x9ac4b9},{sky:0xd8ebe7,sun:0xdcece2,fill:0x85beb9,horizon:0x9fbfb6,fogDensity:.0034},{sky:0xdce9ed,ground:0x4b6067,sun:0xddebf5,fill:0x9dbfce,horizon:0xadc4cd,sunIntensity:.98,fogDensity:.0032}],
+ // M6 · Londres: invierno, museo, Oxford cálido, Big Ben al atardecer.
+ [{},{sun:0xffdab0,fill:0xa7bddd,horizon:0xc8ccd4},{sun:0xffe6cb,sky:0xe9eff8,horizon:0xc4d1df,sunIntensity:1.2},{sun:0xffd1a1,sky:0xe0e7f2,fill:0x9fb9dc,horizon:0xb9c5d5,ambient:1,sunIntensity:1.12,sunOffset:[-30,22,22]}],
+ // M7 · Japón: Kioto rosado, Nara natural, Osaka nocturno, Tokio neón.
+ [{},{sky:0xeff3ed,ground:0x636b5d,sun:0xffe7c7,fill:0xc0cbbb,horizon:0xd4d7c6},
+  {sky:0x99b5d8,ground:0x202c44,sun:0xc5d9f3,fill:0xd49bc8,horizon:0x2b3d58,ambient:.98,sunIntensity:.88,fillIntensity:.34,exposure:1.04,sunOffset:[-24,38,18],weather:'none',fogDensity:.002},
+  {sky:0xa4c2e0,ground:0x263650,sun:0xd2e6ff,fill:0xdcaed4,horizon:0x354c66,ambient:1.04,sunIntensity:.94,fillIntensity:.37,exposure:1.04,sunOffset:[-24,38,18],weather:'none',fogDensity:.0019}],
+ // M8 · Noruega: montañas, fiordos, Oslo, auroras nocturnas.
+ [{},{sky:0xcce6ee,ground:0x335463,sun:0xebf2fa,fill:0x91c4d2,horizon:0x9dbfce,sunIntensity:1.3,fogDensity:.0031},
+  {sky:0xd7e6ef,ground:0x4a6173,sun:0xffe6c6,fill:0xa1c5dc,horizon:0xb1c9d8,sunIntensity:1.21,fogDensity:.0027},
+  {sky:0x172b46,ground:0x293d53,sun:0xc9e7ff,fill:0x97d7c7,horizon:0x203e53,ambient:1.04,sunIntensity:1.04,fillIntensity:.42,exposure:1.04,fogDensity:.0028}],
+];
 export function artDirection(world:number,level:number,data?:LevelData|null):ArtDirection {
-  const p=PALETTES[Math.max(0,Math.min(7,world-1))],name=(data?.name??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-  const dark=Boolean(data?.properties?.pitchBlack)||name==='ruta nocturna'||(world===3&&level===4&&data?.stage===9);
-  const interior=/museum|library|underground|tinieblas|great hall|bear inn|souvenir|mercadona|carrefour|alimerka|primark|mina|cine|m&s/.test(name)||world===6&&level===2;
-  const neon=world===7&&level>=3;
-  if(world===8&&level===4)return {sky:0x12243e,ground:0x24394e,sun:0xc1e4ff,fill:0x8de3c4,horizon:0x18354a,ambient:1.05,sunIntensity:1.1,fillIntensity:.45,exposure:1.05,sunOffset:[-32,45,20],interior:false,dark:false,weather:'snow'};
-  if(world===8&&level===3)return {sky:0xc9dfe8,ground:0x3f586b,sun:0xffe5bc,fill:0x9bc5d6,horizon:0xb3c9d7,ambient:1.12,sunIntensity:1.25,fillIntensity:.4,exposure:1,sunOffset:[-32,45,20],interior:false,dark:false,weather:'snow'};
-  if(world===8&&level===2)return {sky:0xc3e4eb,ground:0x294f65,sun:0xffe5bd,fill:0x8fc7d7,horizon:0x9dbfcc,ambient:1.1,sunIntensity:1.3,fillIntensity:.4,exposure:1,sunOffset:[-32,45,20],interior:false,dark:false,weather:'snow'};
-  if(world===8&&level===1)return {sky:0xc5dfed,ground:0x34516a,sun:0xe5efff,fill:0x94bfd7,horizon:0xadcbdc,ambient:1.1,sunIntensity:1.25,fillIntensity:.38,exposure:1,sunOffset:[-32,45,20],interior:false,dark:false,weather:'snow'};
-  if(world===7&&level===4)return {sky:0x99b9df,ground:0x1f2e49,sun:0xd2e5ff,fill:0xe7aed0,horizon:0x314762,ambient:1.05,sunIntensity:.9,fillIntensity:.35,exposure:1.05,sunOffset:[-24,38,18],interior:false,dark:false,weather:'none'};
-  if(world===7&&level===3)return {sky:0x99b8dd,ground:0x19253e,sun:0xc2d5f1,fill:0xda8fc5,horizon:0x263753,ambient:.95,sunIntensity:.85,fillIntensity:.32,exposure:1.04,sunOffset:[-24,38,18],interior:false,dark:false,weather:'none'};
-  const mood=[['warm','warm','clear','dusk'],['clear','warm','clear','dusk'],['warm','clear','forest','forest'],['warm','dusk','forest','interior'],['dusk','warm','forest','cold'],['cold','interior','warm','dusk']][world-1]?.[level-1]??'warm';
-  const sunColors=[0xffdeb0,0xffd49a,0xe1edc4,0xffc7ad,0xd3e6d6,0xd9e4f4,0xffd2bd,0xd3ecff];
-  const sunStrength=[1.5,1.9,1.25,1.3,1.05,1.1,1.25,1.25];
-  const fillColors=[0xaac6db,0x86c5e3,0x8dbdb2,0x9faed4,0x86b9b3,0x9db3d4,0xbc9fd1,0x86b8ce];
-  const tint=mood==='dusk'?0xffc298:mood==='interior'?0xffdab6:sunColors[world-1]??p[2];
-  const fill=mood==='interior'?0xa8bfd6:fillColors[world-1]??p[3];
-  return {sky:neon ? 0x8eb3d1:p[0],ground:p[1],sun:tint,fill:neon ? 0xd89bd4:fill,horizon:p[4],
-    ambient:interior ? .95:world===5?1.15:mood==='dusk'?.92:1.02,sunIntensity:interior ? .65:sunStrength[world-1]??1.4,fillIntensity:interior ? .28:world===5?.45:.36,
-    exposure:dark ? 1:interior ? 1.08:1.02,sunOffset:interior ? [16,32,10]:mood==='dusk'?[-30,22,22]:world===6 ? [-24,32,18]:[24,38,18],
-    interior,dark,weather:interior||dark ? 'none':world===6||world===8 ? 'snow':world===7&&level<3 ? 'petals':'motes'};
+ const w=Math.max(0,Math.min(7,world-1)),l=Math.max(0,Math.min(3,level-1));
+ const result:ArtDirection={...BASE[w],...LEVELS[w][l],interior:false,dark:false};
+ const name=(data?.name??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
+ // The museums/palaces alongside Norway's outdoor tracks are landmarks, not interiors.
+ result.interior=(world<=6||world===7&&level<3)&&/museum|library|underground|tinieblas|great hall|bear inn|souvenir|mercadona|carrefour|alimerka|primark|mina|cine|m&s/.test(name)||world===6&&level===2;
+ result.dark=Boolean(data?.properties?.pitchBlack)||name==='ruta nocturna'||world===3&&level===4&&data?.stage===9;
+ if(result.interior)Object.assign(result,{sun:0xffdfbb,fill:0xa9bed7,ambient:.98,sunIntensity:.66,fillIntensity:.3,exposure:1.06,sunOffset:[16,32,10],fogDensity:0,weather:'none'});
+ if(result.dark)Object.assign(result,{fogDensity:0,weather:'none'});
+ return result;
+}
+/** Applied once to the panorama, never to the character or playable surfaces. */
+export function panoramaStyle(world:number,level:number){
+ const art=artDirection(world,level),neon=world===7&&level>=3;
+ return {tint:neon?0x101c3b:art.sky,tintOpacity:world===7&&level===3?.6:world===7&&level===4?.18:world===8?.045:.025,
+  haze:art.horizon,hazeOpacity:world===8?.36:world===5?.34:.28};
 }
 export type SurfaceFamily='wood'|'stone'|'metal'|'paintedMetal'|'food'|'plastic'|'cloth'|'glass'|'liquid'|'foliage'|'ice'|'neutral';
 export function surfaceFamily(hint:string):SurfaceFamily {

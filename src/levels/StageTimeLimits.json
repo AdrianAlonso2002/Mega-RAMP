@@ -1206,73 +1206,73 @@
   },
   "7_1_1": {
     "name": "Cuadrado7",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 5
   },
   "7_1_2": {
     "name": "Torii Gates",
-    "seconds": 135,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_3": {
     "name": "Bamboo Forest",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_4": {
     "name": "Cherry Blossoms",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_5": {
     "name": "Objetos25",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 10
   },
   "7_1_6": {
     "name": "Geisha District",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_7": {
     "name": "Tea Ceremony",
-    "seconds": 120,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_8": {
     "name": "Golden Pavilion",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_9": {
     "name": "Katana Dojo",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_1_10": {
     "name": "Kitsune Shrine",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 180,
+    "challengeSeconds": 120
   },
   "7_2_1": {
     "name": "Train to Nara",
-    "seconds": 135,
-    "challengeSeconds": 80
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "7_2_2": {
     "name": "Salto7",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_2_3": {
     "name": "Bowing Deer",
-    "seconds": 90,
-    "challengeSeconds": 50
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_2_4": {
     "name": "Deer Crackers",
     "seconds": 60,
-    "challengeSeconds": 35
+    "challengeSeconds": 30
   },
   "7_2_5": {
     "name": "Objetos26",
@@ -1281,128 +1281,128 @@
   },
   "7_2_6": {
     "name": "Giant Lanterns",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_2_7": {
     "name": "Mochi Pounding",
-    "seconds": 90,
-    "challengeSeconds": 50
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_2_8": {
     "name": "Pagoda Climb",
-    "seconds": 135,
-    "challengeSeconds": 85
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_2_9": {
     "name": "Koi Pond",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_2_10": {
     "name": "Great Buddha",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_3_1": {
     "name": "Takoyaki Stand",
-    "seconds": 135,
-    "challengeSeconds": 80
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_3_2": {
     "name": "Glico Man",
-    "seconds": 135,
-    "challengeSeconds": 80
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "7_3_3": {
     "name": "Correr7",
-    "seconds": 255,
-    "challengeSeconds": 160
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "7_3_4": {
     "name": "Conveyor Sushi",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_3_5": {
     "name": "Objetos27",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 10
   },
   "7_3_6": {
     "name": "Neon Canal",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_3_7": {
     "name": "Ramen Shop",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_3_8": {
     "name": "Universal Park",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_3_9": {
     "name": "Ninja Trap",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "7_3_10": {
     "name": "Osaka Castle",
-    "seconds": 90,
-    "challengeSeconds": 50
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_4_1": {
     "name": "Shibuya Crossing",
-    "seconds": 90,
-    "challengeSeconds": 65
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "7_4_2": {
     "name": "Claw Machine",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "7_4_3": {
     "name": "Pachinko Pinball",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_4_4": {
     "name": "Muro7",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_4_5": {
     "name": "Objetos28",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 10
   },
   "7_4_6": {
     "name": "Vending Machines",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_4_7": {
     "name": "Capsule Hotel",
-    "seconds": 105,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_4_8": {
     "name": "Tokyo Drift",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "7_4_9": {
     "name": "Godzilla Attack",
-    "seconds": 165,
-    "challengeSeconds": 105
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "7_4_10": {
     "name": "Mount Fuji / Tokyo Tower",
-    "seconds": 195,
-    "challengeSeconds": 135
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "8_1_1": {
     "name": "Cuadrado8",
@@ -1411,48 +1411,48 @@
   },
   "8_1_2": {
     "name": "Trolltunga Cliff",
-    "seconds": 180,
-    "challengeSeconds": 110
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_1_3": {
     "name": "Glacier Hike",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_1_4": {
     "name": "Mountain Cabins",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_1_5": {
     "name": "Objetos29",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "8_1_6": {
     "name": "Pulpit Rock",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "8_1_7": {
     "name": "Snowy Peaks",
-    "seconds": 120,
-    "challengeSeconds": 90
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_1_8": {
     "name": "Avalanche Run",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 40,
+    "challengeSeconds": 20
   },
   "8_1_9": {
     "name": "Troll Cave",
-    "seconds": 90,
+    "seconds": 60,
     "challengeSeconds": 50
   },
   "8_1_10": {
     "name": "Lofoten Islands",
-    "seconds": 165,
-    "challengeSeconds": 100
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "8_2_1": {
     "name": "Steep Valley",

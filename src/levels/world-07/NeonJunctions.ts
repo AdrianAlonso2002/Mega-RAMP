@@ -90,7 +90,7 @@ export function trimNeonJunctions(root: THREE.Object3D): void {
   const candidates = paths.filter(
     (a) =>
       !a.owner.userData.neonJunctionsClipped &&
-      paths.some(
+      (a.owner.userData.neonSelfJunctions || paths.some(
         (b) =>
           a !== b &&
           a.bounds.intersectsBox(b.bounds) &&
@@ -100,9 +100,9 @@ export function trimNeonJunctions(root: THREE.Object3D): void {
           Math.min(a.bounds.max.z, b.bounds.max.z) -
             Math.max(a.bounds.min.z, b.bounds.min.z) >
             EPS,
-      ),
+      )),
   );
-  if (candidates.length < 2) return;
+  if (candidates.length < 2 && !candidates.some(a=>a.owner.userData.neonSelfJunctions)) return;
   const faces: Face[] = [],
     meshes = new Map<
       THREE.Mesh,
@@ -209,7 +209,8 @@ export function trimNeonJunctions(root: THREE.Object3D): void {
       candidates = new Set(occupied.flatMap((key) => cells.get(key) ?? []));
     for (const prior of candidates) {
       if (
-        prior.owner === face.owner ||
+        // Tight turns can overlap inside one authored ribbon, too.
+        (prior.owner === face.owner && !face.owner.userData.neonSelfJunctions) ||
         !face.bounds.intersectsBox(prior.bounds) ||
         face.normal.dot(prior.normal) < 0.999999 ||
         face.vertices.some(

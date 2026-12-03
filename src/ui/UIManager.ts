@@ -1,3 +1,5 @@
+import type {MinigameHub} from '../features/minigames/MinigameHub';
+import {miniBallHint} from '../features/minigames/MinigameData';
 import { assetUrl } from "../core/AssetUrl";
 import { optionalReadiness } from './OptionalReadiness';
 import {readProgressBackup} from '../progression/ProgressBackup';
@@ -8,7 +10,7 @@ import type { ProgressionManager } from "../progression/ProgressionManager";
 import type { GameState, GameScreen } from "../game/GameState";
 import { AudioManager } from "../audio/AudioManager";
 import { SpriteTextures } from "../rendering/SpriteTextures";
-import {MEDALS, MEDAL_NAMES, MEDAL_COLORS, BALL_UNLOCK_COUNT, medalIcon, type BallFinish} from '../features/rewards/Medals';
+import {MEDALS, BALL_FINISHES, BALL_NAMES, MEDAL_NAMES, MEDAL_COLORS, BALL_UNLOCK_COUNT, medalIcon, type BallFinish} from '../features/rewards/Medals';
 import { OverworldMap } from "./OverworldMap";
 import { CharacterPreview } from "./CharacterPreview";
 import {getCharacterSkins, getCharacterSkin} from '../player/CharacterSkins';
@@ -35,6 +37,7 @@ export interface UICallbacks {
 }
 
 export class UIManager {
+  private minigameHub:MinigameHub|null=null;
   private readonly loadingTips=new LoadingTipPicker();
   private readonly root: HTMLElement;
   private readonly audio = AudioManager.getInstance();
@@ -70,12 +73,12 @@ export class UIManager {
     if(this.destroyed)return;
     // Test/render-only consumers can keep using the synchronous screen renderer.
     if(!this.clouds){this.renderScreen(screen);return;}
-    const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options'];
+    const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options','minigames'];
     const initial=this.displayedScreen===undefined;
     const characterReturn=screen==='pause'&&this.displayedScreen==='character-select';
     if(initial||menus.includes(screen)||characterReturn){
       if(this.clouds.active)return;
-      const ranks:Partial<Record<GameScreen,number>>={title:0,options:1,'character-select':1,'world-select':1,'level-select':2,'stage-select':3};
+      const ranks:Partial<Record<GameScreen,number>>={title:0,options:1,'character-select':1,'world-select':1,'level-select':2,'stage-select':3,minigames:1};
       const back=characterReturn||screen==='title'||(ranks[screen]??0)<(ranks[this.displayedScreen!]??0);
       this.root.inert=true;this.root.setAttribute('aria-busy','true');
       void this.clouds.run(back?'back':'forward',async signal=>{
@@ -117,11 +120,12 @@ export class UIManager {
   }
 
   private renderScreen(screen:GameScreen):void {
+    this.minigameHub?.destroy();this.minigameHub=null;
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.displayedScreen=screen;this.screenReadiness=[];
     if(this.titleEntryFocusTimer!==undefined){clearTimeout(this.titleEntryFocusTimer);this.titleEntryFocusTimer=undefined;}
     if(screen==='title'&&!this.titleEntered)this.audio.stopMenuBGM();
-    else if(['title','world-select','level-select','stage-select','options'].includes(screen)||(screen==='character-select'&&this.charSelectOrigin==='title'))this.audio.startMenuBGM();
+    else if(['title','world-select','level-select','stage-select','options','minigames'].includes(screen)||(screen==='character-select'&&this.charSelectOrigin==='title'))this.audio.startMenuBGM();
     else if(['gameplay','loading','editor'].includes(screen))this.audio.stopMenuBGM();
     if (this.overworldMap) {
       this.overworldMap.destroy();
@@ -139,6 +143,20 @@ export class UIManager {
     this.root.innerHTML = "";
 
     switch (screen) {
+      case 'minigames': {
+        const ready=import('../features/minigames/MinigameHub').then(async({MinigameHub})=>{
+          if(this.destroyed||this.displayedScreen!=='minigames')return;
+          this.minigameHub=new MinigameHub(this.root,this.progression,()=>this.showScreen('title'),async(direction,prepare)=>{
+            if(this.destroyed||this.clouds?.active)return;
+            this.root.inert=true;this.root.setAttribute('aria-busy','true');
+            try{if(this.clouds)await this.clouds.run(direction,async()=>{if(!this.destroyed)await prepare();});else await prepare();}
+            finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');this.root.querySelector<HTMLElement>('.mini-board,button:not([disabled])')?.focus({preventScroll:true});}}
+          });
+          await this.minigameHub.ready;
+        });
+        this.screenReadiness.push(ready);break;
+      }
+
       case "title":
         this.renderTitleScreen();
         break;
@@ -219,13 +237,14 @@ export class UIManager {
             </div>
           </div>
 
-          <nav class="menu-button-group" aria-label="Acciones principales" style="--menu-action-count:${this.progression.isAdmin()?4:3}">
+          <nav class="menu-button-group" aria-label="Acciones principales" style="--menu-action-count:${this.progression.isAdmin()?5:4}">
             <button class="btn btn-main" id="btn-world-select">
               ${menuIcon('map')}<span class="menu-action-copy"><strong>Mundos</strong></span>
             </button>
             <button class="btn btn-menu" id="btn-char-select">
               ${menuIcon('ball')}<span class="menu-action-copy"><strong>Personajes</strong></span>
             </button>
+            <button class="btn btn-menu" id="btn-minigames">${menuIcon('minigames')}<span class="menu-action-copy"><strong>Minijuegos</strong></span></button>
             ${this.progression.isAdmin()?`<button class="btn btn-menu" id="btn-open-editor">
               ${menuIcon('hammer')}<span class="menu-action-copy"><strong>Editor 3D</strong></span>
             </button>`:''}
@@ -246,6 +265,7 @@ export class UIManager {
       getWorldById(this.state.selectedWorld).image??assetUrl('/assets/maps/overworld_master.jpg'),assetUrl('/assets/maps/overworld_master.jpg')
     ]));
 
+    this.root.querySelector('#btn-minigames')?.addEventListener('click',()=>this.showScreen('minigames'));
     this.root.querySelector("#btn-char-select")?.addEventListener("click", () => {
       this.charSelectOrigin='title';
       this.showScreen("character-select");
@@ -348,9 +368,10 @@ export class UIManager {
               <button class="btn btn-back" id="btn-back">⬅ Volver</button>
               <h2>Elige a tu Personaje</h2>
               <div class="ball-finish-picker" role="group" aria-label="Color de la bola">
-                ${(['clear',...MEDALS] as BallFinish[]).map(finish=>{
-                  const unlocked=this.progression.isBallUnlocked(finish),name=finish==='clear'?'Transparente':MEDAL_NAMES[finish];
-                  return `<button type="button" class="ball-finish-option ball-${finish}" data-ball-finish="${finish}" style="--ball-color:${MEDAL_COLORS[finish]}" aria-label="Bola ${name}${unlocked?'':` · Requiere ${BALL_UNLOCK_COUNT} medallas de ${name}`}" title="${name}${unlocked?'':` · ${this.progression.getMedalCount(finish as typeof MEDALS[number])}/${BALL_UNLOCK_COUNT} medallas`}" aria-pressed="${this.progression.getBallFinish()===finish}" ${unlocked?'':'disabled'}><span></span></button>`;
+                ${BALL_FINISHES.map(finish=>{
+                  const unlocked=this.progression.isBallUnlocked(finish),name=BALL_NAMES[finish];
+                  const hint=MEDALS.includes(finish as typeof MEDALS[number])?`${this.progression.getMedalCount(finish as typeof MEDALS[number])}/${BALL_UNLOCK_COUNT} medallas de ${name}`:miniBallHint(finish);
+                  return `<button type="button" class="ball-finish-option ball-${finish}" data-ball-finish="${finish}" style="--ball-color:${MEDAL_COLORS[finish]}" aria-label="Bola ${name}${unlocked?'':` · ${hint}`}" title="${name}${unlocked?'':` · ${hint}`}" aria-pressed="${this.progression.getBallFinish()===finish}" ${unlocked?'':'disabled'}><span></span></button>`;
                 }).join('')}
               </div>
             </div>
@@ -781,7 +802,7 @@ export class UIManager {
       const ctx = canvas.getContext("2d");
       if (ctx) {
         const colors = ["#ff1744", "#ffd700", "#00e5ff", "#00e676", "#d500f9", "#ff9100", "#ffffff"];
-        const confettiPieces = Array.from({ length: this.progression.getVisualEffects()==='reduced'?18:70 }, () => ({
+        const confettiPieces = Array.from({ length: 70 }, () => ({
           x: Math.random() * canvas.width,
           y: Math.random() * -canvas.height,
           size: 5 + Math.random() * 6,
@@ -1027,9 +1048,6 @@ export class UIManager {
                 </select>
               </label>
             </div>
-            <label class="options-camera-row" for="select-visual-effects"><span>Efectos visuales:</span>
-              <select id="select-visual-effects"><option value="normal" ${this.progression.getVisualEffects()==='normal'?'selected':''}>Normales</option><option value="reduced" ${this.progression.getVisualEffects()==='reduced'?'selected':''}>Reducidos</option></select>
-            </label>
             <label class="options-camera-row" for="select-camera-mode"><span>Cámara:</span>
               <select id="select-camera-mode" aria-describedby="camera-1-description camera-2-description">
                 <option value="1" ${this.progression.getCameraMode()===1?'selected':''}>Cámara 1</option>
@@ -1150,11 +1168,6 @@ export class UIManager {
       const limit = (e.target as HTMLInputElement).value as "60" | "30";
       this.progression.setFPSLimit(limit);
     });
-    this.root.querySelector<HTMLSelectElement>('#select-visual-effects')?.addEventListener('change',event=>{
-      const value=(event.target as HTMLSelectElement).value==='reduced'?'reduced':'normal';
-      this.progression.setVisualEffects(value);
-      window.dispatchEvent(new CustomEvent('mega-ramp-effects-change',{detail:value}));
-    });
 
     this.root.querySelector("#select-graphics-quality")?.addEventListener("change", e => {
       const q = (e.target as HTMLSelectElement).value as "low" | "medium" | "high";
@@ -1183,6 +1196,7 @@ export class UIManager {
 
   destroy(): void {
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
+    this.minigameHub?.destroy();this.minigameHub=null;
     this.destroyed=true;this.clouds?.destroy();
     window.removeEventListener('mega-ramp-save-error',this.saveWarning);clearTimeout(this.noticeTimer);this.root.parentElement?.querySelector('.game-notice')?.remove();
     if(this.titleEntryFocusTimer!==undefined)clearTimeout(this.titleEntryFocusTimer);

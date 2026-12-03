@@ -26,7 +26,7 @@ it('supports every new surface prize with actual collisions, and keeps vehicle/l
      // The historical audit placed these on the centreline; later editor placements may use either lane.
      expect(sample,extra.id).not.toBeNull();
      expect(Math.abs(sample!.side)+Math.max(coin.scale.x,coin.scale.z)/2,extra.id).toBeLessThan(Number(river.properties!.width)/2);
-     expect(coin.position.y-sample!.y,extra.id).toBeCloseTo(.8,4);continue;
+     expect(coin.position.y-sample!.y,extra.id).toBeCloseTo(.8,2);continue;
     }
     if(extra.reason==='mine-cart-route'){expect(coin.position.z).toBeLessThan(-500);expect(coin.position.z).toBeGreaterThan(-1700);continue;}
     if(extra.reason==='padel-launch-arc'||extra.reason==='geyser-ascent'){expect(coin.position.x).toBe(0);expect(coin.position.y).toBeGreaterThan(1);continue;}

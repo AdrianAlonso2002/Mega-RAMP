@@ -1,8 +1,8 @@
-import publishedEditorStages from '../editor-saved/world-06.json';
+import publishedEditorStages from '../editor-saved/world-06-04.json';
 import {registerStageSet} from '../StageRegistry';
 import type { LevelData, Vector3Data } from "../LevelTypes";
 import { LondonLayout, v } from "./LondonLayout";
-import { WORLD_05_LEVEL_04_STAGES } from "../world-05/level-04-stages";
+import covadongaWallTemplate from "../editor-saved/world-05-04.json?stage=5_4_4";
 import {
   BIG_BEN_REVISION,
   EYE_CABINS,
@@ -193,8 +193,8 @@ export const WORLD_06_LEVEL_04_STAGES: Record<number, LevelData> = {
       );
     l.goal(v(0, 15.1, -98));
   }),
-  4: stage(4, { ...WORLD_05_LEVEL_04_STAGES[4].spawn }, 150, (l) => {
-    for (const obj of structuredClone(WORLD_05_LEVEL_04_STAGES[4].objects)) {
+  4: stage(4, { ...covadongaWallTemplate.spawn }, 150, (l) => {
+    for (const obj of structuredClone(covadongaWallTemplate.objects)) {
       if (obj.type === "decoration") continue;
       obj.id = `w6s44-${obj.id}`;
       if (

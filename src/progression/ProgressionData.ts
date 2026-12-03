@@ -1,3 +1,4 @@
+import type {MinigameStats,MinigameBall} from '../features/minigames/MinigameData';
 import type {Medal, BallFinish} from '../features/rewards/Medals';
 export interface StageProgress {
   completed: boolean;
@@ -19,6 +20,8 @@ export interface LevelRecord {
 export interface GameProgress {
   /** Optional in legacy saves; only literal true enables development controls. */
   admin?: boolean;
+  minigames?: MinigameStats;
+  minigameRewards?:MinigameBall[];
   selectedCharacter: string;
   ballFinish?: BallFinish;
   characterSkins?: Record<string, string>;

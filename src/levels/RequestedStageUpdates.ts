@@ -1,4 +1,5 @@
 import {upgradeVivaGymChallenge} from './world-04/VivaGymChallenge';
+import {upgradeTokyoPinball} from './world-07/PinballLayout';
 import {upgradeTGBBounce} from './world-04/TGBBounceSettings';
 import {upgradeToyPlanetArt} from './world-04/ToyPlanetArtwork';
 import {polishLasCruces} from './world-04/LasCrucesPolish';
@@ -42,6 +43,8 @@ export function applyRequestedStageUpdates(data: LevelData, world: number, level
   upgradeToyPlanetArt(data);
   upgradeTGBBounce(data);
   applyCollectibleCorrections(data,getRegisteredStage(world,level,stage)??undefined);
+  // This explicitly requested geometry repair also applies to authored editor saves.
+  upgradeTokyoPinball(data);
   if(data.properties?.editorPublished || data.customSaved || data.properties?.userSaved)return upgradeVivaGymChallenge(data);
   return upgradeVivaGymChallenge(applyPlazaFinale(applyCoastalStageUpdates(applyCollectibleBalance(applyStageMechanicUpdates(data,world,level,stage),world,level,stage))));
 }
@@ -68,6 +71,8 @@ function applyStageMechanicUpdates(data: LevelData, world: number, level: number
       data.objects=data.objects.map(o=>replacements.has(o.id)?structuredClone(replacements.get(o.id)!):o);
       for(const object of replacements.values())if(!data.objects.some(o=>o.id===object.id))data.objects.push(structuredClone(object));
       data.spawn={...official.spawn};
+      // These replacement objects already carry the published pinball transform.
+      data.properties={...data.properties,pinballInclineRevision:official.properties?.pinballInclineRevision};
     }
     data.properties={...data.properties,tokyoMachineRevision:TOKYO_MACHINE_REVISION};
   }
@@ -88,6 +93,7 @@ function applyStageMechanicUpdates(data: LevelData, world: number, level: number
     const official=WORLD_07_LEVEL_04_STAGES[stage];if(official&&(stage===9||stage===10))for(const object of official.objects){if(object.properties?.subType==='tokyo_pulse_emitter'||stage===10&&object.id.includes('-final-rotor-')){if(!data.objects.some(o=>o.id===object.id))data.objects.push(structuredClone(object));}if(stage===10&&object.id.includes('-bridge-')){const existing=data.objects.find(o=>o.id===object.id);if(existing)existing.properties={...existing.properties,...object.properties};}}
     data.properties={...data.properties,tokyoFutureRevision:TOKYO_FUTURE_REVISION};
   }
+  upgradeTokyoPinball(data);
   if(world===7&&(level===3||level===4))for(const object of data.objects)if(object.properties?.subType==='nara_rotor')Object.assign(object.properties,{neonRotor:true,neonAccent:level===3?0xff79d5:0x73e5f2});
   if(world===7&&level===3&&!data.properties?.osakaRevision&&!data.customSaved&&!data.properties?.userSaved&&!data.objects.some(o=>o.id.startsWith('obj-custom'))) {
     const official=WORLD_07_LEVEL_03_STAGES[stage];if(official)return structuredClone(official);

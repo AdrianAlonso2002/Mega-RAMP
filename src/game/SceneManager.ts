@@ -1,9 +1,11 @@
+import {upgradeTokyoPinball} from '../levels/world-07/PinballLayout';
 import {StageClock,stageTimeLimit,stageChallengeTime} from './StageClock';
 import {crossesCircularGoalOpening} from './CircularGoalCrossing';
 import { crossesGoalOpening } from "./GoalCrossing";
 import { assetUrl } from "../core/AssetUrl";
 import * as THREE from "three";
 import { StageIntroPlan, introBounds } from '../rendering/StageIntro';
+import {RouteIntroPlan} from '../rendering/RouteIntro';
 import {MuseumIntroPlan} from '../rendering/MuseumIntro';
 import {BigBenIntroPlan} from '../rendering/BigBenIntro';
 import type {TowerClockPortal} from '../rendering/TowerClockPortal';
@@ -28,7 +30,7 @@ import { getCharacterById } from "../player/Characters";
 import { getWorldById, getSkyThemeById } from "../levels/WorldDefinitions";
 import { AudioManager } from "../audio/AudioManager";
 import type { LevelData } from "../levels/LevelTypes";
-import {artDirection} from '../rendering/ArtDirection';
+import {artDirection,panoramaStyle} from '../rendering/ArtDirection';
 import {ContactShadows} from '../rendering/ContactShadows';
 import {WorldAtmosphere} from '../rendering/WorldAtmosphere';
 
@@ -132,7 +134,7 @@ export class SceneManager {
   private readonly introCameraPosition = new THREE.Vector3();
   private readonly introLookAt = new THREE.Vector3();
   private introHeading=0;
-  private introPlan?:StageIntroPlan|MuseumIntroPlan|BigBenIntroPlan;
+  private introPlan?:StageIntroPlan|MuseumIntroPlan|BigBenIntroPlan|RouteIntroPlan;
   private introClockPortal?:TowerClockPortal;
   private readonly introObstructionTarget=new THREE.Vector3();
   private isPointerRushing = false;
@@ -345,6 +347,7 @@ export class SceneManager {
 
   loadCustomLevel(data: LevelData,options:{deferIntro?:boolean;preserveMusic?:boolean;preserveCollectibles?:boolean}={}): void {
     if (!this.context) return;
+    upgradeTokyoPinball(data);
 
     const collectedIds=options.preserveCollectibles
       ? new Set(this.currentLevel?.collectibles.filter(item=>item.collected).map(item=>item.id))
@@ -401,7 +404,7 @@ export class SceneManager {
     this.player.onLand=position=>this.atmosphere.burst(position,'land');
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
-    if(!options.preserveMusic){if(data.musicTrack)this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
+    if(!options.preserveMusic){if(data.musicTrack&&!this.audio.hasLevelMusic(data.world||1,data.level||1))this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
 
     // Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(data.world || 1, data.level || 1, data.stage || 1, data);
@@ -600,7 +603,7 @@ export class SceneManager {
     const bigBenMotion=this.currentLevel.bigben?.update(delta,this.player,this.mergedInput,this.context.camera.object);
     const oxfordMotion=this.currentLevel.oxford?.update(delta,this.player,this.mergedInput,this.context.camera.object);
     const tokyoMotion=this.currentLevel.tokyo?.update(delta,this.player,this.mergedInput,this.context.camera.object);
-    this.context.hud.setMechanicHint(this.currentLevel.norway?.mechanicHint??this.currentLevel.tokyo?.mechanicHint??null);
+    this.context.hud.setMechanicHint(this.currentLevel.norway?.mechanicHint??null);
     const naraMotion=this.currentLevel.nara?.update(delta,this.player,this.mergedInput,this.context.camera.object);
     this.currentLevel.norway?.update(delta,this.player,this.mergedInput);
     this.currentLevel.osaka?.update(delta,this.player);
@@ -1470,7 +1473,11 @@ export class SceneManager {
     const data=this.currentLevelData;
     this.introPlan=undefined;
     if(this.context.camera.isSideView())this.introPlan=undefined;
-    else if(data?.world===6&&data.level===2&&(data.stage===1||data.stage===10)){
+    else if(data?.world===7&&data.level===3&&data.stage===3){
+      const finalPosition=new THREE.Vector3(),finalLook=new THREE.Vector3();
+      this.context.camera.stageEntryPose(this.introSpawn,finalPosition,finalLook,this.currentLevel.collidableMeshes);
+      this.introPlan=new RouteIntroPlan(data,this.introSpawn,this.currentLevel.goal?.position??this.introSpawn,finalPosition,finalLook);
+    }else if(data?.world===6&&data.level===2&&(data.stage===1||data.stage===10)){
       const finalPosition=new THREE.Vector3(),finalLook=new THREE.Vector3();
       this.context.camera.stageEntryPose(this.introSpawn,finalPosition,finalLook,this.currentLevel.collidableMeshes);
       this.introPlan=new MuseumIntroPlan(data,this.introSpawn,this.currentLevel.goal?.position??this.introSpawn,finalPosition,finalLook);
@@ -1484,7 +1491,7 @@ export class SceneManager {
       }
     }
     if(!this.introPlan&&!this.context.camera.isSideView())this.introPlan=new StageIntroPlan(introBounds(data??undefined,this.introSpawn),this.introSpawn.clone(),baseAngle,this.context.camera.object.fov,this.context.camera.object.aspect,mode==='fixed_padel'?40:mode==='tranvia2'?11.5:6.5,mode==='fixed_padel'?3.5:mode==='tranvia2'?3.6:3.2,this.currentLevel.collidableMeshes,mode==='fixed_padel'?new THREE.Vector3(0,13,0):this.introSpawn.clone());
-    this.introDuration=this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan?this.introPlan.duration:5.2;
+    this.introDuration=this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan||this.introPlan instanceof RouteIntroPlan?this.introPlan.duration:5.2;
     this.introCenter.copy(this.introPlan?.center??this.introSpawn);
 
     if (this.player) {
@@ -1515,7 +1522,7 @@ export class SceneManager {
     this.introPlan?.obstructionTarget(t,this.introObstructionTarget);
     // These authored room paths already stay inside the hall. A ray spanning the entire
     // chase from the stationary player would collapse a long interior shot into the spawn.
-    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan?undefined:this.currentLevel?.collidableMeshes);
+    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan||this.introPlan instanceof RouteIntroPlan?undefined:this.currentLevel?.collidableMeshes);
 
     if (t >= 1.0) {
       this.finishIntroAnimation();
@@ -1694,20 +1701,10 @@ export class SceneManager {
     const mask=blur.createLinearGradient(0,480,0,1024);mask.addColorStop(0,'rgba(0,0,0,0)');mask.addColorStop(.55,'rgba(0,0,0,.7)');mask.addColorStop(1,'#000');
     blur.globalCompositeOperation='destination-in';blur.fillStyle=mask;blur.fillRect(0,0,2048,1024);ctx.drawImage(blurred,0,0);
 
-    if(world===7&&level===3){ctx.fillStyle='rgba(6,14,37,0.66)';ctx.fillRect(0,0,2048,1024);}
-
-    // 2. Atmospheric haze gradient at horizon / bottom
-    const hazeColors: Record<number, string> = {
-      1: "rgba(224, 122, 95, 0.45)",  // Villamanta warm clay
-      2: "rgba(0, 188, 212, 0.45)",   // San Juan turquoise sea
-      3: "rgba(34, 197, 94, 0.45)",   // Mesegal green valley
-      4: "rgba(100, 116, 139, 0.45)", // Carabanchel urban slate
-      5: "rgba(22, 163, 74, 0.50)",   // Asturias emerald mountains
-      6: "rgba(203, 213, 225, 0.55)", // Londres winter snow
-      7: "rgba(244, 114, 182, 0.45)", // Japón sakura petals
-      8: "rgba(14, 165, 233, 0.55)"   // Noruega arctic glacier
-    };
-    const hazeColor = hazeColors[world] || "rgba(129, 212, 250, 0.4)";
+    const backdrop=panoramaStyle(world,level);
+    const rgba=(color:number,alpha:number)=>`rgba(${color>>16},${(color>>8)&255},${color&255},${alpha})`;
+    ctx.fillStyle=rgba(backdrop.tint,backdrop.tintOpacity);ctx.fillRect(0,0,2048,1024);
+    const hazeColor=rgba(backdrop.haze,backdrop.hazeOpacity);
 
     // Bottom atmospheric mist
     const bottomHaze = ctx.createLinearGradient(0, 700, 0, 1024);
@@ -1786,7 +1783,7 @@ export class SceneManager {
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
     this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world);
-    this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.interior||art.dark?0:world===5?.003:world===8?.0028:.0018;
+    this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.fogDensity;
   }
 
   private updateKitsuneLighting(active:boolean):void {

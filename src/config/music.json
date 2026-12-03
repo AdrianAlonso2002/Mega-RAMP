@@ -1,0 +1,41 @@
+{
+  "levels": {
+    "M1-N1": null,
+    "M1-N2": null,
+    "M1-N3": null,
+    "M1-N4": null,
+    "M2-N1": null,
+    "M2-N2": null,
+    "M2-N3": null,
+    "M2-N4": null,
+    "M3-N1": null,
+    "M3-N2": null,
+    "M3-N3": null,
+    "M3-N4": null,
+    "M4-N1": null,
+    "M4-N2": null,
+    "M4-N3": null,
+    "M4-N4": null,
+    "M5-N1": null,
+    "M5-N2": null,
+    "M5-N3": null,
+    "M5-N4": null,
+    "M6-N1": null,
+    "M6-N2": null,
+    "M6-N3": null,
+    "M6-N4": null,
+    "M7-N1": null,
+    "M7-N2": null,
+    "M7-N3": null,
+    "M7-N4": null,
+    "M8-N1": null,
+    "M8-N2": null,
+    "M8-N3": null,
+    "M8-N4": null
+  },
+  "minigames": {
+    "sota": null,
+    "bombas": null,
+    "buscados": null
+  }
+}

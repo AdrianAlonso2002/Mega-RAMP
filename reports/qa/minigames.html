@@ -1,0 +1,100 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#app{position:fixed;inset:0}</style></head><body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';import '/src/styles/cloud-transition.css';
+import {MINIGAME_CONFIG} from '/src/features/minigames/MinigameData.ts';import {MinigameHub} from '/src/features/minigames/MinigameHub.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[];window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+if(new URLSearchParams(location.search).get('safe')){for(const [key,value]of Object.entries({'--safe-left':'40px','--safe-right':'40px','--safe-bottom':'15px'}))document.documentElement.style.setProperty(key,value);}
+localStorage.removeItem('monkey-ball-progress-v1');const p=new ProgressionManager(),root=document.querySelector('#app');root.className='ui-root';window.progress=p;
+let hub,ui;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+try{
+ if(screen==='mini-colors'||screen==='mini-menu'||screen==='mini-flow'){
+  const state=new GameState();ui=new UIManager(root,state,p,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}});ui.titleEntered=true;ui.renderScreen(screen==='mini-colors'?'character-select':'title');document.querySelector('.cloud-transition')?.remove();await SpriteTextures.waitForUIPortraits();await wait(300);
+  if(screen==='mini-colors'&&document.querySelectorAll('[data-ball-finish]').length!==8)errors.push('Expected eight ball finishes');
+  if(screen==='mini-flow'){
+   document.querySelector('#btn-minigames').click();
+   for(let i=0;i<100&&(!ui.minigameHub||ui.root.inert);i++)await wait(100);
+   if(state.screen!=='minigames'||!ui.minigameHub)throw Error('Lazy menu navigation failed');
+   const liveHub=ui.minigameHub;document.querySelector('[data-mini="bombas"]').click();document.querySelector('[data-mini-start]').click();
+   for(let i=0;i<100&&!liveHub.session;i++)await wait(20);
+   if(!ui.clouds.active||!ui.root.inert)errors.push('Entering minigame must remain cloud-covered while preparing');
+   if(liveHub.session){const clock=liveHub.session.bombas.time;await wait(80);if(liveHub.session.bombas.time!==clock)errors.push('Minigame clock ran before clouds finished');}
+   for(let i=0;i<100&&(!liveHub.session||ui.root.inert);i++)await wait(100);
+   const first=liveHub.session;if(!first)throw Error('Missing first session');document.querySelector('[data-mini-exit-run]').click();document.querySelector('[data-mini-retry]').click();for(let i=0;i<100&&(liveHub.session===first||ui.root.inert);i++)await wait(100);
+   if(!first.destroyed||liveHub.session===first)errors.push('Retry did not destroy the previous session');
+   const second=liveHub.session;document.querySelector('[data-mini-exit-run]').click();document.querySelector('[data-mini-exit]').click();for(let i=0;i<100&&(!document.querySelector('.mini-hub')||ui.root.inert);i++)await wait(100);
+   if(!second.destroyed||!document.querySelector('.mini-hub'))errors.push('Exit did not restore hub and release session');
+   if(p.getMinigameStats().bombas.plays!==2)errors.push('Retry did not count exactly two plays');
+   document.querySelector('[data-mini-back]').click();for(let i=0;i<100&&(state.screen!=='title'||ui.root.inert);i++)await wait(100);
+   if(state.screen!=='title'||!document.querySelector('#btn-minigames'))errors.push('Hub back did not restore menu');
+  }
+  if(screen==='mini-menu'){
+   const icon=document.querySelector('#btn-minigames .icon-mini-float');if(getComputedStyle(icon).animationName!=='none')errors.push('Minigame icon animates without focus');
+   document.querySelector('#btn-minigames').focus();if(getComputedStyle(icon).animationName==='none')errors.push('Minigame icon does not animate on focus');document.querySelector('#btn-options').focus();
+  }
+  if(screen==='mini-menu'&&[...document.querySelectorAll('.menu-button-group button')].map(e=>e.textContent.trim()).join(',')!=='Mundos,Personajes,Minijuegos,Opciones')errors.push('Incorrect main menu order');
+ }else{
+  hub=new MinigameHub(root,p,()=>{});window.hub=hub;await hub.ready;
+  const game=screen.includes('bombas')?'bombas':screen.includes('buscados')?'buscados':'sota';document.querySelector(`[data-mini="${game}"]`).click();
+  if(!screen.startsWith('mini-hub')){
+   document.querySelector('[data-mini-start]').click();for(let i=0;i<100&&(!hub.session||hub.session.navigationSuspended);i++)await wait(100);const session=hub.session;window.session=session;
+   if(!session)throw Error('Missing session');
+   if(session.audio.getCurrentBGMTrack()!=='mini_'+game||session.audio.menuRequested)errors.push('Minigame did not replace menu music');
+   // Drive actual controls and verify that pausing preserves the clock.
+   if(game==='sota'){
+    await wait(250);window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyZ'}));if(session.sota.pile.length!==1)errors.push('Sota keyboard draw failed');
+   }else if(game==='buscados'){
+    const target=session.buscados.tokens.find(t=>t.character===session.buscados.target);const rect=session.canvas.getBoundingClientRect();session.canvas.dispatchEvent(new PointerEvent('pointerdown',{clientX:rect.x+target.x*rect.width,clientY:rect.y+target.y*rect.height,bubbles:true}));if(session.buscados.score!==MINIGAME_CONFIG.buscados.maximumPoints)errors.push('Wanted click failed');
+   }else{
+    session.bombas.update(.5);const token=session.bombas.tokens[0];session.keyboardToken=0;session.canvas.focus();session.canvas.dispatchEvent(new KeyboardEvent('keydown',{code:'Digit'+(token.character+1),bubbles:true}));if(session.bombas.score!==20)errors.push('Bombas keyboard sort failed');
+   }
+   if(game!=='bombas'){document.querySelector('[data-mini-pause]').click();const model=session.sota??session.buscados,before=model.time;await wait(150);if(model.time!==before)errors.push('Paused clock advanced');document.querySelector('[data-mini-resume]').click();if(document.querySelector('.mini-session').inert)errors.push('Resume left session inert');}
+   else{if(document.querySelector('[data-mini-pause]'))errors.push('Bombas must not have a pause button');const before=session.bombas.time;session.canvas.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',bubbles:true}));for(let i=0;i<20&&session.bombas.time<=before;i++)await wait(50);if(session.paused||session.bombas.time<=before)errors.push('Bombas stopped instead of continuing '+JSON.stringify({paused:session.paused,background:session.backgroundSuspended,hidden:document.hidden,focus:document.hasFocus()}));}
+   if(screen.includes('result')){
+    if(game==='bombas')session.bombas.score=MINIGAME_CONFIG.bombasRewardScore;
+    if(game==='buscados')session.buscados.score=MINIGAME_CONFIG.buscadosRewardScore;
+    session.finish(game==='sota');
+    if(!document.querySelector('[data-mini-retry]'))errors.push('Result buttons missing');
+   }else if(screen.includes('pause'))session.pause();
+   else{session.sota?.update(.3);session.paint();session.updateHUD();session.paused=true;}
+  }
+ }
+ await wait(100);
+ if(screen==='mini-bombas-grow'||screen==='mini-bombas-blast'){
+   const session=hub.session,g=session.bombas;session.paused=true;g.tokens=[];
+   const saved={id:g.serial++,character:1,x:.7,y:.2,vx:.03,vy:.02,life:14,duration:14};g.tokens.push(saved);g.deliver(saved.id,1);
+   const wrong={...saved,id:g.serial++,character:0,x:.81,y:.22},other={...saved,id:g.serial++,character:2,x:.5,y:.5};g.tokens.push(wrong,other);
+   const time=g.time,position=JSON.stringify(other),score=g.score,removed=g.characterScores[1];g.deliver(wrong.id,1);g.update(screen.endsWith('grow')?.44:.65);
+   if(g.time!==time||JSON.stringify(other)!==position)errors.push('Wrong-pen explosion failed to freeze the game');
+   if(screen.endsWith('blast')&&(g.capturedCounts[1]!==0||g.score!==score-removed))errors.push('Wrong-pen explosion failed to clear destination');
+   session.paint();session.updateHUD();
+ }
+ if(screen==='mini-bombas-late'){
+
+   const session=hub.session,g=session.bombas;g.tokens=[];g.time=110;g.nextSpawn=0;g.update(.1);g.nextSpawn=0;g.update(.1);for(let corner=0;corner<4;corner++)for(let n=0;n<6;n++){const token={...g.tokens[0],id:g.serial++,character:corner};g.tokens.push(token);g.deliver(token.id,corner);}g.tokens[0].life=2;g.tokens[1].life=6;session.paint();session.updateHUD();session.paused=true;
+ }
+ if(screen==='mini-buscados-late'){
+   const session=hub.session,g=session.buscados;for(let i=0;i<24;i++)g.hit(g.tokens.find(t=>t.character===g.target).id);g.update(.15);session.paint();session.updateHUD();session.paused=true;
+   if(session.faces.some(f=>f.state==='moving'))errors.push('Movement must not create a second wanted face');
+   if(session.faces.some(f=>!p.isSkinUnlocked(f.id,f.skin)))errors.push('Wanted includes a locked skin');
+ }
+ if(screen.startsWith('mini-sota-reveal')){
+   const g=hub.session.sota;g.pile=[{rank:screen.endsWith('bad')?3:12,character:0},{rank:12,character:1}];g.lastAction=g.time-1;g.slap(0);g.update(.3);hub.session.paint();hub.session.paused=true;
+   if(document.querySelector('[data-mini-draw],[data-mini-slap]'))errors.push('Sota must not expose draw/slap buttons');
+ }
+ if(screen==='mini-sota-collect'){
+   const session=hub.session,g=session.sota;session.paused=true;g.pile=g.hands[0].splice(0,5);g.pending={owner:1,at:g.time};g.update(.01);g.update(.24);
+   if(!g.collecting||g.draw(0)||g.draw(1))errors.push('Collect animation must block dealing');session.paint();
+ }
+ if(screen==='mini-sota-art'){
+
+   const session=hub.session,c=session.ctx,w=session.width,h=session.height;session.paused=true;c.fillStyle='#102536';c.fillRect(0,0,w,h);
+   const cards=[null,{rank:1,character:0},{rank:2,character:1},{rank:7,character:2},{rank:10,character:0},{rank:11,character:1},{rank:12,character:2},{rank:12,character:3}],ch=Math.min(h/2-12,w/4*1.5-12),cw=ch*2/3;
+   cards.forEach((card,i)=>c.drawImage(card?session.sotaArt.front(card):session.sotaArt.back,w/4*(i%4+.5)-cw/2,h/2*(Math.floor(i/4)+.5)-ch/2,cw,ch));
+ }
+ const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&!e.closest('[inert]');};
+ for(const e of document.querySelectorAll('button,.mini-detail,.mini-records,.ball-finish-picker')){if(!visible(e))continue;const r=e.getBoundingClientRect();if(r.x<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)errors.push('Outside viewport: '+(e.dataset.mini||e.className));}
+ for(const selector of ['.mini-hub','.mini-detail','.mini-session','.mini-dialog','.mini-difficulties','.ball-finish-picker']){const el=document.querySelector(selector);if(el&&visible(el)&&(el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2))errors.push('Overflow: '+selector);}
+ const buttons=[...document.querySelectorAll('[data-difficulty],[data-mini-start]')].filter(visible);for(const button of buttons){const r=button.getBoundingClientRect();if(r.height<20)errors.push('Button too short');}
+}catch(e){errors.push(e.stack||e.message);}
+const report=document.createElement('pre');report.hidden=true;report.id='review-result';report.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,errors});document.body.append(report);
+</script></body></html>
