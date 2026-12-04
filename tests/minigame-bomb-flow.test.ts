@@ -62,6 +62,9 @@ describe("Bombas release and explosion sequence", () => {
       clock = g.time,
       spawn = g.nextSpawn;
     expect(g.deliver(8, 1)).toBe(false);
+    const crowd=g.explosions[0].crowd!;
+    expect(crowd.tokens).toHaveLength(4);
+    expect(crowd.count).toBe(4);
     g.update(BOMB_BLAST_AT - 0.01);
     expect(g.explosions[0].blasted).toBe(false);
     expect(g.score).toBe(originalScore);
@@ -74,6 +77,7 @@ describe("Bombas release and explosion sequence", () => {
     expect(g.score).toBe(originalScore - removedScore);
     expect(g.capturedCounts[1]).toBe(0);
     expect(g.captured[1]).toHaveLength(0);
+    expect(crowd.tokens).toHaveLength(4); // Still available to paint all four bursts.
     expect(g.capturedCounts[0]).toBe(4);
     g.update(BOMB_EXPLOSION_SECONDS);
     expect(g.explosions).toHaveLength(0);

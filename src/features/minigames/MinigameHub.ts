@@ -12,6 +12,7 @@ import {
 import { MinigameSession } from "./MinigameSession";
 import { MinigameTileArt } from "./MinigameTileArt";
 import { assetUrl } from "../../core/AssetUrl";
+import {loadUIImage} from "../../ui/UIAssets";
 
 export const MINI_NAMES = {
   sota: "Sota",
@@ -46,11 +47,14 @@ export type MiniTransition = (
 export class MinigameHub {
   readonly ready: Promise<void>;
   private readonly tileArt = new MinigameTileArt();
+  private readonly previews = new Map<MinigameId,HTMLImageElement>();
   private selected: MinigameId = "sota";
   private difficulty: Difficulty = "easy";
   private session: MinigameSession | null = null;
   private destroyed = false;
   private starting = false;
+  private readonly musicController = new AbortController();
+  private musicReady?: Promise<void>;
   constructor(
     private root: HTMLElement,
     private progress: ProgressionManager,
@@ -63,9 +67,12 @@ export class MinigameHub {
       SpriteTextures.getCharacterAvatarCanvas(id, 80),
     );
     this.render();
-    this.ready = this.tileArt.prepare().then(() => {
-      if (!this.destroyed) this.portraits();
-    });
+    this.ready = Promise.all([this.tileArt.prepare(),...(['sota','bombas','buscados'] as const).map(async id=>{
+      const image=await loadUIImage(assetUrl('/assets/minigames/previews/'+id+'.webp'));
+      if(!image||this.destroyed)return;
+      image.alt='Captura de una partida de '+MINI_NAMES[id];image.width=960;image.height=510;
+      this.previews.set(id,image);
+    })]).then(()=>{if(!this.destroyed){this.portraits();this.attachPreview();}});
   }
   private render(): void {
     if (this.destroyed) return;
@@ -94,7 +101,7 @@ export class MinigameHub {
     const stats = this.progress.getMinigameStats(),
       id = this.selected;
     const detail = this.root.querySelector(".mini-detail")!;
-    detail.innerHTML = `<div class="mini-detail-title">${tileArt(id)}<div><span class="mini-eyebrow">MEGA RAMP · ARCADE</span><h2>${MINI_NAMES[id]}</h2></div></div><p class="mini-description">${descriptions[id]}</p><figure class="mini-preview"><img src="${assetUrl(`/assets/minigames/previews/${id}.webp`)}" width="960" height="510" alt="Captura de una partida de ${MINI_NAMES[id]}" decoding="async"></figure>${id === "sota" ? `<div class="mini-difficulties" role="group" aria-label="Dificultad">${DIFFICULTIES.map((d) => `<button data-difficulty="${d}" aria-pressed="${d === this.difficulty}" ${this.progress.isMinigameDifficultyUnlocked(d) ? "" : "disabled"}>${DIFFICULTY_NAMES[d]}${this.progress.isMinigameDifficultyUnlocked(d) ? "" : " 🔒"}</button>`).join("")}</div><div class="mini-records mini-sota-records">${DIFFICULTIES.map((d) => `<div><strong>${DIFFICULTY_NAMES[d]}</strong><span>${stats.sota[d].plays} partidas</span><b>${miniTime(stats.sota[d].bestTime)}</b></div>`).join("")}</div>` : `<div class="mini-records"><div><span>Partidas</span><b>${stats[id].plays}</b></div><div><span>Récord de puntos</span><b>${stats[id].bestScore}</b></div>${id === "bombas" ? `<div><span>Mejor duración</span><b>${miniTime(stats[id].bestDuration)}</b></div>` : ""}</div>`}<button class="btn btn-main mini-start" data-mini-start>Jugar${id === "sota" ? ` · ${DIFFICULTY_NAMES[this.difficulty]}` : ""}</button>`;
+    detail.innerHTML = `<div class="mini-detail-title">${tileArt(id)}<div><span class="mini-eyebrow">MEGA RAMP · ARCADE</span><h2>${MINI_NAMES[id]}</h2></div></div><p class="mini-description">${descriptions[id]}</p><figure class="mini-preview"></figure>${id === "sota" ? `<div class="mini-difficulties" role="group" aria-label="Dificultad">${DIFFICULTIES.map((d) => `<button data-difficulty="${d}" aria-pressed="${d === this.difficulty}" ${this.progress.isMinigameDifficultyUnlocked(d) ? "" : "disabled"}>${DIFFICULTY_NAMES[d]}${this.progress.isMinigameDifficultyUnlocked(d) ? "" : " 🔒"}</button>`).join("")}</div><div class="mini-records mini-sota-records">${DIFFICULTIES.map((d) => `<div><strong>${DIFFICULTY_NAMES[d]}</strong><span>${stats.sota[d].plays} partidas</span><b>${miniTime(stats.sota[d].bestTime)}</b></div>`).join("")}</div>` : `<div class="mini-records"><div><span>Partidas</span><b>${stats[id].plays}</b></div><div><span>Récord de puntos</span><b>${stats[id].bestScore}</b></div>${id === "bombas" ? `<div><span>Mejor duración</span><b>${miniTime(stats[id].bestDuration)}</b></div>` : ""}</div>`}<button class="btn btn-main mini-start" data-mini-start>Jugar${id === "sota" ? ` · ${DIFFICULTY_NAMES[this.difficulty]}` : ""}</button>`;
     detail
       .querySelectorAll<HTMLButtonElement>("[data-difficulty]")
       .forEach((button) =>
@@ -110,12 +117,19 @@ export class MinigameHub {
   }
   private portraits(): void {
     this.tileArt.paint(this.root);
+    this.attachPreview();
+  }
+  private attachPreview():void {
+    const image=this.previews.get(this.selected),figure=this.root.querySelector(".mini-preview");
+    if(image&&figure&&figure.firstChild!==image)figure.replaceChildren(image);
   }
   private async start(): Promise<void> {
     const button =
       this.root.querySelector<HTMLButtonElement>("[data-mini-start]");
     if (!button || button.disabled || this.starting) return;
     button.disabled = true;
+    // Prime the media element inside the trusted tap, including on iOS.
+    this.musicReady=AudioManager.getInstance().prepareMinigameMusic(this.selected,this.musicController.signal);
     await this.navigate("forward", async () => {
       await this.ready;
       if (this.destroyed) return;
@@ -164,11 +178,15 @@ export class MinigameHub {
       },
       true,
     );
-    await this.session.prepareForReveal();
+    const music=this.musicReady??AudioManager.getInstance().prepareMinigameMusic(this.selected,this.musicController.signal);
+    await Promise.all([this.session.prepareForReveal(),music]);
+    this.musicReady=undefined;
   }
   destroy(): void {
     this.destroyed = true;
+    this.musicController.abort();
     this.tileArt.destroy();
+    this.previews.clear();
     this.session?.destroy();
     this.session = null;
   }

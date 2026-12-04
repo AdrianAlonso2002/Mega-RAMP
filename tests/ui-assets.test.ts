@@ -10,6 +10,15 @@ async function setup() {
   return {...await import('../src/ui/UIAssets'),FakeImage};
 }
 describe('Screen image readiness',()=>{
+  it('keeps readiness pending until a loaded image has decoded',async()=>{
+    const {loadUIImage,FakeImage}=await setup();
+    let decoded:()=>void=()=>{};
+    const pending=loadUIImage('/preview.webp');
+    Object.assign(FakeImage.instances[0],{decode:()=>new Promise<void>(resolve=>{decoded=resolve;})});
+    let ready=false;void pending.then(()=>{ready=true;});
+    FakeImage.instances[0].onload!();await Promise.resolve();
+    expect(ready).toBe(false);decoded();await pending;expect(ready).toBe(true);
+  });
   it('coalesces concurrent map/menu/environment requests and retains only successful images',async()=>{
     const {loadUIImage,FakeImage}=await setup(),a=loadUIImage('/level.jpg'),b=loadUIImage('/level.jpg');
     expect(a).toBe(b);expect(FakeImage.instances).toHaveLength(1);FakeImage.instances[0].onload!();

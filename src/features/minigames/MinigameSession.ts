@@ -119,7 +119,7 @@ export class MinigameSession {
       SpriteTextures.getCharacterAvatarCanvas(face.id, 160, face.skin),
     );
     if (game !== "bombas") this.makeBubbleSprites();
-    root.innerHTML = `<section class="mini-session ${game === "sota" ? "is-sota" : "is-arcade"}" aria-label="${game === "sota" ? "Sota" : game === "bombas" ? "Bombas" : "Buscados"}"><header class="mini-play-header">${game === "bombas" ? '<button class="btn btn-back" data-mini-exit-run>← Salir</button>' : '<button class="btn btn-back" data-mini-pause>Ⅱ Pausa</button>'}<h1>${game === "sota" ? `Sota · ${DIFFICULTY_NAMES[difficulty]}` : game === "bombas" ? "Bombas" : "Buscados"}</h1><div class="mini-live-stats" aria-live="off"></div></header><div class="mini-board-wrap"><canvas class="mini-board" tabindex="0" aria-label="${game === "sota" ? "Mesa de cartas. Z saca carta y Espacio da una palmada." : game === "bombas" ? "Arrastra cada burbuja a su rincón. Con teclado: Tab cambia la burbuja, teclas 1 a 4 la envían al rincón indicado." : "Encuentra el personaje indicado. Tab recorre las burbujas y Espacio selecciona."}"></canvas><div class="mini-feedback" role="status" aria-live="polite"></div></div>${game === "sota" ? '<footer class="mini-play-footer"><span class="mini-instruction">Toca tu baraja para sacar. Toca la mesa para palmear.</span></footer>' : ""}</section>`;
+    root.innerHTML = `<section class="mini-session ${game === "sota" ? "is-sota" : game === "buscados" ? "is-arcade is-wanted" : "is-arcade"}" aria-label="${game === "sota" ? "Sota" : game === "bombas" ? "Bombas" : "Buscados"}"><header class="mini-play-header">${game === "bombas" ? '<button class="btn btn-back" data-mini-exit-run>← Salir</button>' : '<button class="btn btn-back" data-mini-pause>Ⅱ Pausa</button>'}<h1>${game === "sota" ? `Sota · ${DIFFICULTY_NAMES[difficulty]}` : game === "bombas" ? "Bombas" : "Buscados"}</h1><div class="mini-live-stats" aria-live="off"></div></header><div class="mini-board-wrap"><canvas class="mini-board" tabindex="0" aria-label="${game === "sota" ? "Mesa de cartas. Z saca carta y Espacio da una palmada." : game === "bombas" ? "Arrastra cada burbuja a su rincón. Con teclado: Tab cambia la burbuja, teclas 1 a 4 la envían al rincón indicado." : "Encuentra el personaje indicado. Tab recorre las burbujas y Espacio selecciona."}"></canvas><div class="mini-feedback" role="status" aria-live="polite"></div></div>${game === "sota" ? '<footer class="mini-play-footer"><span class="mini-instruction">Toca tu baraja para sacar. Toca la mesa para palmear.</span></footer>' : ""}</section>`;
     this.canvas = root.querySelector("canvas")!;
     this.ctx = this.canvas.getContext("2d", { alpha: false })!;
     const options = { signal: this.controller.signal };
@@ -561,7 +561,8 @@ export class MinigameSession {
       f = wantedField(w, h),
       face = this.faces[g.target];
     const radius = Math.min(31, (f.header - 10) * 0.45),
-      x = Math.max(radius + 24, w * 0.33);
+      x = Math.max(radius + 24, w * 0.25),
+      infoWidth = Math.max(40, w * 0.7 - x - radius - 24);
     this.bubble(x, 4 + f.header * 0.5, radius, g.target, true);
     c.textAlign = "left";
     c.textBaseline = "middle";
@@ -577,7 +578,7 @@ export class MinigameSession {
             : "Pao",
       x + radius + 14,
       f.header * 0.37,
-      w - x - radius - 36,
+      infoWidth,
     );
     c.fillStyle = "#bbd5e0";
     c.font = "600 " + Math.min(13, Math.max(10, w * 0.02)) + "px system-ui";
@@ -585,8 +586,15 @@ export class MinigameSession {
       face.name.split(" · ").slice(1).join(" · "),
       x + radius + 14,
       f.header * 0.7,
-      w - x - radius - 36,
+      infoWidth,
     );
+    if(this.announcement){
+      c.textAlign="right";
+      c.fillStyle=this.announcement.startsWith('−')?'#ffaaa2':'#b8f5c5';
+      c.font=`700 ${Math.max(11,Math.min(18,w*.023))}px system-ui`;
+      const lines=this.announcement.split(' · ');
+      lines.forEach((line,i)=>c.fillText(line,w-24,4+f.header*(lines.length===1?.5:i===0?.37:.7),w*.27));
+    }
     const target = g.tokens.find((t) => t.character === g.target);
     for (let i = 0; i < g.tokens.length; i++) {
       const t = g.tokens[i];
@@ -661,7 +669,7 @@ export class MinigameSession {
     this.cardStack(table.rival, g.hands[1].length, false);
     const labelSize = Math.max(11, Math.min(18, table.player.width * 0.1));
     this.text(
-      "TÚ · " + g.hands[0].length,
+      "TÚ · " + g.hands[0].length + (!g.collecting&&!g.reveal&&!g.pending&&g.turn===0?" · Tu turno":""),
       table.player.x,
       Math.min(
         this.height - labelSize,
@@ -670,7 +678,7 @@ export class MinigameSession {
       labelSize,
     );
     this.text(
-      "RIVAL · " + g.hands[1].length,
+      "RIVAL · " + g.hands[1].length + (!g.collecting&&!g.reveal&&!g.pending&&g.turn===1?" · Su turno":""),
       table.rival.x,
       Math.min(
         this.height - labelSize,
@@ -807,19 +815,6 @@ export class MinigameSession {
         center,
         g.lastDrawer === 0 ? "TÚ" : "RIVAL",
       );
-    if (!g.reveal && !g.collecting && g.turn === 0 && !g.pending) {
-      c.strokeStyle = "#ffdc83";
-      c.lineWidth = 2;
-      c.beginPath();
-      c.roundRect(
-        table.player.x - table.player.width / 2 - 5,
-        table.player.y - table.player.height / 2 - 5,
-        table.player.width + 10,
-        table.player.height + 10,
-        10,
-      );
-      c.stroke();
-    }
   }
   private drawTableCard(
     image: HTMLCanvasElement,
@@ -944,10 +939,11 @@ export class MinigameSession {
       cw = size.width,
       ch = size.height;
     for (let corner = 0; corner < 4; corner++) {
-      const residents = g.captured[corner],
+      const explosion=g.explosions.find(e=>e.corner===corner),
+        residents = explosion?.crowd?.tokens??g.captured[corner],
         left = corner % 2 ? w - cw : 0,
         top = corner >= 2 ? h - ch : 0,
-        count = Math.max(g.capturedCounts[corner], residents.length),
+        count = Math.max(explosion?.crowd?.count??g.capturedCounts[corner], residents.length),
         shown = residents.length,
         height =
           Math.min(this.bodyHeight() * 0.7, ch * 0.48, 52) *
@@ -955,15 +951,14 @@ export class MinigameSession {
       // Exact totals are independent of the permanently bounded moving crowd.
       for (let j = 0; j < shown; j++) {
         const token = residents[j],
-          p = residentPosition(token, g.time);
-        this.art.drawBody(
-          c,
-          corner,
-          1 + (Math.floor(g.time * 5 + token.id) % 2),
-          left + height * 0.5 + p.x * (cw - height),
-          top + ch * 0.22 + height * 0.5 + p.y * (ch * 0.61 - height),
-          height,
-        );
+          p = residentPosition(token, g.time),
+          x=left + height * 0.5 + p.x * (cw - height),
+          y=top + ch * 0.22 + height * 0.5 + p.y * (ch * 0.61 - height);
+        if(explosion?.blasted){
+          this.paintBombBurst(x,y,height,(explosion.age-BOMB_BLAST_AT)/(BOMB_EXPLOSION_SECONDS-BOMB_BLAST_AT));
+        }else{
+          this.art.drawBody(c,corner,explosion?3:1+(Math.floor(g.time*5+token.id)%2),x,y,height*(explosion?1+Math.min(1,explosion.age/BOMB_BLAST_AT):1),'#01060b88');
+        }
       }
       this.text(
         g.characterScores[corner] + " pts · " + count,
@@ -985,19 +980,7 @@ export class MinigameSession {
             : t.life < t.duration * 0.6
               ? 1 + (Math.floor(g.time * 8) % 2)
               : Math.floor(g.time * 3) % 2;
-      c.fillStyle = selected ? "#ffda6d77" : "#030c1955";
-      c.beginPath();
-      c.ellipse(
-        t.x * w,
-        t.y * h + height * 0.43,
-        height * 0.24,
-        height * 0.065,
-        0,
-        0,
-        Math.PI * 2,
-      );
-      c.fill();
-      this.art.drawBody(c, t.character, frame, t.x * w, t.y * h, height);
+      this.art.drawBody(c, t.character, frame, t.x * w, t.y * h, height,selected ? '#ffda6d77' : '#01060b88');
     };
     for (const t of g.tokens) if (t !== this.dragged) draw(t);
     if (this.dragged) draw(this.dragged);
@@ -1021,6 +1004,7 @@ export class MinigameSession {
           x,
           y,
           this.bodyHeight() * (1 + growth),
+          '#01060b88',
         );
       } else {
         const p =
@@ -1316,16 +1300,14 @@ export class MinigameSession {
       difficulty: this.difficulty,
       won,
       score: this.sota
-        ? won
-          ? 40
-          : this.sota.hands[0].length
+        ? this.sota.cardsPlayed
         : (this.bombas?.score ?? this.buscados!.score),
       duration: model.time,
     };
     const rewards = this.progress.recordMinigame(result);
     if (won || rewards.length) this.audio.playGoal(true);
     else this.audio.playClick();
-    const body = `<p>${this.sota ? (won ? "¡Las 40 cartas son tuyas!" : "El duelo ha terminado. ¡Vuelve a intentarlo!") : this.bombas?.failure ? `${names[this.bombas.failure.character]} ha ido al rincón equivocado. El rincón de ${names[this.bombas.failure.corner]} explota y pierde sus ${this.bombas.failure.points} puntos.` : "¡Buen intento! Tus récords se han guardado."}</p><div class="mini-records"><div><span>${this.sota ? "Cartas" : "Puntos"}</span><b>${result.score}</b></div><div><span>Duración</span><b>${formatTime(result.duration)}</b></div></div>${rewards.map((f) => `<div class="mini-earned"><span class="mini-prize-orb" style="--mini-orb:${MEDAL_COLORS[f]}"></span><strong>¡Nueva bola ${BALL_NAMES[f].toLowerCase()}!</strong><span>Ya disponible en Personajes</span></div>`).join("")}`;
+    const body = `<p>${this.sota ? (won ? "¡Las 40 cartas son tuyas!" : "El duelo ha terminado. ¡Vuelve a intentarlo!") : this.bombas?.failure ? `${names[this.bombas.failure.character]} ha ido al rincón equivocado. El rincón de ${names[this.bombas.failure.corner]} explota y pierde sus ${this.bombas.failure.points} puntos.` : "¡Buen intento! Tus récords se han guardado."}</p><div class="mini-records"><div><span>${this.sota ? "Cartas jugadas" : "Puntos"}</span><b>${result.score}</b></div><div><span>Duración</span><b>${formatTime(result.duration)}</b></div></div>${rewards.map((f) => `<div class="mini-earned"><span class="mini-prize-orb" style="--mini-orb:${MEDAL_COLORS[f]}"></span><strong>¡Nueva bola ${BALL_NAMES[f].toLowerCase()}!</strong><span>Ya disponible en Personajes</span></div>`).join("")}`;
     this.dialog(
       this.sota && won ? "¡Victoria!" : "Partida terminada",
       body,

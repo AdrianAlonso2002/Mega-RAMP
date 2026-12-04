@@ -1,0 +1,49 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#app{position:fixed;inset:0}</style></head><body><div id="app" class="ui-root"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';import {MinigameHub} from '/src/features/minigames/MinigameHub.ts';
+const screen=new URLSearchParams(location.search).get('screen'),errors=[],check=(ok,message)=>{if(!ok)errors.push(message);};
+window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+localStorage.clear();const p=new ProgressionManager(),state=new GameState(),root=document.querySelector('#app');
+const frame=()=>new Promise(r=>requestAnimationFrame(r));
+const callbacks={onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}};
+try{
+ if(screen==='mini-menu-ready'){
+  for(let w=1;w<=8;w++)for(let l=1;l<=4;l++){for(let stage=1;stage<=10;stage++)p.completeStage(w,l,stage,1,100);p.recordLevelCompletion(w,l,20,100,'rony',{fullRun:true,deaths:0});}
+  const ui=new UIManager(root,state,p,callbacks);ui.titleEntered=true;ui.renderScreen('title');await ui.waitForScreenAssets('title',new AbortController().signal);
+  for(const ball of root.querySelectorAll('[data-orbit-char],#title-char-avatar')){
+    ball.click();const id=ball.dataset.orbitChar??ball.dataset.character,skin=ball.dataset.orbitSkin??ball.dataset.skin,size=ball.hasAttribute('data-orbit-char')?80:112;
+    const expected=SpriteTextures.getCharacterAvatarCanvas(id,size,skin,'happy');
+    check(ball.querySelector('canvas')===expected&&ball.dataset.expression==='happy','Happy face not ready on first tap: '+id+' '+skin);
+  }
+  for(const element of root.querySelectorAll('.logo-title,.title-tagline span,.char-preview-name,.char-preview-item')){element.click();check(element.classList.contains('is-tap-active'),'Missing tap animation');}
+  await frame();await frame();window.reviewUI=ui;
+ }else if(screen==='mini-preview-ready'){
+  const hub=new MinigameHub(root,p,()=>{});await hub.ready;
+  check(hub.previews.size===3,'Not all preview images prepared');
+  for(let n=0;n<3;n++)for(const id of ['sota','bombas','buscados']){
+    root.querySelector('[data-mini="'+id+'"]').click();const img=root.querySelector('.mini-preview img');
+    check(img===hub.previews.get(id)&&img.complete&&img.naturalWidth>0,'Preview not ready on first selection: '+id);
+  }
+  await frame();window.reviewHub=hub;
+ }else{
+  const metrics=document.createElement('div');metrics.className='hud-metrics';metrics.innerHTML='<div class="hud-fps-badge">60 FPS</div>';root.append(metrics);
+  const ui=new UIManager(root,state,p,callbacks);ui.renderScreen('world-select');await ui.waitForScreenAssets('world-select',new AbortController().signal);
+  const map=ui.overworldMap,viewport=root.querySelector('.map-viewport'),overlay=root.querySelector('.map-video-crt-overlay'),scenery=root.querySelector('.map-scenery');
+  window.reviewMap=map;const rect=viewport.getBoundingClientRect(),initial=overlay.getBoundingClientRect(),mask=getComputedStyle(overlay).backgroundSize;
+  const touch=(type,points)=>{const event=new Event(type,{cancelable:true,bubbles:true});Object.defineProperty(event,'touches',{value:points.map(([x,y])=>({clientX:x,clientY:y}))});viewport.dispatchEvent(event);};
+  touch('touchstart',[[rect.width*.5-40,rect.height*.5],[rect.width*.5+40,rect.height*.5]]);
+  for(let i=0;i<36;i++){
+    const d=45+Math.sin(i/35*Math.PI)*180;touch('touchmove',[[rect.width*.5-d,rect.height*.5],[rect.width*.5+d,rect.height*.5]]);await frame();
+    const box=overlay.getBoundingClientRect();check(Math.abs(box.width-initial.width)<.1&&Math.abs(box.height-initial.height)<.1,'Filter resized during pinch');
+    check(getComputedStyle(overlay).backgroundSize===mask,'Filter pattern changed during pinch');
+    check(map.mapSurface.style.transform===scenery.style.transform,'Map layers lost alignment');
+    for(const img of root.querySelectorAll('.level-art-icon,.world-art-icon'))check(img.complete&&img.naturalWidth>0,'Marker image unavailable during pinch');
+  }
+  touch('touchend',[]);check(!map.mapSurface.contains(overlay),'Filter is still inside zoomed surface');
+  check(getComputedStyle(metrics.querySelector('.hud-fps-badge')).backdropFilter==='none','FPS backdrop still rerasterizes map');
+  const gesture=new Event('gesturestart',{cancelable:true});map.container.dispatchEvent(gesture);check(gesture.defaultPrevented,'Native Safari gesture was not suppressed');
+  check((visualViewport?.scale??1)===1,'Native page zoom changed');window.reviewUI=ui;
+ }
+}catch(error){errors.push(error.stack||String(error));}
+const result=document.createElement('pre');result.hidden=true;result.id='review-result';result.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,horizontalOverflow:document.documentElement.scrollWidth>innerWidth,errors});document.body.append(result);
+</script></body></html>

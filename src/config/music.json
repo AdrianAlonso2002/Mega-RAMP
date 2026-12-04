@@ -34,8 +34,8 @@
     "M8-N4": null
   },
   "minigames": {
-    "sota": null,
-    "bombas": null,
-    "buscados": null
+    "sota": "/audio/minigames/minijuego1.mp3",
+    "bombas": "/audio/minigames/minijuego2.mp3",
+    "buscados": "/audio/minigames/minijuego3.mp3"
   }
 }

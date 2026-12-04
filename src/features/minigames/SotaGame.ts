@@ -34,6 +34,7 @@ export class SotaGame {
   private botAt = 0;
   private slapAt = Infinity;
   captures = 0;
+  cardsPlayed = 0;
   lastCapture: Side | null = null;
   dealTilt = 0;
   dealArc = 1;
@@ -92,6 +93,7 @@ export class SotaGame {
       return false;
     }
     this.pile.push(card);
+    this.cardsPlayed++;
     this.lastDrawer = side;
     this.lastAction = this.time;
     const obligation = card.rank >= 10 ? card.rank - 9 : 0;
@@ -179,7 +181,8 @@ export class SotaGame {
     this.captures++;
     this.lastCapture = side;
     this.slapAt = Infinity;
-    this.lastAction = this.time;
+    // Collection has finished: no additional input cooldown is needed.
+    this.lastAction = -Infinity;
     this.scheduleBot();
     if (this.hands[1 - side].length === 0) this.winner = side;
   }

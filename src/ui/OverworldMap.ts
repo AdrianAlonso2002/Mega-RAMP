@@ -32,6 +32,7 @@ export class OverworldMap {
   private readonly container: HTMLElement;
   private readonly mapCanvasWrapper: HTMLElement;
   private readonly mapSurface: HTMLElement;
+  private readonly mapScenery: HTMLElement;
   private readonly worldHubsLayer: HTMLElement;
   private readonly levelNodesLayer: HTMLElement;
   private readonly cloudsCanvas: HTMLCanvasElement;
@@ -98,7 +99,7 @@ export class OverworldMap {
 
     this.container.innerHTML = `
       <div class="map-viewport" id="map-viewport">
-        <div class="map-surface" id="map-surface" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
+        <div class="map-scenery" id="map-scenery" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
           <!-- Static Background Image (displayed when animated video loop is toggled off) -->
           <img
             id="map-bg-image"
@@ -124,17 +125,17 @@ export class OverworldMap {
 
           <div class="map-distant-birds" aria-hidden="true">${mapBirdsMarkup(WORLDS)}</div>
           
+          <canvas class="map-clouds-canvas" id="map-clouds-canvas" width="2064" height="1152" style="width: 4128px; height: 2304px;"></canvas>
+        </div>
           <!-- CRT scanlines cover the scenery and clouds, below the interactive markers. -->
           <div class="map-video-crt-overlay" id="map-video-crt-overlay"></div>
 
+        <div class="map-surface" id="map-surface" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
           <!-- Layer 1: World Hub Pins across the continent -->
           <div class="map-world-hubs-layer" id="map-world-hubs-layer"></div>
 
           <!-- Layer 2: 4 Landmark Levels of the active expanded World -->
           <div class="map-level-nodes-layer" id="map-level-nodes-layer"></div>
-
-          <!-- Layer 3: Unified Canvas Cloud Blanket covering literally everything except unlocked areas -->
-          <canvas class="map-clouds-canvas" id="map-clouds-canvas" width="2064" height="1152" style="width: 4128px; height: 2304px;"></canvas>
 
           <!-- Layer 4: Particle sparkles celebration layer -->
           <div class="map-sparkles-layer" id="map-sparkles-layer"></div>
@@ -175,10 +176,12 @@ export class OverworldMap {
     const metrics=this.root.parentElement?.querySelector<HTMLElement>('.hud-metrics');
     if(!metrics)this.medalTotals.classList.add('is-standalone');
     (metrics??this.container).appendChild(this.medalTotals);
+    metrics?.classList.add("is-map-metrics");
     this.refreshMedalTotals();
 
     this.mapCanvasWrapper = this.container.querySelector("#map-viewport")!;
     this.mapSurface = this.container.querySelector("#map-surface")!;
+    this.mapScenery = this.container.querySelector("#map-scenery")!;
     this.worldHubsLayer = this.container.querySelector("#map-world-hubs-layer")!;
     this.levelNodesLayer = this.container.querySelector("#map-level-nodes-layer")!;
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
@@ -211,6 +214,10 @@ export class OverworldMap {
   }
 
   private setupEvents(): void {
+    // Safari can emit a native viewport pinch even while custom touch zoom is active.
+    for(const type of ['gesturestart','gesturechange'])this.container.addEventListener?.(type,event=>{
+      if(event.cancelable)event.preventDefault();
+    },{passive:false,signal:this.eventCleanup.signal});
     document.addEventListener("visibilitychange", this.syncAmbientPlayback, { signal: this.eventCleanup.signal });
     // Mouse drag
     this.mapCanvasWrapper.addEventListener("mousedown", e => {
@@ -401,10 +408,11 @@ export class OverworldMap {
   }
 
   private applyTransform(): void {
-    this.mapSurface.style.transform = `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.zoom})`;
+    const transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
+    this.mapSurface.style.transform = transform;
+    if(this.mapScenery)this.mapScenery.style.transform = transform;
     this.mapSurface.style.setProperty("--map-marker-scale", String(Math.max(.62, Math.min(1.4, .9 / this.zoom))));
-    this.mapSurface.style.setProperty("--map-crt-line", `${4 / this.zoom}px`);
-    this.mapSurface.style.setProperty("--map-crt-mask", `${3 / this.zoom}px`);
+
   }
 
   // --- World Hubs Rendering ---
@@ -1369,6 +1377,7 @@ export class OverworldMap {
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+    this.medalTotals.parentElement?.classList.remove("is-map-metrics");
     this.medalTotals.remove();
     this.stopCloudAnimation();
     this.eventCleanup.abort();

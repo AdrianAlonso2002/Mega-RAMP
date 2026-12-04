@@ -11,6 +11,17 @@ import {
 const card = (rank: number, character = 0) => ({ rank, character });
 
 describe("Sota suspense and obligation grace", () => {
+  it('unlocks dealing as soon as collection arrives and counts every successful deal',()=>{
+    const g=new SotaGame('easy',()=>.99);
+    g.pile=[card(2),card(2,1)];g.slap(0);g.update(2.01);
+    expect(g.draw(0)).toBe(false);expect(g.cardsPlayed).toBe(0);
+    g.update(SOTA_COLLECT_SECONDS+.001);
+    expect(g.draw(1)).toBe(false);
+    expect(g.draw(0)).toBe(true);expect(g.cardsPlayed).toBe(1);
+    expect(g.draw(g.turn)).toBe(false);expect(g.cardsPlayed).toBe(1);
+    g.time+=SOTA_DEAL_SECONDS+.001;
+    expect(g.draw(g.turn)).toBe(true);expect(g.cardsPlayed).toBe(2);
+  });
   it("does not let a delayed frame award a rival palm scheduled after collection", () => {
     const g = new SotaGame("hard");
     g.pile = [card(4), card(4, 1)];

@@ -21,6 +21,7 @@ export interface BombExplosion {
   age: number;
   corner: number | null;
   blasted: boolean;
+  crowd?: { tokens: Token[]; count: number };
 }
 export function bombCornerSize(width: number, height: number) {
   const body = bombBodyHeight(width, height);
@@ -248,7 +249,11 @@ export class BombasGame {
         corner,
         points: this.characterScores[corner],
       };
-      this.explosions.push({ token: { ...t }, age: 0, corner, blasted: false });
+      this.explosions.push({
+        token: { ...t }, age: 0, corner, blasted: false,
+        // One bounded snapshot keeps every resident visible through the group blast.
+        crowd: { tokens: this.captured[corner].map(resident=>({...resident})), count:this.capturedCounts[corner] },
+      });
       this.combo = 0;
       return false;
     }

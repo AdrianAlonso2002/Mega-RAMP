@@ -304,6 +304,14 @@
 .mini-feedback:empty {
   display: none;
 }
+.is-wanted .mini-feedback {
+  /* The visible notice is painted inside the wanted header; retain live announcements. */
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .mini-play-footer {
   display: flex;
   align-items: center;

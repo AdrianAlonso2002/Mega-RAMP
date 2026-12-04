@@ -20,6 +20,15 @@ export class SpriteTextures {
   private static cachedFullCanvases = new Map<string, HTMLCanvasElement>();
   private static cachedAvatarCanvases = new Map<string, HTMLCanvasElement>();
   private static avatarReadiness = new Map<string, Promise<void>>();
+  private static realAvatars = new Set<string>();
+  static async prepareCharacterAvatar(id:string,size:number,skin='normal',state:'normal'|'happy'='normal'):Promise<HTMLCanvasElement|null>{
+    const canvas=this.getCharacterAvatarCanvas(id,size,skin,state);
+    const key=`avatar_${getCharacterSkin(id.toLowerCase(),skin).spriteBase}_${size}_${state}`;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    try { await Promise.race([this.avatarReadiness.get(key),new Promise<void>(resolve=>{timer=setTimeout(resolve,8000);})]); }
+    finally {clearTimeout(timer);}
+    return this.realAvatars.has(key)?canvas:null;
+  }
 
   static async waitForUIPortraits():Promise<void>{
     let timer:ReturnType<typeof setTimeout>|undefined;
@@ -34,7 +43,7 @@ export class SpriteTextures {
     const pinned=new Set<THREE.Texture>();
     root.traverse(node=>{const material=(node as THREE.Mesh).material;if(!material)return;for(const m of Array.isArray(material)?material:[material])for(const value of Object.values(m))if(value instanceof THREE.Texture)pinned.add(value);});
     this.cachedTextures.prune(96,pinned);this.cachedColoringTextures.prune(3,pinned);
-    while(this.cachedAvatarCanvases.size>48){const key=this.cachedAvatarCanvases.keys().next().value!;this.cachedAvatarCanvases.delete(key);this.avatarReadiness.delete(key);}
+    while(this.cachedAvatarCanvases.size>48){const key=this.cachedAvatarCanvases.keys().next().value!;this.cachedAvatarCanvases.delete(key);this.avatarReadiness.delete(key);this.realAvatars.delete(key);}
   }
   static cacheStats(){return {textures:this.cachedTextures.size,coloring:this.cachedColoringTextures.size,portraits:this.cachedAvatarCanvases.size,eyes:this.cachedEyesCanvases.size};}
   static releaseGPUResources():void {for(const cache of [this.cachedTextures,this.cachedColoringTextures])for(const texture of cache.values()){texture.dispose();texture.needsUpdate=true;}this.characterFrames?.releaseGPUResources();}
@@ -217,6 +226,7 @@ export class SpriteTextures {
 
         ctx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, size, size);
         ctx.restore();
+        this.realAvatars.add(cacheKey);
         ready();
       };
 

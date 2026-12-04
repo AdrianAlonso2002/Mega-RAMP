@@ -59,9 +59,12 @@ try{
   }
  }
  await wait(100);
+ if(screen==='mini-bombas-shadows'){
+   const session=hub.session,g=session.bombas;session.paused=true;g.time=0;g.tokens=[0,1,2,3].map(character=>({id:character,character,x:.32+character*.12,y:.5,vx:0,vy:0,life:14,duration:14}));session.keyboardToken=-1;session.paint();
+ }
  if(screen==='mini-bombas-grow'||screen==='mini-bombas-blast'){
    const session=hub.session,g=session.bombas;session.paused=true;g.tokens=[];
-   const saved={id:g.serial++,character:1,x:.7,y:.2,vx:.03,vy:.02,life:14,duration:14};g.tokens.push(saved);g.deliver(saved.id,1);
+   const saved={id:g.serial++,character:1,x:.7,y:.2,vx:.03,vy:.02,life:14,duration:14};for(let n=0;n<4;n++){const resident={...saved,id:g.serial++};g.tokens.push(resident);g.deliver(resident.id,1);}
    const wrong={...saved,id:g.serial++,character:0,x:.81,y:.22},other={...saved,id:g.serial++,character:2,x:.5,y:.5};g.tokens.push(wrong,other);
    const time=g.time,position=JSON.stringify(other),score=g.score,removed=g.characterScores[1];g.deliver(wrong.id,1);g.update(screen.endsWith('grow')?.44:.65);
    if(g.time!==time||JSON.stringify(other)!==position)errors.push('Wrong-pen explosion failed to freeze the game');
@@ -75,7 +78,7 @@ try{
  if(screen==='mini-buscados-happy'||screen==='mini-buscados-scary'){
    const session=hub.session,g=session.buscados;session.paused=true;g.update(.5);
    const correct=screen.endsWith('happy'),token=g.tokens.find(t=>(t.character===g.target)===correct);
-   g.hit(token.id);g.update(.1);session.paint();session.updateHUD();
+   g.hit(token.id);if(correct)session.flash(`+${g.lastBonus.seconds} s · +${g.lastBonus.points} puntos`);g.update(.1);session.paint();session.updateHUD();
    if(g.reactions.get(token.id)?.correct!==correct)errors.push('Missing wanted expression response');
    if(correct&&g.reactions.get(token.id).age>=.5)errors.push('Happy response ended too soon');
  }

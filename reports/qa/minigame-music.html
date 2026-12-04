@@ -1,0 +1,42 @@
+<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}#app{position:fixed;inset:0}</style></head><body><div id="app" class="ui-root"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/mobile-ui.css';import '/src/styles/cloud-transition.css';
+import {AudioManager} from '/src/audio/AudioManager.ts';
+import {CloudTransition} from '/src/ui/CloudTransition.ts';
+import {MinigameHub} from '/src/features/minigames/MinigameHub.ts';
+import {ProgressionManager} from '/src/progression/ProgressionManager.ts';
+const screen=new URLSearchParams(location.search).get('screen'),game=screen.replace('mini-music-',''),errors=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+try{
+ const root=document.querySelector('#app'),audio=AudioManager.getInstance(),clouds=new CloudTransition(document.body);
+ document.querySelector('.cloud-transition').hidden=true;
+ audio.startMenuBGM();
+ // Hold real playback confirmation to check cloud/clock ordering on a slow start.
+ const nativePlay=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){const playback=nativePlay.call(this);return this.src.includes('/minigames/')?playback.then(()=>wait(1800)):playback;};
+ let completed=false;
+ const hub=new MinigameHub(root,new ProgressionManager(),()=>{},async(direction,prepare)=>{
+   await clouds.run(direction,async()=>{
+     const pending=prepare();for(let i=0;i<100&&!hub.session;i++)await wait(10);
+     const model=hub.session?.sota??hub.session?.bombas??hub.session?.buscados,clock=model?.time;
+     await wait(250);
+     if(!clouds.active||!hub.session?.navigationSuspended||model.time!==clock)errors.push('Revealed or ran the clock before audio readiness');
+     await pending;
+     if((audio.menuAudio&&!audio.menuAudio.paused)||audio.menuRequested)errors.push('Menu music was not stopped');
+     if(audio.assignedAudio?.paused||audio.assignedAudio?.readyState<2)errors.push('Music was not playing when preparation finished');
+   });completed=true;
+ });
+ window.musicDebug={};setInterval(()=>{window.musicDebug={starting:hub.starting,session:!!hub.session,suspended:hub.session?.navigationSuspended,audioUnlocked:audio.audioUnlocked,paused:audio.assignedAudio?.paused,ready:audio.assignedAudio?.readyState,track:audio.currentTrackId,errors};},200);await hub.ready;document.querySelector(`[data-mini="${game}"]`).click();window.musicPlayReady=true;
+ for(let i=0;i<250&&!completed;i++)await wait(100);
+ if(!completed)throw Error('Music transition did not finish');
+ if(hub.session.navigationSuspended)errors.push('Session did not reveal');
+ const file=audio.assignedAudio.src;
+ if(!file.endsWith(`/minijuego${['sota','bombas','buscados'].indexOf(game)+1}.mp3`))errors.push('Wrong music assignment');
+ if(!audio.assignedAudio.loop)errors.push('Music is not looping');
+ if(audio.ctx?.state!=='running'||!audio.assignedGain||Math.abs(audio.assignedGain.gain.value-audio.bgmVolume*.32)>.001)errors.push('Web Audio music mix is not active');
+ if(Math.abs(audio.sfxGain.gain.value-audio.sfxVolume*.9)>.001)errors.push('Minigame effects mix is not active');
+ const streams=performance.getEntriesByType('resource').filter(e=>e.name.includes('/audio/minigames/'));
+ if(streams.some(e=>e.name!==file))errors.push('Downloaded unselected minigame music');
+ const result=document.createElement('script');result.id='review-result';result.type='application/json';result.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,errors,horizontalOverflow:false,music:file,playing:!audio.assignedAudio.paused});document.body.append(result);
+ hub.session.paused=true;
+}catch(error){const result=document.createElement('script');result.id='review-result';result.type='application/json';result.textContent=JSON.stringify({screen,width:innerWidth,height:innerHeight,errors:[...errors,String(error)],horizontalOverflow:false});document.body.append(result);}
+</script></body></html>

@@ -6,7 +6,7 @@ export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
     const image=new Image();image.decoding='async';
     const finish=(ok:boolean)=>{clearTimeout(timer);image.onload=image.onerror=null;resolve(ok?image:null);};
     const timer=setTimeout(()=>finish(false),8000);
-    image.onload=()=>finish(image.naturalWidth>0);image.onerror=()=>finish(false);image.src=src;
+    image.onload=async()=>{try{await image.decode?.();}catch{/* Loaded resources can still be displayed on browsers without decode support. */}finish(image.naturalWidth>0);};image.onerror=()=>finish(false);image.src=src;
   });
   images.set(src,promise);
   while(images.size>12)images.delete(images.keys().next().value!);

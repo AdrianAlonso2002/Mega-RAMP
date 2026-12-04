@@ -46,7 +46,7 @@ export class UIManager {
   private charSelectOrigin: "title" | "pause" = "title";
   private titleEntered = false;
   private titleEntryFocusTimer?: ReturnType<typeof setTimeout>;
-  private cleanupTitlePortraits?:()=>void;
+  private cleanupTitlePortraits?:ReturnType<typeof bindMenuPortraits>;
   private readonly clouds?:CloudTransition;
   private displayedScreen?:GameScreen;
   private screenReadiness:Promise<unknown>[]=[];
@@ -105,7 +105,7 @@ export class UIManager {
   }
   private async waitForScreenAssets(screen:GameScreen,signal:AbortSignal):Promise<void>{
     const imagePromises=Array.from(this.root.querySelectorAll<HTMLImageElement>('img')).map(async image=>{
-      if(image.complete&&image.naturalWidth>0)return;
+      if(image.complete&&image.naturalWidth>0){if(image.decode)await optionalReadiness(image.decode(),signal);return;}
       const loaded=await loadUIImage(image.currentSrc||image.src);
       if(!loaded){image.style.visibility='hidden';return;}
       if(image.decode)await optionalReadiness(image.decode(),signal);
@@ -261,6 +261,7 @@ export class UIManager {
     entryButton?.addEventListener('click',()=>this.enterTitleMenu());
     entryButton?.focus({preventScroll:true});
     this.cleanupTitlePortraits=bindMenuPortraits(this.root);
+    this.screenReadiness.push(this.cleanupTitlePortraits.ready);
     this.screenReadiness.push(revealUIBackdrop(this.root.querySelector<HTMLElement>('.menu-landscape')!,[
       getWorldById(this.state.selectedWorld).image??assetUrl('/assets/maps/overworld_master.jpg'),assetUrl('/assets/maps/overworld_master.jpg')
     ]));

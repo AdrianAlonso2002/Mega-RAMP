@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import {writeBodyAnchors} from './lib/minigame-body-anchors.mjs';
 import {readFile,mkdir,writeFile,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..'),sources=resolve(root,'public/assets/characters'),output=resolve(root,'public/assets/minigames');
@@ -30,4 +31,5 @@ for(let row=0;row<characters.length;row++){
  }
 }
 const bodyFile=resolve(output,'bodies.webp');await sharp({create:{width:896,height:704,channels:4,background:'#0000'}}).composite(bodies).webp({quality:88,alphaQuality:100}).toFile(bodyFile);bytes+=(await stat(bodyFile)).size;
+await writeBodyAnchors(bodyFile,resolve(root,'src/config/minigameBodyAnchors.json'));
 await writeFile(resolve(root,'reports/qa/minigame-art.json'),JSON.stringify({states,faceAtlases:bases.length,bytes},null,2)+'\n');console.log(`Minigame atlases: ${Math.round(bytes/1024)} KiB`);

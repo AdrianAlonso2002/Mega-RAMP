@@ -1055,5 +1055,150 @@
     "height": 280,
     "horizontalOverflow": false,
     "errors": []
+  },
+  {
+    "screen": "mini-menu-ready",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-preview-ready",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-map-pinch",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-menu-ready",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-preview-ready",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-map-pinch",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-menu-ready",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-preview-ready",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-map-pinch",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-music-sota",
+    "width": 1366,
+    "height": 726,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego1.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-music-bombas",
+    "width": 1366,
+    "height": 726,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego2.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-music-buscados",
+    "width": 1366,
+    "height": 726,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego3.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-music-sota",
+    "width": 780,
+    "height": 360,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego1.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-music-bombas",
+    "width": 780,
+    "height": 360,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego2.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-music-buscados",
+    "width": 780,
+    "height": 360,
+    "errors": [],
+    "horizontalOverflow": false,
+    "music": "http://127.0.0.1:5178/audio/minigames/minijuego3.mp3",
+    "playing": true
+  },
+  {
+    "screen": "mini-buscados-happy",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-result-sota",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-bombas-shadows",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-bombas-shadows",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
   }
 ]

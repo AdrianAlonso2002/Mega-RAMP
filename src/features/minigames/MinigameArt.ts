@@ -6,6 +6,7 @@ import {
 } from "../../player/CharacterSkins";
 import type { ProgressionManager } from "../../progression/ProgressionManager";
 import { MINI_CHARACTERS } from "./MinigameData";
+import bodyAnchors from '../../config/minigameBodyAnchors.json';
 export const FACE_STATES = ["normal", "scary", "happy", "sleep"] as const;
 export type FaceState = (typeof FACE_STATES)[number];
 export interface MiniFace {
@@ -122,8 +123,16 @@ export class MinigameArt {
     x: number,
     y: number,
     height: number,
+    shadow: string | false = false,
   ): boolean {
     if (!this.body) return false;
+    if(shadow){
+      const anchor=bodyAnchors[character][frame],scale=height/176;
+      ctx.fillStyle=shadow;
+      ctx.beginPath();
+      ctx.ellipse(x+(anchor.x-64)*scale,y+(anchor.y-88)*scale,anchor.radius*scale,height*.045,0,0,Math.PI*2);
+      ctx.fill();
+    }
     ctx.drawImage(
       this.body,
       frame * 128,

@@ -7,12 +7,23 @@ function harness(width=400,height=800){
  const viewport=Object.assign(new EventTarget(),{style:{cursor:''},clientWidth:width,clientHeight:height,getBoundingClientRect:()=>({left:10,top:20})}),win=Object.assign(new EventTarget(),{innerWidth:width,innerHeight:height});
  vi.stubGlobal('window',win);vi.stubGlobal('document',new EventTarget());
  const frames:FrameRequestCallback[]=[];vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{frames.push(f);return frames.length;});
- const map=Object.assign(Object.create(OverworldMap.prototype),{mapCanvasWrapper:viewport,mapSurface:{style:{transform:'',setProperty(){}}},container:{querySelector:()=>null},eventCleanup:new AbortController(),MAP_WIDTH:4128,MAP_HEIGHT:2304,zoom:.8,panX:-1000,panY:-500,isDragging:false,touchMode:'none',suppressMapTapUntil:0,isOverview:false,isDestroyed:false,rafPending:false,cameraRafId:null,stopCameraAnimation:vi.fn()});
+ const map=Object.assign(Object.create(OverworldMap.prototype),{mapCanvasWrapper:viewport,mapSurface:{style:{transform:'',setProperty(){}}},container:Object.assign(new EventTarget(),{querySelector:()=>null}),eventCleanup:new AbortController(),MAP_WIDTH:4128,MAP_HEIGHT:2304,zoom:.8,panX:-1000,panY:-500,isDragging:false,touchMode:'none',suppressMapTapUntil:0,isOverview:false,isDestroyed:false,rafPending:false,cameraRafId:null,stopCameraAnimation:vi.fn()});
  map.syncAmbientPlayback=()=>{};map.onWindowResize=()=>map.resizeMap();map.setupEvents();
  const touch=(target:EventTarget,type:string,points:number[][])=>{const event=new Event(type,{cancelable:true});Object.defineProperty(event,'touches',{value:points.map(([clientX,clientY])=>({clientX,clientY}))});target.dispatchEvent(event);return event;};
  return {map,viewport,win,touch,frames};
 }
 describe('map progress and mobile zoom',()=>{
+ it('blocks native Safari pinch without retaining handlers after leaving the map',()=>{
+  const {map}=harness();const event=new Event('gesturestart',{cancelable:true});map.container.dispatchEvent(event);expect(event.defaultPrevented).toBe(true);
+  map.eventCleanup.abort();const later=new Event('gesturechange',{cancelable:true});map.container.dispatchEvent(later);expect(later.defaultPrevented).toBe(false);
+ });
+ it('moves scenery and markers together without repainting the screen-space filter',()=>{
+  const {map}=harness();const properties=vi.fn();
+  map.mapSurface.style.setProperty=properties;map.mapScenery={style:{transform:''}};
+  map.applyTransform();
+  expect(map.mapScenery.style.transform).toBe(map.mapSurface.style.transform);
+  expect(properties.mock.calls.every(([name])=>name==='--map-marker-scale')).toBe(true);
+ });
  it.each(['test','normal'])('reveals M8 without leaving M7 after a %s completion',mode=>{
   vi.useFakeTimers();const memory=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>memory.get(k)??null,setItem:(k:string,v:string)=>memory.set(k,v)});
   const progression=new ProgressionManager();for(let w=1;w<=7;w++)for(let l=1;l<=4;l++)if(w<7||l<4)progression.completeLevel(w,l);

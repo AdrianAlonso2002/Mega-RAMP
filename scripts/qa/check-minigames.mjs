@@ -12,12 +12,31 @@ try{
  const call=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
  await call('Page.enable');await call('Emulation.setFocusEmulationEnabled',{enabled:true});mkdirSync('reports/ui-review',{recursive:true});
  const filter=process.argv.find(a=>a.startsWith('--screens='))?.split('=')[1].split(',');
- const screens=['mini-sota-suspense-player','mini-sota-suspense-rival','mini-buscados-happy','mini-buscados-scary','mini-sota-collect','mini-bombas-grow','mini-bombas-blast','mini-bombas-late','mini-buscados-late','mini-sota-reveal-good','mini-sota-reveal-bad','mini-sota-art','mini-hub-sota','mini-hub-bombas','mini-hub-buscados','mini-play-sota','mini-play-bombas','mini-play-buscados','mini-result-sota','mini-result-bombas','mini-result-buscados','mini-pause-buscados','mini-colors','mini-menu','mini-flow'].filter(s=>!filter||filter.includes(s));
+ const screens=['mini-bombas-shadows','mini-music-sota','mini-music-bombas','mini-music-buscados','mini-menu-ready','mini-preview-ready','mini-map-pinch','mini-sota-suspense-player','mini-sota-suspense-rival','mini-buscados-happy','mini-buscados-scary','mini-sota-collect','mini-bombas-grow','mini-bombas-blast','mini-bombas-late','mini-buscados-late','mini-sota-reveal-good','mini-sota-reveal-bad','mini-sota-art','mini-hub-sota','mini-hub-bombas','mini-hub-buscados','mini-play-sota','mini-play-bombas','mini-play-buscados','mini-result-sota','mini-result-bombas','mini-result-buscados','mini-pause-buscados','mini-colors','mini-menu','mini-flow'].filter(s=>!filter||filter.includes(s));
  const viewportArg=process.argv.find(a=>a.startsWith('--viewports='))?.split('=')[1];const viewports=viewportArg?viewportArg.split(',').map(s=>s.split('x').map(Number)):[[1920,1080],[1366,726],[900,414],[780,360],[640,280],[844,390],[568,320]];
  for(const [width,height]of viewports)for(const screen of screens){
-  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000});await call('Page.navigate',{url:`http://127.0.0.1:5178/reports/qa/minigames.html?screen=${screen}${process.argv.includes('--safe')?'&safe=1':''}`});
+  await call('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<1000});await call('Page.navigate',{url:`http://127.0.0.1:5178/reports/qa/${screen.startsWith('mini-music-')?'minigame-music':['mini-menu-ready','mini-preview-ready','mini-map-pinch'].includes(screen)?'menu-map-stability':'minigames'}.html?screen=${screen}${process.argv.includes('--safe')?'&safe=1':''}`});
+  if(screen.startsWith('mini-music-')){
+   let point;
+   for(let i=0;i<180;i++){await delay(100);const r=await call('Runtime.evaluate',{expression:'window.musicPlayReady?(()=>{const r=document.querySelector("[data-mini-start]").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})():null',returnByValue:true});if(r.result.value){point=r.result.value;break;}}
+   if(!point)throw Error('Music Play button not ready');
+   await call('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});
+   await call('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});
+  }
   let report;for(let i=0;i<180;i++){await delay(100);const r=await call('Runtime.evaluate',{expression:'document.querySelector("#review-result")?.textContent',returnByValue:true});if(r.result.value){report=JSON.parse(r.result.value);break;}}
-  if(!report)throw Error('Missing result: '+screen);
+  if(!report){const debug=await call('Runtime.evaluate',{expression:'({ready:window.musicPlayReady,debug:window.musicDebug,button:document.querySelector("[data-mini-start]")?.outerHTML,cloud:document.querySelector(".cloud-transition")?.hidden})',returnByValue:true});throw Error('Missing result: '+screen+' '+JSON.stringify(debug.result.value));}
+  if(screen==='mini-map-pinch'){
+   await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+   const x=width*.5,y=height*.55,zooms=[];
+   await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-50,y,id:1},{x:x+50,y,id:2}]});
+   for(const d of [60,85,110,135,110,80,55]){
+    await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-d,y,id:1},{x:x+d,y,id:2}]});await delay(35);
+    const r=await call('Runtime.evaluate',{expression:'({zoom:reviewMap.zoom,scale:visualViewport.scale,sync:reviewMap.mapSurface.style.transform===reviewMap.mapScenery.style.transform})',returnByValue:true});
+    zooms.push(r.result.value.zoom);if(r.result.value.scale!==1||!r.result.value.sync)report.errors.push('Native pinch affected page or map alignment');
+   }
+   await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await call('Emulation.setTouchEmulationEnabled',{enabled:false});
+   if(new Set(zooms).size<2)report.errors.push('Real pinch did not change custom map zoom');
+  }
   if(screen==='mini-play-bombas'){
    const setup=await call('Runtime.evaluate',{expression:`(()=>{session.paused=false;session.bombas.update(3);const t=session.bombas.tokens[0];session.bombas.tokens.push({...t,id:session.bombas.serial++,x:.4,y:.4},{...t,id:session.bombas.serial++,x:.6,y:.6});const survivors=session.bombas.tokens.filter(other=>other!==t).map(other=>other.id),r=session.canvas.getBoundingClientRect(),cw=Math.min(r.width*.21,130),ch=Math.min(r.height*.23,95);return {x:r.x+t.x*r.width,y:r.y+t.y*r.height,tx:r.x+(t.character%2?r.width-cw*.5:cw*.5),ty:r.y+(t.character>=2?r.height-ch*.5:ch*.5),score:session.bombas.score,survivors};})()`,returnByValue:true});const p=setup.result.value;
    if(width<1000){await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});await call('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:p.x,y:p.y,id:1}]});await call('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.tx,y:p.ty,id:1}]});await call('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await call('Emulation.setTouchEmulationEnabled',{enabled:false});}

@@ -1,20 +1,27 @@
 [
   {
-    "screen": "norway-walkway",
+    "screen": "map-clouds",
     "width": 1366,
     "height": 726,
     "horizontalOverflow": false,
     "errors": []
   },
   {
-    "screen": "norway-walkway-high",
-    "width": 1366,
-    "height": 726,
+    "screen": "map-clouds",
+    "width": 780,
+    "height": 360,
     "horizontalOverflow": false,
     "errors": []
   },
   {
-    "screen": "norway-walkway",
+    "screen": "map-clouds-low",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "map-clouds-medium",
     "width": 780,
     "height": 360,
     "horizontalOverflow": false,

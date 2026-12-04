@@ -21,6 +21,12 @@
 .title-character-ball:focus-visible,#title-char-avatar:focus-visible{outline:2px solid #ffdc70;outline-offset:3px;}
 .title-ball-face{display:block;width:100%;height:100%;overflow:hidden;border-radius:50%;}
 .title-ball-face canvas{display:block;width:100%;height:100%;}
+.title-screen-refined .logo-title:is(.is-tap-active,:focus-visible){scale:1.035;}
+.title-tagline span:is(.is-tap-active,:focus-visible){transform:translateY(-1px) scale(1.16);color:#fff3be;}
+.title-screen-refined .char-preview-info :is(.char-preview-name,.char-preview-item):is(.is-tap-active,:focus-visible){transform:scale(1.1);color:#fff3be;}
+.title-screen-refined #title-char-avatar{transition:scale .24s ease;touch-action:manipulation;}
+.title-screen-refined #title-char-avatar:is(.is-tap-active,:focus-visible){scale:1.08;}
+.logo-title,.title-tagline span,.char-preview-name,.char-preview-item{touch-action:manipulation;}
 .title-ball-shell::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 32% 13%,#ffffff99,transparent 33%);box-shadow:inset 0 1px 2px #ffffffe0;}
 .title-menu-panel{background:linear-gradient(145deg,#1b3547f5,#102635f7);border:1px solid #ffffff1c;border-radius:28px;padding:28px;box-shadow:0 24px 70px #0004;}
 /* One persistent logo/orbit moves into place; the balls keep their animation phase. */

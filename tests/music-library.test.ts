@@ -31,6 +31,7 @@ describe("Assigned music", () => {
       preload = "";
       volume = 0;
       paused = true;
+      readyState = 4;
       currentTime = 0;
       play = vi.fn(async () => {
         this.paused = false;
@@ -67,12 +68,13 @@ describe("Assigned music", () => {
     a.startMinigame("sota");
     expect(instances).toHaveLength(1);
     a.setBGMVolume(0.3);
-    expect(instances[0].volume).toBe(0.3);
+    expect(instances[0].volume).toBeCloseTo(0.3*.32);
     a.startMenuBGM(true);
     expect(instances[0].pause).toHaveBeenCalled();
     expect(instances[0].removeAttribute).toHaveBeenCalledWith("src");
     expect(instances[0].load).toHaveBeenCalled();
     expect(instances[1].src).toContain("audio/menu1.mp3");
+    expect(instances[1].volume).toBe(0.3);
     a.stopBGM();
   });
 });
