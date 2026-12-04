@@ -15,6 +15,7 @@ export function bombBodyHeight(width: number, height: number): number {
 }
 export const BOMB_BLAST_AT = 0.45;
 export const BOMB_EXPLOSION_SECONDS = 0.95;
+export const WANTED_SCARE_SECONDS = 0.28;
 export interface BombExplosion {
   token: Token;
   age: number;
@@ -273,6 +274,25 @@ export class BombasGame {
   }
 }
 export class BuscadosGame {
+  reactions = new Map<
+    number,
+    { correct: boolean; age: number; token: Token; blasted: boolean }
+  >();
+  blastSerial = 0;
+  solved = false;
+  targetBehind = false;
+  private rows = 3;
+  get targetOnTop(): boolean {
+    return !this.targetBehind || this.solved;
+  }
+  canHit(id: number): boolean {
+    return (
+      this.remaining > 0 &&
+      !this.solved &&
+      !this.reactions.has(id) &&
+      this.tokens.some((t) => t.id === id)
+    );
+  }
   tokens: Token[] = [];
   target = 0;
   time = 0;
@@ -299,49 +319,41 @@ export class BuscadosGame {
   setViewport(width: number, height: number): void {
     if (width === this.viewport.width && height === this.viewport.height)
       return;
+    const old = wantedField(this.viewport.width, this.viewport.height);
+    const next = wantedField(width, height);
+    for (const t of this.tokens) {
+      const x = (t.x * this.viewport.width - old.x) / old.width;
+      const y = (t.y * this.viewport.height - old.y) / old.height;
+      t.x = (next.x + x * next.width) / width;
+      t.y = (next.y + y * next.height) / height;
+    }
     this.viewport = { width, height };
-    this.layoutRound();
+    this.updateRadius();
   }
-  private layoutRound(): void {
-    const { width, height } = this.viewport,
-      f = wantedField(width, height),
-      count = this.tokens.length;
-    if (!count) return;
-    this.columns = Math.min(
-      count,
-      Math.max(1, Math.ceil(Math.sqrt((count * f.width) / f.height))),
-    );
-    const rows = Math.ceil(count / this.columns);
+  private updateRadius(): void {
+    const f = wantedField(this.viewport.width, this.viewport.height);
+    const rows = this.rows;
     this.radius = Math.max(
       0.1,
-      Math.min(34, (f.width / this.columns) * 0.47, (f.height / rows) * 0.47),
+      Math.min(34, (f.width / this.columns) * 0.45, (f.height / rows) * 0.45),
     );
-    for (let i = 0; i < count; i++) {
-      const t = this.tokens[i];
-      t.x =
-        (f.x + (((i % this.columns) + 0.5) * f.width) / this.columns) / width;
-      t.y =
-        (f.y + ((Math.floor(i / this.columns) + 0.5) * f.height) / rows) /
-        height;
-    }
   }
   private createRound(): void {
+    this.reactions.clear();
+    this.solved = false;
     this.roundStartedAt = this.time;
     this.target = Math.floor(this.random() * this.faceCount);
+    this.targetBehind =
+      this.motionEnabled &&
+      this.round >= 8 &&
+      this.random() < Math.min(0.8, (this.round - 5) * 0.045);
     const { width, height } = this.viewport,
       f = wantedField(width, height);
-    const maxCols = Math.max(2, Math.floor(f.width / 38)),
-      maxRows = Math.max(2, Math.floor(f.height / 38)),
-      count = Math.min(300, 12 + this.round * 6, maxCols * maxRows);
-    this.columns = Math.max(
-      Math.ceil(count / maxRows),
-      Math.min(maxCols, Math.ceil(Math.sqrt((count * f.width) / f.height))),
-    );
+    // The same logical grid and number of faces on every screen.
+    const count = Math.min(300, 12 + this.round * 6);
+    this.columns = Math.ceil(Math.sqrt(count * 2));
     const rows = Math.ceil(count / this.columns);
-    this.radius = Math.max(
-      10,
-      Math.min(34, (f.width / this.columns) * 0.47, (f.height / rows) * 0.47),
-    );
+    this.rows = rows;
     const chosen = Math.floor(this.random() * count),
       speed = Math.min(0.25, 0.035 + Math.max(0, this.round - 5) * 0.009);
     const excluded = this.excludedFaces[this.target] ?? [],
@@ -380,65 +392,60 @@ export class BuscadosGame {
         duration: 0,
       });
     }
+    this.updateRadius();
   }
   update(dt: number): void {
-    if (this.remaining <= 0) return;
+    if (this.remaining <= 0 && !this.reactions.size) return;
     this.time += dt;
+    for (const [id, reaction] of this.reactions) {
+      reaction.age += dt;
+      if (reaction.correct && reaction.age >= 0.5) {
+        this.round++;
+        this.createRound();
+        return;
+      }
+      if (
+        !reaction.correct &&
+        !reaction.blasted &&
+        reaction.age >= WANTED_SCARE_SECONDS
+      ) {
+        reaction.blasted = true;
+        this.blastSerial++;
+        this.tokens = this.tokens.filter((t) => t.id !== id);
+      }
+      if (
+        !reaction.correct &&
+        reaction.age >=
+          WANTED_SCARE_SECONDS + BOMB_EXPLOSION_SECONDS - BOMB_BLAST_AT
+      ) {
+        this.reactions.delete(id);
+      }
+    }
+    if (this.solved || this.remaining <= 0) return;
     this.remaining = Math.max(0, this.remaining - dt);
     if (this.round < 5 || !this.motionEnabled) return;
     const { width: w, height: h } = this.viewport,
-      f = wantedField(w, h),
-      r = this.radius;
-    const target = this.tokens.find((t) => t.character === this.target)!;
-    // Move the target first. A small exclusion disc keeps its face completely readable.
-    // Visit the target first without allocating a filtered array every frame.
-    for (let i = -1; i < this.tokens.length; i++) {
-      const t = i === -1 ? target : this.tokens[i];
-      if (i !== -1 && t === target) continue;
-      const margin = t === target ? r * 2.2 : r;
-      const minX = (f.x + margin) / w,
-        maxX = (f.x + f.width - margin) / w,
-        minY = (f.y + margin) / h,
-        maxY = (f.y + f.height - margin) / h;
+      f = wantedField(w, h);
+    // Every face follows its own velocity. Only the field edges can reflect it.
+    const mx = (f.width * 0.46) / this.columns,
+      my = (f.height * 0.46) / this.rows;
+    for (const t of this.tokens) {
+      if (this.reactions.has(t.id)) continue;
+      if (!t.vx && !t.vy) continue;
+      const minX = (f.x + mx) / w,
+        maxX = (f.x + f.width - mx) / w,
+        minY = (f.y + my) / h,
+        maxY = (f.y + f.height - my) / h;
       t.x += t.vx * dt;
       t.y += t.vy * dt;
       if ((t.x < minX && t.vx < 0) || (t.x > maxX && t.vx > 0)) t.vx *= -1;
       if ((t.y < minY && t.vy < 0) || (t.y > maxY && t.vy > 0)) t.vy *= -1;
       t.x = Math.max(Math.min(minX, maxX), Math.min(Math.max(minX, maxX), t.x));
       t.y = Math.max(Math.min(minY, maxY), Math.min(Math.max(minY, maxY), t.y));
-      if (t !== target) {
-        let dx = (t.x - target.x) * w,
-          dy = (t.y - target.y) * h,
-          dist = Math.hypot(dx, dy),
-          gap = r * 2 + 3;
-        if (dist < gap) {
-          if (dist < 0.01) {
-            dx = 1;
-            dy = 0;
-            dist = 1;
-          }
-          const angle = Math.atan2(dy, dx);
-          for (let attempt = 0; attempt < 24; attempt++) {
-            const a = angle + (attempt * Math.PI) / 12,
-              nx = target.x + (Math.cos(a) * gap) / w,
-              ny = target.y + (Math.sin(a) * gap) / h;
-            if (nx >= minX && nx <= maxX && ny >= minY && ny <= maxY) {
-              t.x = nx;
-              t.y = ny;
-              dx = Math.cos(a);
-              dy = Math.sin(a);
-              dist = 1;
-              break;
-            }
-          }
-          t.vx = (dx / dist) * Math.max(0.025, Math.abs(t.vx));
-          t.vy = (dy / dist) * Math.max(0.025, Math.abs(t.vy));
-        }
-      }
     }
   }
   hit(id: number): boolean {
-    if (this.remaining <= 0) return false;
+    if (!this.canHit(id)) return false;
     const t = this.tokens.find((t) => t.id === id);
     if (!t) return false;
     if (t.character !== this.target) {
@@ -449,6 +456,12 @@ export class BuscadosGame {
       this.consecutiveMistakes++;
       this.remaining = Math.max(0, this.remaining - this.lastPenalty);
       this.mistakes++;
+      this.reactions.set(id, {
+        correct: false,
+        age: 0,
+        token: t,
+        blasted: false,
+      });
       return false;
     }
     const rules = MINIGAME_CONFIG.buscados;
@@ -466,8 +479,8 @@ export class BuscadosGame {
     this.consecutiveMistakes = 0;
     this.score += points;
     this.remaining = Math.min(60, this.remaining + seconds);
-    this.round++;
-    this.createRound();
+    this.solved = true;
+    this.reactions.set(id, { correct: true, age: 0, token: t, blasted: false });
     return true;
   }
 }

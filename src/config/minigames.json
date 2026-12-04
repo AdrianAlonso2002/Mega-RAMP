@@ -1,6 +1,6 @@
 {
-  "bombasRewardScore": 2500,
-  "buscadosRewardScore": 5000,
+  "bombasRewardScore": 5000,
+  "buscadosRewardScore": 10000,
   "buscados": {
     "maximumBonusSeconds": 30,
     "minimumBonusSeconds": 3,
@@ -9,28 +9,44 @@
   },
   "sota": {
     "easy": {
-      "reaction": 1.05,
-      "drawDelay": 0.9,
-      "slapChance": 0.18,
-      "falseSlapChance": 0.065
+      "drawMin": 0.38,
+      "drawMax": 1.7,
+      "reactionMin": 0.55,
+      "reactionMax": 1.45,
+      "slapChance": 0.12,
+      "falseSlapChance": 0.07,
+      "hesitationChance": 0.15,
+      "hesitationMax": 0.65
     },
     "medium": {
-      "reaction": 0.68,
-      "drawDelay": 0.65,
-      "slapChance": 0.36,
-      "falseSlapChance": 0.035
+      "drawMin": 0.38,
+      "drawMax": 0.85,
+      "reactionMin": 0.36,
+      "reactionMax": 0.8,
+      "slapChance": 0.55,
+      "falseSlapChance": 0.035,
+      "hesitationChance": 0.08,
+      "hesitationMax": 0.35
     },
     "hard": {
-      "reaction": 0.34,
-      "drawDelay": 0.43,
-      "slapChance": 0.88,
-      "falseSlapChance": 0.008
+      "drawMin": 0.3,
+      "drawMax": 0.5,
+      "reactionMin": 0.23,
+      "reactionMax": 0.42,
+      "slapChance": 0.91,
+      "falseSlapChance": 0.012,
+      "hesitationChance": 0.025,
+      "hesitationMax": 0.18
     },
     "impossible": {
-      "reaction": 0.19,
-      "drawDelay": 0.28,
-      "slapChance": 1,
-      "falseSlapChance": 0
+      "drawMin": 0.28,
+      "drawMax": 0.38,
+      "reactionMin": 0.18,
+      "reactionMax": 0.27,
+      "slapChance": 0.997,
+      "falseSlapChance": 0.002,
+      "hesitationChance": 0.008,
+      "hesitationMax": 0.08
     }
   }
 }

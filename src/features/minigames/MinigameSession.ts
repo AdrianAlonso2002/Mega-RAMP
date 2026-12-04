@@ -6,6 +6,7 @@ import {
   wantedFaceExclusions,
   faceFrame,
   type MiniFace,
+  type FaceState,
 } from "./MinigameArt";
 import { FramePacer } from "../../core/FramePacer";
 import { AudioManager } from "../../audio/AudioManager";
@@ -20,7 +21,7 @@ import {
 import {
   SotaGame,
   SOTA_DEAL_SECONDS,
-  SOTA_SLAP_SECONDS,
+  SOTA_UNCERTAINTY_SECONDS,
   SOTA_COLLECT_SECONDS,
 } from "./SotaGame";
 import { SotaArtwork } from "./SotaArtwork";
@@ -34,6 +35,7 @@ import {
   residentPosition,
   BOMB_BLAST_AT,
   BOMB_EXPLOSION_SECONDS,
+  WANTED_SCARE_SECONDS,
   type Token,
 } from "./ArcadeGames";
 
@@ -254,19 +256,28 @@ export class MinigameSession {
     )
       return;
     const previousBlast = this.bombas?.blastSerial;
+    const previousWantedBlast = this.buscados?.blastSerial;
     const previousReveal = this.sota?.reveal;
+    const previousResult = previousReveal?.resolved;
     const previousCollection = this.sota?.collecting;
     this.sota?.update(dt);
     if (this.sota?.reveal && this.sota.reveal !== previousReveal) {
-      this.audio.playCardSlap(this.sota.reveal.correct);
+      this.audio.playCardSlapImpact();
     }
+    if (
+      this.sota?.reveal?.resolved &&
+      (this.sota.reveal !== previousReveal || !previousResult)
+    )
+      this.audio.playCardSlapResult(this.sota.reveal.correct);
     if (this.sota?.collecting && this.sota.collecting !== previousCollection)
       this.audio.playCardGather(this.sota.collecting.recipient === 0);
     this.bombas?.update(dt);
     this.buscados?.update(dt);
     if (
-      previousBlast !== undefined &&
-      this.bombas!.blastSerial !== previousBlast
+      (previousBlast !== undefined &&
+        this.bombas!.blastSerial !== previousBlast) ||
+      (previousWantedBlast !== undefined &&
+        this.buscados!.blastSerial !== previousWantedBlast)
     ) {
       this.audio.playBombExplosion();
     }
@@ -290,7 +301,9 @@ export class MinigameSession {
       (this.bombas &&
         this.bombas.resolving &&
         !this.bombas.explosions.length) ||
-      (this.buscados && this.buscados.remaining <= 0)
+      (this.buscados &&
+        this.buscados.remaining <= 0 &&
+        !this.buscados.reactions.size)
     )
       this.finish(false);
   };
@@ -359,11 +372,12 @@ export class MinigameSession {
     r: number,
     character: number,
     selected = false,
+    expression?: FaceState,
   ): void {
     const c = this.ctx;
     c.drawImage(
       this.buscados
-        ? this.wantedBubble(character, this.buscados.time)
+        ? this.wantedBubble(character, this.buscados.time, expression)
         : this.bubbleSprites[character],
       x - r,
       y - r,
@@ -507,9 +521,18 @@ export class MinigameSession {
     }
     this.paintWanted();
   }
-  private wantedBubble(index: number, time: number): HTMLCanvasElement {
+  private wantedBubble(
+    index: number,
+    time: number,
+    expression?: FaceState,
+  ): HTMLCanvasElement {
     const face = this.faces[index],
-      key = index + ":" + faceFrame(face.state, time),
+      key =
+        face.id +
+        ":" +
+        face.skin +
+        ":" +
+        faceFrame(expression ?? face.state, time),
       cached = this.wantedSprites.get(key);
     if (cached) return cached;
     const out = document.createElement("canvas");
@@ -520,7 +543,7 @@ export class MinigameSession {
     c.beginPath();
     c.arc(64, 64, 57, 0, Math.PI * 2);
     c.clip();
-    this.art.drawFace(c, face, time, 7, 7, 114);
+    this.art.drawFace(c, face, time, 7, 7, 114, expression);
     c.restore();
     c.strokeStyle = "#cefbffcc";
     c.lineWidth = 2;
@@ -567,16 +590,21 @@ export class MinigameSession {
     const target = g.tokens.find((t) => t.character === g.target);
     for (let i = 0; i < g.tokens.length; i++) {
       const t = g.tokens[i];
-      if (t === target) continue;
+      if (t === target && g.targetOnTop) continue;
       this.bubble(
         t.x * w,
         t.y * h,
         g.radius,
         t.character,
         this.keyboardToken === i && this.canvas.matches(":focus-visible"),
+        g.reactions.has(t.id)
+          ? g.reactions.get(t.id)!.correct
+            ? "happy"
+            : "scary"
+          : undefined,
       );
     }
-    if (target)
+    if (target && g.targetOnTop) {
       this.bubble(
         target.x * w,
         target.y * h,
@@ -584,7 +612,36 @@ export class MinigameSession {
         target.character,
         this.keyboardToken === g.tokens.indexOf(target) &&
           this.canvas.matches(":focus-visible"),
+        g.solved ? "happy" : undefined,
       );
+    }
+    for (const reaction of g.reactions.values()) {
+      if (reaction.correct || !reaction.blasted) continue;
+      const p =
+        (reaction.age - WANTED_SCARE_SECONDS) /
+        (BOMB_EXPLOSION_SECONDS - BOMB_BLAST_AT);
+      this.paintBombBurst(
+        reaction.token.x * w,
+        reaction.token.y * h,
+        g.radius * 1.6,
+        p,
+      );
+    }
+    if (target && this.progress.isAdmin()) {
+      c.save();
+      c.strokeStyle = "#39ff78";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(
+        target.x * w,
+        target.y * h,
+        Math.max(1, g.radius - 1),
+        0,
+        Math.PI * 2,
+      );
+      c.stroke();
+      c.restore();
+    }
   }
 
   private paintSota(): void {
@@ -655,48 +712,45 @@ export class MinigameSession {
         );
       }
     } else if (reveal) {
-      const p = Math.min(1, (g.time - reveal.at) / SOTA_SLAP_SECONDS),
-        spread = Math.min(1, p / 0.2),
-        collect = 0,
-        recipient = reveal.recipient === 0 ? table.player : table.rival;
-      c.save();
-      c.globalAlpha = 1 - collect * 0.6;
-      c.translate(
-        center.x + (recipient.x - center.x) * collect,
-        center.y + (recipient.y - center.y) * collect,
-      );
-      c.scale(1 - collect * 0.35, 1 - collect * 0.35);
-      c.translate(-center.x, -center.y);
+      const age = g.time - reveal.at;
       this.cardStack(center, reveal.cards.length, true);
-      const previous = reveal.cards.at(-2);
-      if (previous) this.drawTableCard(this.sotaArt!.front(previous), center);
       const latest = reveal.cards.at(-1)!;
-      this.drawTableCard(
-        this.sotaArt!.front(latest),
-        {
-          ...center,
-          x:
-            center.x +
-            Math.min(
-              center.width * 0.62,
-              (this.width - center.width) / 2 - 12,
-            ) *
-              spread,
-          y: center.y + center.height * 0.04 * spread,
-        },
-        0.12 * spread,
-      );
-      c.restore();
-      if (p < 0.74) {
-        this.drawPalm(center, Math.min(1, p / 0.13), reveal.side);
-        this.text(
-          reveal.correct ? "BIEN" : "MAL",
-          center.x,
-          Math.max(16, center.y - center.height * 0.5 - 18),
-          Math.max(22, Math.min(38, center.width * 0.18)),
-          reveal.correct ? "#91f3ba" : "#ff9490",
+      if (!reveal.resolved) {
+        this.drawTableCard(this.sotaArt!.front(latest), center);
+        this.drawPalm(center, Math.min(1, age / 0.13), reveal.side);
+      } else {
+        const spread = Math.min(1, (age - SOTA_UNCERTAINTY_SECONDS) / 0.16);
+        const previous = reveal.cards.at(-2);
+        if (previous)
+          this.drawTableCard(
+            this.sotaArt!.front(previous),
+            { ...center, x: center.x - center.width * 0.32 * spread },
+            -0.04 * spread,
+          );
+        this.drawTableCard(
+          this.sotaArt!.front(latest),
+          {
+            ...center,
+            x: center.x + center.width * 0.32 * spread,
+            y: center.y + center.height * 0.025 * spread,
+          },
+          0.04 * spread,
         );
       }
+      const labelY = Math.max(14, center.y - center.height * 0.5 - 16);
+      this.text(
+        reveal.resolved
+          ? reveal.correct
+            ? "¡BIEN!"
+            : "¡MAL!"
+          : reveal.side === 0
+            ? "¡Has palmeado!"
+            : "¡El rival ha palmeado!",
+        center.x,
+        labelY,
+        Math.max(14, Math.min(26, center.width * 0.12)),
+        reveal.resolved ? (reveal.correct ? "#91f3ba" : "#ff9490") : "#ffe1a0",
+      );
     } else {
       const travelling =
         g.pile.length > 0 && g.time - g.lastAction < SOTA_DEAL_SECONDS;
@@ -713,7 +767,10 @@ export class MinigameSession {
           ease = 1 - (1 - t) ** 3;
         const moving = {
           x: from.x + (center.x - from.x) * ease,
-          y: from.y + (center.y - from.y) * ease,
+          y:
+            from.y +
+            (center.y - from.y) * ease -
+            Math.sin(Math.PI * t) * center.height * 0.04 * g.dealArc,
           width: from.width + (center.width - from.width) * ease,
           height: from.height + (center.height - from.height) * ease,
         };
@@ -723,7 +780,8 @@ export class MinigameSession {
         this.drawTableCard(
           t < 0.5 ? this.sotaArt!.back : this.sotaArt!.front(g.pile.at(-1)!),
           { ...moving, x: 0, y: 0 },
-          (1 - ease) * 0.14 * (g.lastDrawer === 0 ? 1 : -1),
+          (1 - ease) * 0.14 * (g.lastDrawer === 0 ? 1 : -1) +
+            Math.sin(Math.PI * t) * g.dealTilt,
         );
         c.restore();
       }
@@ -967,25 +1025,31 @@ export class MinigameSession {
       } else {
         const p =
           (e.age - BOMB_BLAST_AT) / (BOMB_EXPLOSION_SECONDS - BOMB_BLAST_AT);
-        c.globalAlpha = Math.max(0, 1 - p);
-        c.fillStyle = "#ffd36b";
-        c.strokeStyle = "#ff713d";
-        c.lineWidth = 3;
-        c.beginPath();
-        for (let i = 0; i < 16; i++) {
-          const angle = (i * Math.PI) / 8,
-            radius = this.bodyHeight() * (0.6 + p) * (i % 2 ? 0.55 : 1);
-          const px = x + Math.cos(angle) * radius,
-            py = y + Math.sin(angle) * radius;
-          if (i === 0) c.moveTo(px, py);
-          else c.lineTo(px, py);
-        }
-        c.closePath();
-        c.fill();
-        c.stroke();
+        this.paintBombBurst(x, y, this.bodyHeight(), p);
       }
       c.restore();
     }
+  }
+  private paintBombBurst(x: number, y: number, scale: number, p: number): void {
+    const c = this.ctx;
+    c.save();
+    c.globalAlpha = Math.max(0, 1 - p);
+    c.fillStyle = "#ffd36b";
+    c.strokeStyle = "#ff713d";
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI) / 8,
+        radius = scale * (0.6 + p) * (i % 2 ? 0.55 : 1);
+      const px = x + Math.cos(angle) * radius,
+        py = y + Math.sin(angle) * radius;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.restore();
   }
   private bodyHeight(): number {
     return bombBodyHeight(this.width, this.height);
@@ -1005,7 +1069,19 @@ export class MinigameSession {
   }
   private hitToken(x: number, y: number): Token | undefined {
     const tokens = this.bombas?.tokens ?? this.buscados?.tokens ?? [];
-    const radius = this.tokenRadius() + 4;
+    const radius = this.tokenRadius() + (this.bombas ? 4 : 0);
+    // Click priority follows the same layer order as drawing.
+    if (this.buscados?.targetOnTop) {
+      const target = this.buscados.tokens.find(
+        (t) => t.character === this.buscados!.target,
+      );
+      if (
+        target &&
+        Math.hypot((x - target.x) * this.width, (y - target.y) * this.height) <=
+          this.buscados.radius
+      )
+        return target;
+    }
     return [...tokens].reverse().find((t) => {
       const p = this.tokenPoint(t);
       if (this.bombas)
@@ -1102,12 +1178,13 @@ export class MinigameSession {
     if (this.paused || this.finished) return;
     if (!this.sota) return;
     const previous = this.sota.reveal;
-    const correct = this.sota.slap(0);
+    this.sota.slap(0);
     if (this.sota.reveal !== previous) {
-      this.audio.playCardSlap(correct);
+      this.audio.playCardSlapImpact();
     }
   }
   private chooseTarget(id: number): void {
+    if (!this.buscados!.canHit(id)) return;
     if (this.buscados!.hit(id)) {
       this.audio.playCollect();
       this.flash(

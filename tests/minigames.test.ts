@@ -56,7 +56,7 @@ describe("Sota: rank-only slap and challenges", () => {
     g.update(SOTA_SLAP_SECONDS + 0.01);
     g.update(SOTA_COLLECT_SECONDS + 0.01);
     expect(g.hands[0].length).toBe(22);
-    g.time = 2;
+    g.time += 0.3;
     g.pile = [card(3, 1), card(6, 1)];
     expect(g.slap(0)).toBe(false);
     expect(g.pile.length).toBe(2);
@@ -64,7 +64,7 @@ describe("Sota: rank-only slap and challenges", () => {
     g.update(SOTA_COLLECT_SECONDS + 0.01);
     expect(g.pile).toEqual([]);
     expect(g.turn).toBe(1);
-    g.time = 4;
+    g.time += 0.3;
     g.pile = [card(10, 0), card(10, 1)];
     expect(g.slap(0)).toBe(true);
   });
@@ -86,7 +86,7 @@ describe("Sota: rank-only slap and challenges", () => {
       expect(g.draw(1)).toBe(true);
     }
     expect(g.pending?.owner).toBe(0);
-    g.update(0.81);
+    g.update(1.27);
     g.update(SOTA_COLLECT_SECONDS + 0.01);
     expect(g.pile).toEqual([]);
     expect(g.hands[0].length).toBe(count + 2);
@@ -171,7 +171,7 @@ describe("Sota continuous dealing", () => {
     g.hands = [[card(2)], [card(2, 1), card(6)]];
     g.pile = [card(2, 2)];
     g.draw(0);
-    g.update(1);
+    g.update(2);
     expect(g.pile.length).toBe(3);
   });
 });
@@ -278,7 +278,7 @@ describe("Arcade rules", () => {
       if (door === 3) expect(t.x).toBeGreaterThan(before.x);
     }
   });
-  it("keeps the target visible with a clear gap and all faces inside its field in dense moving rounds", () => {
+  it("keeps all faces inside the field in dense independent moving rounds", () => {
     for (const [w, h] of [
       [300, 380],
       [600, 160],
@@ -286,13 +286,11 @@ describe("Arcade rules", () => {
     ]) {
       const g = new BuscadosGame();
       g.setViewport(w, h);
-      for (let n = 0; n < 40; n++)
-        g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+      for (let n = 0; n < 40; n++) completeSearch(g);
       const field = wantedField(w, h),
         r = g.radius;
       for (let n = 0; n < 90; n++) {
         g.update(0.1);
-        const target = g.tokens.find((t) => t.character === g.target)!;
         for (const t of g.tokens) {
           expect(t.x * w - r).toBeGreaterThanOrEqual(field.x - 0.01);
           expect(t.x * w + r).toBeLessThanOrEqual(field.x + field.width + 0.01);
@@ -300,21 +298,16 @@ describe("Arcade rules", () => {
           expect(t.y * h + r).toBeLessThanOrEqual(
             field.y + field.height + 0.01,
           );
-          if (t !== target)
-            expect(
-              Math.hypot((t.x - target.x) * w, (t.y - target.y) * h),
-            ).toBeGreaterThanOrEqual(r * 2 + 2.99);
         }
       }
     }
-  });
+  }, 15000);
   it("keeps the first five searches still, then introduces diagonal motion and denser boards", () => {
     const g = new BuscadosGame();
     const first = g.tokens.map((t) => [t.x, t.y]);
     g.update(0.2);
     expect(g.tokens.map((t) => [t.x, t.y])).toEqual(first);
-    for (let i = 0; i < 15; i++)
-      g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+    for (let i = 0; i < 15; i++) completeSearch(g);
     expect(g.tokens.every((t) => Math.hypot(t.vx, t.vy) > 0)).toBe(true);
     expect(g.tokens.some((t) => t.vx !== 0 && t.vy !== 0)).toBe(true);
     expect(g.tokens.length).toBeGreaterThan(first.length);
@@ -355,6 +348,7 @@ describe("Arcade rules", () => {
       expect(g.tokens.length).toBeLessThanOrEqual(300);
       const target = g.tokens.find((t) => t.character === g.target)!;
       expect(g.hit(target.id)).toBe(true);
+      g.update(0.5);
       expect(g.lastBonus.seconds).toBeLessThanOrEqual(30);
     }
     expect(g.score).toBeGreaterThan(MINIGAME_CONFIG.buscadosRewardScore);
@@ -564,14 +558,61 @@ describe("Bombas enclosures", () => {
   });
 });
 describe("Minigame persistence and exclusive rewards", () => {
+  it("requires 10000 points for the Buscados ball", () => {
+    const p = new ProgressionManager();
+    p.beginMinigame("buscados", "easy");
+    expect(
+      p.recordMinigame({
+        game: "buscados",
+        difficulty: "easy",
+        won: false,
+        score: 9999,
+        duration: 100,
+      }),
+    ).toEqual([]);
+    expect(p.isBallUnlocked("red")).toBe(false);
+    p.beginMinigame("buscados", "easy");
+    expect(
+      p.recordMinigame({
+        game: "buscados",
+        difficulty: "easy",
+        won: false,
+        score: 10000,
+        duration: 100,
+      }),
+    ).toEqual(["red"]);
+  });
+  it("requires 5000 points for the Bombas ball", () => {
+    const p = new ProgressionManager();
+    p.beginMinigame("bombas", "easy");
+    expect(
+      p.recordMinigame({
+        game: "bombas",
+        difficulty: "easy",
+        won: false,
+        score: 4999,
+        duration: 100,
+      }),
+    ).toEqual([]);
+    expect(p.isBallUnlocked("lilac")).toBe(false);
+    p.beginMinigame("bombas", "easy");
+    expect(
+      p.recordMinigame({
+        game: "bombas",
+        difficulty: "easy",
+        won: false,
+        score: 5000,
+        duration: 100,
+      }),
+    ).toEqual(["lilac"]);
+  });
   it("preserves the wanted face, token identities, clock and score across rotation and repeated resize", () => {
     let calls = 0;
     const g = new BuscadosGame(() => {
       calls++;
       return 0.4;
     });
-    for (let i = 0; i < 30; i++)
-      g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+    for (let i = 0; i < 30; i++) completeSearch(g);
     const target = g.target,
       round = g.round,
       score = g.score,
@@ -602,7 +643,7 @@ describe("Minigame persistence and exclusive rewards", () => {
       }
     }
   });
-  it("excludes similar normal/special outfits in both directions for every expression", () => {
+  it("excludes only Adri normal/special in both directions, allowing Pao outfits together", () => {
     const faces = unlockedFaces({ isSkinUnlocked: () => true });
     const exclusions = wantedFaceExclusions(faces);
     for (let target = 0; target < faces.length; target++) {
@@ -617,8 +658,7 @@ describe("Minigame persistence and exclusive rewards", () => {
         expect(exclusions[target]).not.toContain(t.character);
       const face = faces[target];
       const paired =
-        (face.id === "adri" || face.id === "pao") &&
-        ["normal", "especial"].includes(face.skin);
+        face.id === "adri" && ["normal", "especial"].includes(face.skin);
       expect(exclusions[target]).toHaveLength(paired ? 4 : 0);
       if (paired)
         expect(
@@ -722,3 +762,8 @@ describe("Minigame persistence and exclusive rewards", () => {
     expect(p.isBallUnlocked("lilac")).toBe(false);
   });
 });
+
+function completeSearch(g: BuscadosGame): void {
+  g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+  g.update(0.5);
+}

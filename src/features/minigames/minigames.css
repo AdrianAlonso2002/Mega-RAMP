@@ -136,6 +136,36 @@
   margin: 0;
   color: #cedde7;
 }
+.mini-preview {
+  position: relative;
+  margin: 0;
+  flex: 1 1 180px;
+  min-height: 60px;
+  max-height: 260px;
+  overflow: hidden;
+  border: 1px solid #8eafbe55;
+  border-radius: 12px;
+  background: #0b1525;
+}
+.mini-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: saturate(1.06) contrast(1.035);
+}
+.mini-preview::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 50%, #0c142c3d 50%),
+    linear-gradient(90deg, #fa55550b, #83eaa806, #739af50c),
+    radial-gradient(ellipse at center, transparent 45%, #0813213d);
+  background-size: 100% 4px, 3px 100%, 100% 100%;
+  box-shadow: inset 0 0 20px #09142170;
+}
 .mini-difficulties {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -620,23 +650,69 @@
   aspect-ratio: 14/9;
 }
 .mini-icon-scene {
+  object-fit: contain;
   display: block;
   width: 100%;
   height: 100%;
 }
-.mini-icon-face {
-  position: absolute;
-  width: 25%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border: 1px solid #e3faff;
-  border-radius: 50%;
-  overflow: hidden;
-  box-shadow: 0 1px 3px #0005;
-  background: #88b9c9;
-}
-.mini-icon-face canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+@media (orientation: landscape) and (max-height: 500px) {
+  .mini-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    gap: 5px 8px;
+  }
+  .mini-detail-title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .mini-description {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .mini-preview {
+    grid-column: 1;
+    grid-row: 3;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
+  }
+  .mini-detail > .mini-records {
+    grid-column: 1;
+    grid-row: 5;
+    min-height: 0;
+  }
+  .mini-detail > .mini-sota-records {
+    grid-auto-flow: column;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 6px;
+  }
+  .mini-sota-records > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 1px 3px;
+  }
+  .mini-sota-records strong {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .mini-sota-records span {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+  .mini-sota-records b {
+    font-size: 12px;
+    line-height: 1.1;
+  }
+  .mini-difficulties {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  .mini-start {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    margin-top: 0;
+  }
 }

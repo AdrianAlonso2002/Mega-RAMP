@@ -1,5 +1,19 @@
 import { expect, it, vi } from "vitest";
 import { AudioManager } from "../src/audio/AudioManager";
+it("keeps palm impact neutral and plays the verdict only when requested", () => {
+  const note = vi.fn();
+  const audio = Object.assign(Object.create(AudioManager.prototype), {
+    initContext: () => ({ currentTime: 0 }),
+    sfxGain: {},
+    effectsBlocked: false,
+    note,
+  }) as AudioManager;
+  audio.playCardSlapImpact();
+  expect(note).toHaveBeenCalledTimes(1);
+  expect(note.mock.calls[0][0]).toBe(155);
+  audio.playCardSlapResult(true);
+  expect(note).toHaveBeenCalledTimes(3);
+});
 it("uses distinct slap cues and player/rival gathering cues on the effects bus", () => {
   const audio = Object.create(AudioManager.prototype) as any,
     note = vi.fn(),

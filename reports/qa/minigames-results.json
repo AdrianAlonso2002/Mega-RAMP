@@ -957,5 +957,103 @@
     "height": 320,
     "horizontalOverflow": false,
     "errors": []
+  },
+  {
+    "screen": "mini-buscados-late",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-sota",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-bombas",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-buscados",
+    "width": 568,
+    "height": 320,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-buscados-happy",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-buscados-scary",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-buscados-happy",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-buscados-scary",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-player",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-rival",
+    "width": 1366,
+    "height": 726,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-player",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-rival",
+    "width": 780,
+    "height": 360,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-player",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-sota-suspense-rival",
+    "width": 640,
+    "height": 280,
+    "horizontalOverflow": false,
+    "errors": []
   }
 ]

@@ -10,8 +10,11 @@ export interface SlapReveal {
   correct: boolean;
   at: number;
   cards: Card[];
+  resolved: boolean;
 }
-export const SOTA_SLAP_SECONDS = 1.15;
+export const SOTA_UNCERTAINTY_SECONDS = 1;
+export const SOTA_SLAP_SECONDS = 2;
+export const SOTA_OBLIGATION_WAIT = 1;
 export const SOTA_DEAL_SECONDS = 0.26;
 export const SOTA_COLLECT_SECONDS = 0.48;
 /** All transitions conserve the forty cards, including pending challenge captures. */
@@ -32,6 +35,24 @@ export class SotaGame {
   private slapAt = Infinity;
   captures = 0;
   lastCapture: Side | null = null;
+  dealTilt = 0;
+  dealArc = 1;
+  private sample(min: number, max: number): number {
+    return min + (max - min) * this.random();
+  }
+  private scheduleBot(): void {
+    const ai = MINIGAME_CONFIG.sota[this.difficulty];
+    const hesitation =
+      this.random() < ai.hesitationChance
+        ? this.sample(0, ai.hesitationMax)
+        : 0;
+    this.botAt =
+      this.time +
+      Math.max(
+        SOTA_DEAL_SECONDS,
+        this.sample(ai.drawMin, ai.drawMax) + hesitation,
+      );
+  }
   constructor(
     readonly difficulty: Difficulty,
     private random: () => number = Math.random,
@@ -55,7 +76,7 @@ export class SotaGame {
     if (
       this.winner !== null ||
       side !== this.turn ||
-      (this.pending && !this.match) ||
+      this.pending ||
       this.reveal ||
       this.collecting ||
       this.time - this.lastAction < SOTA_DEAL_SECONDS
@@ -81,7 +102,10 @@ export class SotaGame {
     } else if (this.challenge) {
       this.challenge.remaining--;
       if (this.challenge.remaining === 0)
-        this.pending = { owner: this.challenge.owner, at: this.time + 0.8 };
+        this.pending = {
+          owner: this.challenge.owner,
+          at: this.time + SOTA_DEAL_SECONDS + SOTA_OBLIGATION_WAIT,
+        };
     } else this.turn = (1 - side) as Side;
     const ai = MINIGAME_CONFIG.sota[this.difficulty];
     this.slapAt = Infinity;
@@ -90,7 +114,7 @@ export class SotaGame {
         this.slapAt =
           this.time +
           SOTA_DEAL_SECONDS +
-          ai.reaction * (0.9 + this.random() * 0.2);
+          this.sample(ai.reactionMin, ai.reactionMax);
     } else {
       const previous = this.pile.at(-2),
         similar =
@@ -102,9 +126,11 @@ export class SotaGame {
         this.slapAt =
           this.time +
           SOTA_DEAL_SECONDS +
-          ai.reaction * (0.9 + this.random() * 0.2);
+          this.sample(ai.reactionMin, ai.reactionMax);
     }
-    this.botAt = this.time + MINIGAME_CONFIG.sota[this.difficulty].drawDelay;
+    this.dealTilt = side === 1 ? this.sample(-0.12, 0.12) : 0;
+    this.dealArc = side === 1 ? this.sample(0.65, 1.35) : 1;
+    this.scheduleBot();
     return true;
   }
   slap(side: Side): boolean {
@@ -123,16 +149,11 @@ export class SotaGame {
       correct,
       at: this.time,
       cards: [...this.pile],
+      resolved: false,
     };
     this.pending = null;
     this.slapAt = Infinity;
-    this.message = correct
-      ? side === 0
-        ? "¡BIEN! Te llevas la mesa."
-        : "¡BIEN! El rival se lleva la mesa."
-      : side === 0
-        ? "MAL. La mesa es para el rival."
-        : "MAL. Te llevas la mesa.";
+    this.message = side === 0 ? "¡Has palmeado!" : "¡El rival ha palmeado!";
     return correct;
   }
   private beginCollect(side: Side): void {
@@ -159,12 +180,15 @@ export class SotaGame {
     this.lastCapture = side;
     this.slapAt = Infinity;
     this.lastAction = this.time;
-    this.botAt = this.time + MINIGAME_CONFIG.sota[this.difficulty].drawDelay;
+    this.scheduleBot();
     if (this.hands[1 - side].length === 0) this.winner = side;
   }
   private settleEmpty(side: Side): void {
     // A player with no hand can still win the last double by slapping it.
-    if (this.match && this.time - this.lastAction < SOTA_DEAL_SECONDS + 0.25)
+    if (
+      this.match &&
+      this.time - this.lastAction < SOTA_DEAL_SECONDS + SOTA_OBLIGATION_WAIT
+    )
       return;
     this.beginCollect(this.challenge?.owner ?? ((1 - side) as Side));
   }
@@ -177,6 +201,19 @@ export class SotaGame {
       return;
     }
     if (this.reveal) {
+      if (
+        !this.reveal.resolved &&
+        this.time - this.reveal.at >= SOTA_UNCERTAINTY_SECONDS
+      ) {
+        this.reveal.resolved = true;
+        this.message = this.reveal.correct
+          ? this.reveal.side === 0
+            ? "¡BIEN! Te llevas la mesa."
+            : "¡BIEN! El rival se lleva la mesa."
+          : this.reveal.side === 0
+            ? "MAL. La mesa es para el rival."
+            : "MAL. Te llevas la mesa.";
+      }
       if (this.time - this.reveal.at >= SOTA_SLAP_SECONDS) {
         const recipient = this.reveal.recipient;
         this.reveal = null;
@@ -184,12 +221,15 @@ export class SotaGame {
       }
       return;
     }
-    if (this.time >= this.slapAt) {
+    if (
+      this.time >= this.slapAt &&
+      (!this.pending || this.slapAt <= this.pending.at)
+    ) {
       this.slap(1);
       return;
     }
-    if (this.pending && this.time >= this.pending.at) {
-      this.beginCollect(this.pending.owner);
+    if (this.pending) {
+      if (this.time >= this.pending.at) this.beginCollect(this.pending.owner);
       return;
     }
     if (!this.hands[this.turn].length) {

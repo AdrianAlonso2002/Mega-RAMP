@@ -10,6 +10,8 @@ import {
   type MinigameId,
 } from "./MinigameData";
 import { MinigameSession } from "./MinigameSession";
+import { MinigameTileArt } from "./MinigameTileArt";
+import { assetUrl } from "../../core/AssetUrl";
 
 export const MINI_NAMES = {
   sota: "Sota",
@@ -21,43 +23,20 @@ const descriptions = {
   bombas:
     "Lleva cada personaje a su rincón antes de que se asuste. Las puertas lanzan oleadas cada vez más variadas y rápidas. Encadena aciertos y aguanta con tus tres vidas.",
   buscados:
-    "Busca la única burbuja del personaje indicado. Cada acierto suma puntos y 3 segundos; un error resta 4 segundos. Habrá más caras y empezarán a moverse. ¡Aguanta todo lo que puedas!",
+    "Busca la única burbuja del personaje indicado. Los aciertos rápidos dan más puntos y hasta 30 segundos, con un máximo acumulado de 60. Los errores consecutivos restan 4, 6, 9… segundos. Habrá más caras y empezarán a moverse. ¡Aguanta todo lo que puedas!",
 };
 export const miniTime = (seconds: number | null) =>
   seconds === null
     ? "—"
     : `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
 
-/** Native SVG tile art avoids image downloads and remains sharp on high-DPI screens. */
+/** Reuse the game's own character and card art, with no animation loop. */
 function tileArt(id: MinigameId): string {
-  const content =
-    id === "sota"
-      ? '<g transform="rotate(-14 52 42)"><rect x="27" y="10" width="42" height="59" rx="7" fill="#8ac9d3" stroke="#e9ffff" stroke-width="2"/><path d="m36 24 22 27m0-27L36 51" stroke="#fff7" stroke-width="3"/></g><g transform="rotate(12 83 48)"><rect x="61" y="17" width="42" height="59" rx="7" fill="#fff1cd"/><circle cx="82" cy="44" r="13" fill="#f3bb66"/><path d="m75 45 5 5 10-12" fill="none" stroke="#71395b" stroke-width="4" stroke-linecap="round"/></g>'
-      : id === "bombas"
-        ? '<path d="M18 18h25v18H18zm79 0h25v18H97zM18 57h25v18H18zm79 0h25v18H97z" fill="#beabff" stroke="#f3edff" stroke-width="2"/><circle cx="70" cy="46" r="22" fill="#9fe6eb" stroke="#edffff" stroke-width="2"/><path d="M76 24q-6-14 8-14" stroke="#ffc05f" stroke-width="4" fill="none"/><path d="m87 7-2 7m-5-7 9 8" stroke="#ffdf8a" stroke-width="2"/><ellipse cx="62" cy="37" rx="7" ry="4" fill="#fff9"/>'
-        : '<g fill="#99dfe4" stroke="#efffff" stroke-width="2"><circle cx="34" cy="30" r="14"/><circle cx="71" cy="28" r="14"/><circle cx="107" cy="32" r="14"/><circle cx="49" cy="66" r="14"/><circle cx="91" cy="65" r="14"/></g><circle cx="71" cy="28" r="19" fill="none" stroke="#ffd26b" stroke-width="4"/><path d="m85 43 15 15" stroke="#ffd26b" stroke-width="6" stroke-linecap="round"/>';
-  const characters =
-    id === "sota" ? ["rony", "adri"] : ["rony", "adri", "misi", "pao"];
-  const positions =
-    id === "sota"
-      ? [
-          [35, 39],
-          [62, 47],
-        ]
-      : id === "bombas"
-        ? [
-            [22, 29],
-            [79, 29],
-            [22, 74],
-            [79, 74],
-          ]
-        : [
-            [24, 33],
-            [51, 31],
-            [77, 35],
-            [35, 74],
-          ];
-  return `<span class="mini-tile-art"><svg viewBox="0 0 140 90" class="mini-icon-scene" aria-hidden="true">${content}</svg>${characters.map((id, i) => `<span class="mini-icon-face" data-mini-portrait="${id}" style="left:${positions[i][0]}%;top:${positions[i][1]}%"></span>`).join("")}</span>`;
+  return (
+    '<span class="mini-tile-art"><canvas class="mini-icon-scene" data-mini-art="' +
+    id +
+    '" width="420" height="270" aria-hidden="true"></canvas></span>'
+  );
 }
 
 export type MiniTransition = (
@@ -66,6 +45,7 @@ export type MiniTransition = (
 ) => Promise<void>;
 export class MinigameHub {
   readonly ready: Promise<void>;
+  private readonly tileArt = new MinigameTileArt();
   private selected: MinigameId = "sota";
   private difficulty: Difficulty = "easy";
   private session: MinigameSession | null = null;
@@ -83,7 +63,7 @@ export class MinigameHub {
       SpriteTextures.getCharacterAvatarCanvas(id, 80),
     );
     this.render();
-    this.ready = SpriteTextures.waitForUIPortraits().then(() => {
+    this.ready = this.tileArt.prepare().then(() => {
       if (!this.destroyed) this.portraits();
     });
   }
@@ -114,7 +94,7 @@ export class MinigameHub {
     const stats = this.progress.getMinigameStats(),
       id = this.selected;
     const detail = this.root.querySelector(".mini-detail")!;
-    detail.innerHTML = `<div class="mini-detail-title">${tileArt(id)}<div><span class="mini-eyebrow">MEGA RAMP · ARCADE</span><h2>${MINI_NAMES[id]}</h2></div></div><p class="mini-description">${descriptions[id]}</p>${id === "sota" ? `<div class="mini-difficulties" role="group" aria-label="Dificultad">${DIFFICULTIES.map((d) => `<button data-difficulty="${d}" aria-pressed="${d === this.difficulty}" ${this.progress.isMinigameDifficultyUnlocked(d) ? "" : "disabled"}>${DIFFICULTY_NAMES[d]}${this.progress.isMinigameDifficultyUnlocked(d) ? "" : " 🔒"}</button>`).join("")}</div><div class="mini-records mini-sota-records">${DIFFICULTIES.map((d) => `<div><strong>${DIFFICULTY_NAMES[d]}</strong><span>${stats.sota[d].plays} partidas</span><b>${miniTime(stats.sota[d].bestTime)}</b></div>`).join("")}</div>` : `<div class="mini-records"><div><span>Partidas</span><b>${stats[id].plays}</b></div><div><span>Récord de puntos</span><b>${stats[id].bestScore}</b></div>${id === "bombas" ? `<div><span>Mejor duración</span><b>${miniTime(stats[id].bestDuration)}</b></div>` : ""}</div>`}<button class="btn btn-main mini-start" data-mini-start>Jugar${id === "sota" ? ` · ${DIFFICULTY_NAMES[this.difficulty]}` : ""}</button>`;
+    detail.innerHTML = `<div class="mini-detail-title">${tileArt(id)}<div><span class="mini-eyebrow">MEGA RAMP · ARCADE</span><h2>${MINI_NAMES[id]}</h2></div></div><p class="mini-description">${descriptions[id]}</p><figure class="mini-preview"><img src="${assetUrl(`/assets/minigames/previews/${id}.webp`)}" width="960" height="510" alt="Captura de una partida de ${MINI_NAMES[id]}" decoding="async"></figure>${id === "sota" ? `<div class="mini-difficulties" role="group" aria-label="Dificultad">${DIFFICULTIES.map((d) => `<button data-difficulty="${d}" aria-pressed="${d === this.difficulty}" ${this.progress.isMinigameDifficultyUnlocked(d) ? "" : "disabled"}>${DIFFICULTY_NAMES[d]}${this.progress.isMinigameDifficultyUnlocked(d) ? "" : " 🔒"}</button>`).join("")}</div><div class="mini-records mini-sota-records">${DIFFICULTIES.map((d) => `<div><strong>${DIFFICULTY_NAMES[d]}</strong><span>${stats.sota[d].plays} partidas</span><b>${miniTime(stats.sota[d].bestTime)}</b></div>`).join("")}</div>` : `<div class="mini-records"><div><span>Partidas</span><b>${stats[id].plays}</b></div><div><span>Récord de puntos</span><b>${stats[id].bestScore}</b></div>${id === "bombas" ? `<div><span>Mejor duración</span><b>${miniTime(stats[id].bestDuration)}</b></div>` : ""}</div>`}<button class="btn btn-main mini-start" data-mini-start>Jugar${id === "sota" ? ` · ${DIFFICULTY_NAMES[this.difficulty]}` : ""}</button>`;
     detail
       .querySelectorAll<HTMLButtonElement>("[data-difficulty]")
       .forEach((button) =>
@@ -129,28 +109,7 @@ export class MinigameHub {
     this.portraits();
   }
   private portraits(): void {
-    this.root
-      .querySelectorAll<HTMLElement>("[data-mini-portrait]")
-      .forEach((el) => {
-        if (!el.firstChild)
-          el.append(
-            SpriteTextures.getCharacterAvatarCanvas(
-              el.dataset.miniPortrait!,
-              80,
-            ).cloneNode(true),
-          );
-      });
-    // Canvas pixels are not copied by cloneNode.
-    this.root
-      .querySelectorAll<HTMLElement>("[data-mini-portrait]")
-      .forEach((el) => {
-        const c = el.querySelector("canvas")!;
-        c.getContext("2d")!.drawImage(
-          SpriteTextures.getCharacterAvatarCanvas(el.dataset.miniPortrait!, 80),
-          0,
-          0,
-        );
-      });
+    this.tileArt.paint(this.root);
   }
   private async start(): Promise<void> {
     const button =
@@ -209,6 +168,7 @@ export class MinigameHub {
   }
   destroy(): void {
     this.destroyed = true;
+    this.tileArt.destroy();
     this.session?.destroy();
     this.session = null;
   }

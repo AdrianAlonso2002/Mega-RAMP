@@ -148,6 +148,7 @@ describe("Buscados speed reward", () => {
       expect(g.lastBonus).toEqual({ seconds, points });
       expect(g.remaining).toBe(Math.min(60, before + seconds));
       expect(g.score).toBe(points);
+      g.update(0.5);
       expect(g.roundStartedAt).toBe(g.time);
     },
   );
@@ -155,7 +156,7 @@ describe("Buscados speed reward", () => {
     const g = new BuscadosGame();
     g.update(5);
     g.setViewport(780, 300);
-    g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+    completeSearch(g);
     expect(g.lastBonus.seconds).toBe(25);
     g.update(g.remaining + 1);
     const score = g.score;
@@ -165,3 +166,8 @@ describe("Buscados speed reward", () => {
     expect(g.score).toBe(score);
   });
 });
+
+function completeSearch(g: BuscadosGame): void {
+  g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+  g.update(0.5);
+}

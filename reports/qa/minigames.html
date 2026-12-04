@@ -72,13 +72,24 @@ try{
 
    const session=hub.session,g=session.bombas;g.tokens=[];g.time=110;g.nextSpawn=0;g.update(.1);g.nextSpawn=0;g.update(.1);for(let corner=0;corner<4;corner++)for(let n=0;n<6;n++){const token={...g.tokens[0],id:g.serial++,character:corner};g.tokens.push(token);g.deliver(token.id,corner);}g.tokens[0].life=2;g.tokens[1].life=6;session.paint();session.updateHUD();session.paused=true;
  }
+ if(screen==='mini-buscados-happy'||screen==='mini-buscados-scary'){
+   const session=hub.session,g=session.buscados;session.paused=true;g.update(.5);
+   const correct=screen.endsWith('happy'),token=g.tokens.find(t=>(t.character===g.target)===correct);
+   g.hit(token.id);g.update(.1);session.paint();session.updateHUD();
+   if(g.reactions.get(token.id)?.correct!==correct)errors.push('Missing wanted expression response');
+   if(correct&&g.reactions.get(token.id).age>=.5)errors.push('Happy response ended too soon');
+ }
  if(screen==='mini-buscados-late'){
-   const session=hub.session,g=session.buscados;for(let i=0;i<24;i++)g.hit(g.tokens.find(t=>t.character===g.target).id);g.update(.15);session.paint();session.updateHUD();session.paused=true;
+   const session=hub.session,g=session.buscados;g.update(.5);for(let i=0;i<24;i++){g.hit(g.tokens.find(t=>t.character===g.target).id);g.update(.5);}g.update(.15);session.paint();session.updateHUD();session.paused=true;
    if(session.faces.some(f=>f.state==='moving'))errors.push('Movement must not create a second wanted face');
    if(session.faces.some(f=>!p.isSkinUnlocked(f.id,f.skin)))errors.push('Wanted includes a locked skin');
  }
+ if(screen.startsWith('mini-sota-suspense')){
+   const session=hub.session,g=session.sota;session.paused=true;g.pile=[{rank:4,character:0},{rank:4,character:1}];g.lastAction=g.time-1;g.slap(screen.endsWith('rival')?1:0);g.update(.4);session.paint();session.updateHUD();
+   if(g.reveal.resolved||g.message.includes('BIEN')||g.message.includes('MAL'))errors.push('Slap result leaked during suspense');
+ }
  if(screen.startsWith('mini-sota-reveal')){
-   const g=hub.session.sota;g.pile=[{rank:screen.endsWith('bad')?3:12,character:0},{rank:12,character:1}];g.lastAction=g.time-1;g.slap(0);g.update(.3);hub.session.paint();hub.session.paused=true;
+   const g=hub.session.sota;g.pile=[{rank:screen.endsWith('bad')?3:12,character:0},{rank:12,character:1}];g.lastAction=g.time-1;g.slap(0);g.update(1.3);hub.session.paint();hub.session.updateHUD();hub.session.paused=true;
    if(document.querySelector('[data-mini-draw],[data-mini-slap]'))errors.push('Sota must not expose draw/slap buttons');
  }
  if(screen==='mini-sota-collect'){
@@ -90,6 +101,15 @@ try{
    const session=hub.session,c=session.ctx,w=session.width,h=session.height;session.paused=true;c.fillStyle='#102536';c.fillRect(0,0,w,h);
    const cards=[null,{rank:1,character:0},{rank:2,character:1},{rank:7,character:2},{rank:10,character:0},{rank:11,character:1},{rank:12,character:2},{rank:12,character:3}],ch=Math.min(h/2-12,w/4*1.5-12),cw=ch*2/3;
    cards.forEach((card,i)=>c.drawImage(card?session.sotaArt.front(card):session.sotaArt.back,w/4*(i%4+.5)-cw/2,h/2*(Math.floor(i/4)+.5)-ch/2,cw,ch));
+ }
+ if(screen.startsWith('mini-hub')){
+   const image=document.querySelector('.mini-preview img');
+   if(!image?.complete||!image.naturalWidth)errors.push('Missing minigame preview image');
+   const preview=document.querySelector('.mini-preview'),records=document.querySelector('.mini-detail > .mini-records');
+   if(preview&&records&&records.getBoundingClientRect().top<preview.getBoundingClientRect().bottom-.5)errors.push('Preview must be above statistics');
+   if(image&&getComputedStyle(image).objectFit!=='fill')errors.push('Preview must stretch completely inside its frame without cropping');
+   const box=document.querySelector('.mini-sota-records');
+   if(box){const bounds=box.getBoundingClientRect();for(const child of box.querySelectorAll('strong,span,b')){const r=child.getBoundingClientRect();if(r.top<bounds.top-.5||r.bottom>bounds.bottom+.5)errors.push('Clipped Sota statistic');}}
  }
  const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'&&!e.closest('[inert]');};
  for(const e of document.querySelectorAll('button,.mini-detail,.mini-records,.ball-finish-picker')){if(!visible(e))continue;const r=e.getBoundingClientRect();if(r.x<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)errors.push('Outside viewport: '+(e.dataset.mini||e.className));}

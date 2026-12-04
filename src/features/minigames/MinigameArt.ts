@@ -39,11 +39,11 @@ export function unlockedFaces(
       ),
   );
 }
-/** Exclude the similar normal/special outfit, regardless of facial expression. */
+/** Exclude Adri's similar normal/special outfit, regardless of expression. */
 export function wantedFaceExclusions(faces: readonly MiniFace[]): number[][] {
   return faces.map((target) =>
     faces.flatMap((face, index) =>
-      (target.id === "adri" || target.id === "pao") &&
+      target.id === "adri" &&
       (target.skin === "normal" || target.skin === "especial") &&
       face.id === target.id &&
       face.skin === (target.skin === "normal" ? "especial" : "normal")
@@ -96,6 +96,7 @@ export class MinigameArt {
     x: number,
     y: number,
     size: number,
+    state?: FaceState,
   ): boolean {
     const image = this.faces.get(
       getCharacterSkin(face.id, face.skin).spriteBase,
@@ -103,7 +104,7 @@ export class MinigameArt {
     if (!image) return false;
     ctx.drawImage(
       image,
-      faceFrame(face.state, time) * 128,
+      faceFrame(state ?? face.state, time) * 128,
       0,
       128,
       128,

@@ -87,12 +87,14 @@ export class AudioManager {
   startMinigame(game:"sota"|"bombas"|"buscados"):void{this.startBGM(`mini_${game}`);}
   private warningAt=-10;
   playWarning():void{const ctx=this.initContext();if(!ctx||ctx.currentTime-this.warningAt<.8)return;this.warningAt=ctx.currentTime;this.note(740,ctx.currentTime,.075,.06,'sine',this.sfxGain!);}
-  playCardSlap(correct:boolean):void {
+  playCardSlap(correct:boolean):void {this.playCardSlapImpact();this.playCardSlapResult(correct);}
+  playCardSlapImpact():void {
     const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked)return;
-    const now=ctx.currentTime;
-    // Short, dry impact followed by a distinct confirmation or mistake cue.
-    this.note(155,now,.055,.17,'triangle',this.sfxGain);
-    for(let i=0;i<2;i++)this.note(correct?[740,988][i]:[260,165][i],now+.045+i*.055,.09,.10,correct?'sine':'triangle',this.sfxGain);
+    this.note(155,ctx.currentTime,.055,.17,'triangle',this.sfxGain);
+  }
+  playCardSlapResult(correct:boolean):void {
+    const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked)return;
+    for(let i=0;i<2;i++)this.note(correct?[740,988][i]:[260,165][i],ctx.currentTime+i*.055,.09,.10,correct?'sine':'triangle',this.sfxGain);
   }
   playCardGather(player:boolean):void {
     const ctx=this.initContext();if(!ctx||!this.sfxGain||this.effectsBlocked)return;

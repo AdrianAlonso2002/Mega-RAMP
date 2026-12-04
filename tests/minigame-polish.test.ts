@@ -51,21 +51,22 @@ describe("Sota collection locks", () => {
 describe("Buscados and mobile proportions", () => {
   it("caps accumulated time at sixty seconds", () => {
     const g = new BuscadosGame();
-    for (let i = 0; i < 20; i++)
-      g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+    for (let i = 0; i < 20; i++) completeSearch(g);
     expect(g.remaining).toBe(60);
   });
   it("raises consecutive miss penalties by 1.5 and resets them after a correct face", () => {
     const g = new BuscadosGame();
     g.remaining = 60;
-    const wrong = () => g.tokens.find((t) => t.character !== g.target)!.id;
+    const wrong = () =>
+      g.tokens.find((t) => t.character !== g.target && !g.reactions.has(t.id))!
+        .id;
     for (const penalty of [4, 6, 9, 14]) {
       const before = g.remaining;
       g.hit(wrong());
       expect(g.lastPenalty).toBe(penalty);
       expect(g.remaining).toBe(before - penalty);
     }
-    g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+    completeSearch(g);
     g.hit(wrong());
     expect(g.lastPenalty).toBe(4);
   });
@@ -75,3 +76,8 @@ describe("Buscados and mobile proportions", () => {
     expect(bombBodyHeight(568, 220)).toBeCloseTo(37.4);
   });
 });
+
+function completeSearch(g: BuscadosGame): void {
+  g.hit(g.tokens.find((t) => t.character === g.target)!.id);
+  g.update(0.5);
+}
