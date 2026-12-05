@@ -59,6 +59,18 @@ try{
   }
  }
  await wait(100);
+ if(screen==='mini-sota-winner'){
+   const session=hub.session,g=session.sota,cards=[...g.hands[0],...g.hands[1],...g.pile];
+   g.reveal=null;g.collecting=null;g.hands=[[cards.shift()],[]];g.pile=cards;g.pending={owner:0,at:0};g.update(.01);g.update(.49);session.paint();
+   if(g.winner!==0)errors.push('Final collection did not produce a winner');
+   const artwork=session.sotaArt.back.toDataURL(),board=session.canvas.toDataURL();session.finish(true);
+   if(session.sotaArt.back.toDataURL()!==artwork||session.canvas.toDataURL()!==board)errors.push('Result altered card artwork');
+   if(getComputedStyle(document.querySelector('.mini-overlay')).backdropFilter!=='none')errors.push('Result blurs the cards');
+   session.width=0;session.resizeCanvas();
+   if(session.sotaArt.back.toDataURL()!==artwork)errors.push('Resize cleared card faces');
+   const pixels=session.ctx.getImageData(0,0,session.canvas.width,session.canvas.height).data;
+   if(!pixels.some(v=>v>0))errors.push('Finished board was left blank after resize');
+ }
  if(screen==='mini-bombas-shadows'){
    const session=hub.session,g=session.bombas;session.paused=true;g.time=0;g.tokens=[0,1,2,3].map(character=>({id:character,character,x:.32+character*.12,y:.5,vx:0,vy:0,life:14,duration:14}));session.keyboardToken=-1;session.paint();
  }

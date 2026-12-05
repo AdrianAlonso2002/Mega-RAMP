@@ -13,6 +13,16 @@ function harness(width=400,height=800){
  return {map,viewport,win,touch,frames};
 }
 describe('map progress and mobile zoom',()=>{
+ it('does not rewrite the inherited marker scale at low zoom and only reads the pinch origin once',()=>{
+  const {map,viewport,win,touch}=harness(780,360),properties=vi.fn(),bounds=vi.spyOn(viewport,'getBoundingClientRect');
+  map.mapSurface.style.setProperty=properties;map.measureViewport();
+  map.zoom=.3;map.applyTransform();map.zoom=.4;map.applyTransform();map.zoom=.5;map.applyTransform();
+  expect(properties).toHaveBeenCalledTimes(1);
+  touch(viewport,'touchstart',[[150,200],[250,200]]);
+  for(let n=0;n<20;n++)touch(win,'touchmove',[[150-n,200],[250+n,200]]);
+  expect(bounds).toHaveBeenCalledTimes(1);
+  map.eventCleanup.abort();
+ });
  it('blocks native Safari pinch without retaining handlers after leaving the map',()=>{
   const {map}=harness();const event=new Event('gesturestart',{cancelable:true});map.container.dispatchEvent(event);expect(event.defaultPrevented).toBe(true);
   map.eventCleanup.abort();const later=new Event('gesturechange',{cancelable:true});map.container.dispatchEvent(later);expect(later.defaultPrevented).toBe(false);

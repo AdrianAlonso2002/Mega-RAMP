@@ -76,6 +76,11 @@ export class OverworldMap {
   private panX = 0;
   private panY = 0;
   private zoom = 0.55;
+  private viewportWidth = 0;
+  private viewportHeight = 0;
+  private markerScale?: number;
+  private interacting = false;
+  private wheelIdle?: ReturnType<typeof setTimeout>;
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
   private suppressMapTapUntil = 0;
@@ -194,6 +199,7 @@ export class OverworldMap {
     this.isAnimatedMode = this.progression.isMapAnimated();
     this.setMapAnimatedMode(this.isAnimatedMode);
 
+    this.measureViewport();
     this.setupEvents();
     this.renderWorldHubs();
     this.expandWorld(this.activeWorldId, false, false);
@@ -230,6 +236,7 @@ export class OverworldMap {
         return;
       }
       this.isDragging = true;
+      this.setMapInteracting(true);
       this.isOverview = false;
       this.stopCameraAnimation();
       this.dragStartX = e.clientX;
@@ -251,14 +258,16 @@ export class OverworldMap {
     window.addEventListener("mouseup", () => {
       if (this.isDragging) {
         this.isDragging = false;
+        this.setMapInteracting(false);
         this.mapCanvasWrapper.style.cursor = "grab";
       }
     }, { signal: this.eventCleanup.signal });
 
     // Anchor zoom to the moving midpoint, rather than the viewport centre.
-    let lastX=0,lastY=0,lastDistance=0;
+    let lastX=0,lastY=0,lastDistance=0,touchLeft=0,touchTop=0;
     const rebaseTouch=(touches:TouchList)=>{
       if(touches.length>=2){
+        const rect=this.mapCanvasWrapper.getBoundingClientRect();touchLeft=rect.left;touchTop=rect.top;
         const a=touches[0],b=touches[1];lastX=(a.clientX+b.clientX)/2;lastY=(a.clientY+b.clientY)/2;
         lastDistance=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));this.touchMode='pinch';
         this.suppressMapTapUntil=performance.now()+400;
@@ -267,7 +276,7 @@ export class OverworldMap {
       this.isDragging=false;
     };
     this.mapCanvasWrapper.addEventListener('touchstart',e=>{
-      this.stopCameraAnimation();this.isOverview=false;rebaseTouch(e.touches);
+      this.stopCameraAnimation();this.isOverview=false;this.setMapInteracting(true);rebaseTouch(e.touches);
       if(e.touches.length>=2&&e.cancelable)e.preventDefault();
     },{passive:false,signal:this.eventCleanup.signal});
     window.addEventListener('touchmove',e=>{
@@ -279,9 +288,8 @@ export class OverworldMap {
         const a=e.touches[0],b=e.touches[1],x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;
         const distance=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
         const zoom=Math.max(this.getMinZoom(),Math.min(1.6,this.zoom*distance/lastDistance)),factor=zoom/this.zoom;
-        const rect=this.mapCanvasWrapper.getBoundingClientRect();
-        this.panX=x-rect.left-(lastX-rect.left-this.panX)*factor;
-        this.panY=y-rect.top-(lastY-rect.top-this.panY)*factor;
+        this.panX=x-touchLeft-(lastX-touchLeft-this.panX)*factor;
+        this.panY=y-touchTop-(lastY-touchTop-this.panY)*factor;
         this.zoom=zoom;lastX=x;lastY=y;lastDistance=distance;
         this.suppressMapTapUntil=performance.now()+400;
       }else if(mode==='drag'){
@@ -295,9 +303,14 @@ export class OverworldMap {
       if(this.touchMode==='none')return;
       if(this.touchMode==='pinch')this.suppressMapTapUntil=performance.now()+400;
       rebaseTouch(e.touches);
+      if(e.touches.length===0)this.setMapInteracting(false);
     },{signal:this.eventCleanup.signal});
     window.addEventListener('touchcancel',()=>{
       this.touchMode='none';this.isDragging=false;this.suppressMapTapUntil=performance.now()+400;
+      this.setMapInteracting(false);
+    },{signal:this.eventCleanup.signal});
+    window.addEventListener('blur',()=>{
+      this.touchMode='none';this.isDragging=false;this.setMapInteracting(false);
     },{signal:this.eventCleanup.signal});
 
     // Mouse wheel zoom
@@ -306,6 +319,8 @@ export class OverworldMap {
       e => {
         e.preventDefault();
         this.isOverview = false;
+        this.setMapInteracting(true);clearTimeout(this.wheelIdle);
+        this.wheelIdle=setTimeout(()=>{this.wheelIdle=undefined;if(!this.isDestroyed)this.setMapInteracting(false);},140);
         this.stopCameraAnimation();
         const minZ = this.getMinZoom();
         const maxZ = 1.6;
@@ -322,7 +337,7 @@ export class OverworldMap {
           this.zoom = newZoom;
 
           this.clampPan();
-          this.applyTransform();
+          this.requestPanUpdate();
         }
       },
       { passive: false }
@@ -349,12 +364,17 @@ export class OverworldMap {
 
   private readonly syncAmbientPlayback = (): void => {
     this.container.classList.toggle("map-ambient-static", !this.isAnimatedMode);
-    this.container.classList.toggle("map-ambient-paused", document.hidden || !this.isAnimatedMode);
+    this.container.classList.toggle("map-ambient-paused", document.hidden || !this.isAnimatedMode || this.interacting);
   };
+  private setMapInteracting(active:boolean):void {
+    if(this.interacting===active)return;
+    this.interacting=active;this.backdrop?.setInteracting(active);this.syncAmbientPlayback();
+  }
 
   private readonly onWindowResize = (): void => this.resizeMap();
 
   private resizeMap(): void {
+    this.measureViewport();
     if(this.isOverview){this.centerOnCoordinates(50,50,this.getMinZoom(),false,false);return;}
     const minZ = this.getMinZoom();
     if (this.zoom < minZ) {
@@ -377,15 +397,15 @@ export class OverworldMap {
   };
 
   private getMinZoom(): number {
-    const vpW = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientWidth : 0) || window.innerWidth;
-    const vpH = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientHeight : 0) || window.innerHeight;
+    const vpW = this.viewportWidth || this.mapCanvasWrapper?.clientWidth || window.innerWidth;
+    const vpH = this.viewportHeight || this.mapCanvasWrapper?.clientHeight || window.innerHeight;
     // Stop at full viewport coverage; one extra pixel prevents rounding seams.
     return Math.max((vpW + 1) / this.MAP_WIDTH, (vpH + 1) / this.MAP_HEIGHT);
   }
 
   private clampPan(): void {
-    const vpW = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientWidth : 0) || window.innerWidth;
-    const vpH = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientHeight : 0) || window.innerHeight;
+    const vpW = this.viewportWidth || this.mapCanvasWrapper?.clientWidth || window.innerWidth;
+    const vpH = this.viewportHeight || this.mapCanvasWrapper?.clientHeight || window.innerHeight;
     const scaledW = this.MAP_WIDTH * this.zoom;
     const scaledH = this.MAP_HEIGHT * this.zoom;
 
@@ -411,8 +431,14 @@ export class OverworldMap {
     const transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
     this.mapSurface.style.transform = transform;
     if(this.mapScenery)this.mapScenery.style.transform = transform;
-    this.mapSurface.style.setProperty("--map-marker-scale", String(Math.max(.62, Math.min(1.4, .9 / this.zoom))));
+    const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));
+    // At low zoom this stays capped: do not invalidate every descendant each frame.
+    if(scale!==this.markerScale){this.markerScale=scale;this.mapSurface.style.setProperty("--map-marker-scale",String(scale));}
 
+  }
+  private measureViewport():void {
+    this.viewportWidth=this.mapCanvasWrapper.clientWidth||window.innerWidth;
+    this.viewportHeight=this.mapCanvasWrapper.clientHeight||window.innerHeight;
   }
 
   // --- World Hubs Rendering ---
@@ -1377,6 +1403,7 @@ export class OverworldMap {
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
+    clearTimeout(this.wheelIdle);
     this.medalTotals.parentElement?.classList.remove("is-map-metrics");
     this.medalTotals.remove();
     this.stopCloudAnimation();

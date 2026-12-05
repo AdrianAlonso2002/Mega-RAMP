@@ -47,7 +47,9 @@
 .overworld-container { isolation:isolate; touch-action:none; overscroll-behavior:none; }
 .overworld-container .map-viewport { contain:layout paint style; overscroll-behavior:none; }
 .overworld-container .map-scenery { position:absolute; top:0; left:0; transform-origin:0 0; z-index:0; pointer-events:none; }
-.overworld-container .map-surface { z-index:2; will-change:auto; }
+.overworld-container .map-surface { z-index:2; }
+/* Cache the two moving layers; keep the CRT and HUD fixed in screen space. */
+.overworld-container :is(.map-surface,.map-scenery) { will-change:transform; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .hud-metrics.is-map-metrics { isolation:isolate; }
 .hud-metrics.is-map-metrics .hud-fps-badge { backdrop-filter:none; -webkit-backdrop-filter:none; background:#081728ed; }
@@ -114,6 +116,7 @@
 .overworld-container .hub-crown svg,
 .overworld-container .node-crown svg { width: 100%; height: 100%; }
 .overworld-container .map-detail-sidebar { background: linear-gradient(155deg, #213b49fa, #122936fa); border: 1px solid #e4d8b84d; box-shadow: 0 12px 40px #07172155; backdrop-filter: blur(10px); padding: 25px; transition: transform .28s ease, opacity .24s ease; scrollbar-width: thin; scrollbar-color: #82969a #142a37; }
+.overworld-container .map-detail-sidebar:not(.open) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .overworld-container .sidebar-title { font-family: Georgia, Cambria, serif; font-size: 1.85rem; font-weight: 500; color: #fff1d3; padding-right: 16px; }
 .overworld-container .sidebar-badge { background: transparent !important; padding: 0; display: inline-flex; align-items: center; gap: 7px; letter-spacing: .07em; font-size: .67rem; font-weight: 600; color: #c0d4d3; margin-bottom: 12px; }
 .overworld-container .sidebar-badge .world-art-icon { width: 30px; height: 30px; }

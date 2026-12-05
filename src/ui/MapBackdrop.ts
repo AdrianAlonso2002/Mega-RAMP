@@ -3,6 +3,7 @@ export class MapBackdrop {
   private readonly events = new AbortController();
   private generation = 0;
   private animated = true;
+  private interacting = false;
   private failed = false;
   private destroyed = false;
 
@@ -23,6 +24,10 @@ export class MapBackdrop {
     this.animated = animated;
     this.sync();
   }
+  setInteracting(active:boolean):void {
+    if(this.interacting===active)return;
+    this.interacting=active;this.sync();
+  }
 
   private wantsVideo(): boolean {
     return !this.destroyed && this.animated && !this.failed && !this.visibility.hidden;
@@ -39,6 +44,8 @@ export class MapBackdrop {
       this.video.pause();
       return;
     }
+    // Keep the last decoded frame visible while GPU work goes to the pinch/drag.
+    if(this.interacting){this.video.pause();return;}
     this.reveal();
     const source=this.video.dataset?.src;
     if(source){
@@ -49,7 +56,7 @@ export class MapBackdrop {
     }
     // A rejection from a previous play request must never hide a newer successful frame.
     void this.video.play().then(() => {
-      if(!this.wantsVideo())this.video.pause();
+      if(!this.wantsVideo()||this.interacting)this.video.pause();
       else if (generation === this.generation) this.reveal();
     }).catch(() => {
       if (generation === this.generation) this.video.style.opacity = '0';

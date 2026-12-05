@@ -29,6 +29,17 @@ function fixture(lazy=false) {
 const tick = async () => { await Promise.resolve(); await Promise.resolve(); };
 
 describe('World map video lifecycle', () => {
+  it('holds the decoded frame during gestures and resumes without reloading the video',async()=>{
+    const {video,backdrop}=fixture(true);video.readyState=2;
+    backdrop.setMode(true);video.requests[0].resolve();await tick();
+    expect(video.style.opacity).toBe('1');
+    backdrop.setInteracting(true);expect(video.paused).toBe(true);expect(video.style.opacity).toBe('1');
+    backdrop.setInteracting(true);expect(video.requests).toHaveLength(1);
+    backdrop.setInteracting(false);expect(video.requests).toHaveLength(2);
+    video.requests[1].resolve();await tick();expect(video.paused).toBe(false);expect(video.loads).toBe(1);
+    backdrop.setMode(false);backdrop.setInteracting(true);backdrop.setInteracting(false);
+    expect(video.requests).toHaveLength(2);backdrop.destroy();
+  });
   it('does not attach or load the MP4 in static mode, and loads it only once when enabled',()=>{
     const {video,backdrop}=fixture(true);
     backdrop.setMode(false);

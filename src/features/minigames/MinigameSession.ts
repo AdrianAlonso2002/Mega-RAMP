@@ -239,6 +239,8 @@ export class MinigameSession {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.buscados?.setViewport(this.width, this.height);
     this.bombas?.setViewport(this.width, this.height);
+    // A result/paused board has no running frame loop to repaint a resized canvas.
+    if((this.finished||this.paused)&&(!this.sota||this.sotaArt))this.paint();
   }
   private frame = (now: number): void => {
     if (this.destroyed) return;
@@ -1261,10 +1263,10 @@ export class MinigameSession {
         signal: this.controller.signal,
       });
   }
-  private dialog(title: string, body: string, buttons: string): void {
+  private dialog(title: string, body: string, buttons: string, preserveCards=false): void {
     this.root.querySelector(".mini-overlay")?.remove();
     const overlay = document.createElement("div");
-    overlay.className = "mini-overlay";
+    overlay.className = preserveCards?"mini-overlay is-sota-result":"mini-overlay";
     overlay.innerHTML = `<section class="mini-dialog" role="dialog" aria-modal="true" aria-labelledby="mini-dialog-title"><h2 id="mini-dialog-title">${title}</h2><div class="mini-dialog-body">${body}</div><div class="mini-dialog-buttons">${buttons}</div></section>`;
     this.root.querySelector<HTMLElement>(".mini-session")!.inert = true;
     this.root.append(overlay);
@@ -1312,6 +1314,7 @@ export class MinigameSession {
       this.sota && won ? "¡Victoria!" : "Partida terminada",
       body,
       '<button class="btn btn-main" data-mini-retry>Reiniciar</button><button class="btn" data-mini-exit>Salir a Minijuegos</button>',
+      !!this.sota,
     );
     this.root
       .querySelector("[data-mini-exit]")!

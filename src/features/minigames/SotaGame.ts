@@ -66,7 +66,18 @@ export class SotaGame {
       const j = Math.floor(this.random() * (i + 1));
       [deck[i], deck[j]] = [deck[j], deck[i]];
     }
-    this.hands = [deck.slice(0, 20), deck.slice(20)];
+    const rivalCounts:Record<Difficulty,readonly number[]>={easy:[1,1,1],medium:[2,2,2],hard:[3,2,2],impossible:[4,3,3]};
+    const hands:[Card[],Card[]]=[[],[]];
+    for(const [index,rank] of [10,11,12].entries()){
+      const figures=deck.filter(card=>card.rank===rank),count=rivalCounts[difficulty][index];
+      hands[1].push(...figures.slice(0,count));hands[0].push(...figures.slice(count));
+    }
+    const numbers=deck.filter(card=>card.rank<10),needed=20-hands[0].length;
+    hands[0].push(...numbers.slice(0,needed));hands[1].push(...numbers.slice(needed));
+    for(const hand of hands)for(let i=hand.length-1;i>0;i--){
+      const j=Math.floor(this.random()*(i+1));[hand[i],hand[j]]=[hand[j],hand[i]];
+    }
+    this.hands=hands;
   }
   get match(): boolean {
     return (

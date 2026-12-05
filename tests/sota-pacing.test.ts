@@ -11,6 +11,19 @@ import {
 const card = (rank: number, character = 0) => ({ rank, character });
 
 describe("Sota suspense and obligation grace", () => {
+  it.each([
+    ['easy',[3,3,3],[1,1,1]],['medium',[2,2,2],[2,2,2]],
+    ['hard',[1,2,2],[3,2,2]],['impossible',[0,1,1],[4,3,3]],
+  ] as const)('fixes the opening figures in %s without duplicate cards or unbalanced hand sizes',(difficulty,player,rival)=>{
+    for(let seed=1;seed<=50;seed++){
+      let state=seed;const random=()=>((state=(state*1664525+1013904223)>>>0)/2**32);
+      const g=new SotaGame(difficulty,random);
+      expect(g.hands.map(hand=>hand.length)).toEqual([20,20]);
+      expect(new Set(g.hands.flat().map(card=>card.rank+':'+card.character)).size).toBe(40);
+      for(const [side,counts]of [player,rival].entries())
+        expect([10,11,12].map(rank=>g.hands[side].filter(card=>card.rank===rank).length)).toEqual(counts);
+    }
+  });
   it('unlocks dealing as soon as collection arrives and counts every successful deal',()=>{
     const g=new SotaGame('easy',()=>.99);
     g.pile=[card(2),card(2,1)];g.slap(0);g.update(2.01);
