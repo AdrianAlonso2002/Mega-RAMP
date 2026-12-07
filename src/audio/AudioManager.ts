@@ -541,30 +541,6 @@ export class AudioManager {
     dropOsc.stop(now + 0.16);
   }
 
-  playLavaBurn(): void {
-    const ctx = this.initContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-
-    // Sizzling fire crackle & descending hiss
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(70, now + 0.45);
-
-    gain.gain.setValueAtTime(0.3, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-
-    osc.connect(gain);
-    gain.connect(this.sfxGain ?? ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.45);
-  }
-
   updateRoll(speed: number): void {
     const ctx = this.initContext();
     if (!ctx) return;

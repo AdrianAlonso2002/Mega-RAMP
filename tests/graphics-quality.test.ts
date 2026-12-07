@@ -55,6 +55,7 @@ describe('Visual quality profiles',()=>{
   });
   it('adds distance-faded surface detail with instancing support, without touching geometry',()=>{
     const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial(),2),geometry=mesh.geometry,positions=Float32Array.from(geometry.getAttribute('position').array);
+    mesh.material.userData.graphicsSurface="stone";
     const quality=new SceneQuality();quality.setQuality('high');quality.prepare(mesh);
     const shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
     mesh.material.onBeforeCompile(shader as Parameters<THREE.Material['onBeforeCompile']>[0],{} as THREE.WebGLRenderer);

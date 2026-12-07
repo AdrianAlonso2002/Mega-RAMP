@@ -4,7 +4,8 @@ import {describe,it,expect,vi} from 'vitest';
 import {LevelLoader} from '../src/levels/LevelLoader';
 import corrections from '../src/levels/CollectibleCorrections.json';
 const files=vi.hoisted(()=>new Map<string,string>());
-vi.mock('node:fs/promises',()=>({mkdir:async()=>{},readFile:async(p:string)=>{if(!files.has(p))throw Object.assign(Error(p),{code:'ENOENT'});return files.get(p)!;},writeFile:async(p:string,s:string)=>{files.set(p,s);},rename:async(a:string,b:string)=>{files.set(b,files.get(a)!);files.delete(a);}}));
+const locks=vi.hoisted(()=>({metadata:false}));
+vi.mock('node:fs/promises',()=>({mkdir:async()=>{},rm:async(p:string)=>{files.delete(p);},readFile:async(p:string)=>{if(!files.has(p))throw Object.assign(Error(p),{code:'ENOENT'});return files.get(p)!;},writeFile:async(p:string,s:string)=>{files.set(p,s);},rename:async(a:string,b:string)=>{if(locks.metadata&&b.endsWith('StageBudgets.json'))throw Object.assign(Error('locked'),{code:'EPERM'});files.set(b,files.get(a)!);files.delete(a);}}));
 import {editorStageSync} from '../scripts/editor-stage-sync';
 import {editorStageFileName,serializeEditorStages} from '../scripts/editor-stage-data.mjs';
 import type {LevelData} from '../src/levels/LevelTypes';
@@ -18,6 +19,18 @@ function client(root:string){
  });
 }
 describe('project sync collectible migration',()=>{
+ it('reports a metadata lock as retryable and completes the same queued save after unlocking',async()=>{
+  const data=await new LevelLoader().loadStage(8,4,10),root='locked-project',metadata=join(root,'src/levels/StageBudgets.json');
+  files.clear();files.set(metadata,'{}');const sync=client(root);locks.metadata=true;vi.useFakeTimers();
+  try{
+   const pending=sync([data]);await vi.runAllTimersAsync();
+   expect(await pending).toMatchObject({status:503,body:{retryable:true}});
+   expect(files.get(metadata)).toBe('{}');expect([...files.keys()].some(p=>p.endsWith('.tmp'))).toBe(false);
+   locks.metadata=false;
+   expect(await sync([data])).toMatchObject({status:200,body:{stages:1}});
+   expect(JSON.parse(files.get(metadata)!)['8_4_10'].count).toBe(data.objects.filter(o=>o.type==='collectible').length);
+  }finally{locks.metadata=false;vi.useRealTimers();}
+ });
  it('writes only the edited level, keeps its other stages, and is stable after rounding',async()=>{
   files.clear();const root='level-project',data=await new LevelLoader().loadStage(7,1,1),other=await new LevelLoader().loadStage(7,1,2);
   data.spawn.y=20.123456789;data.objects[0].rotation.x=-.123456789;

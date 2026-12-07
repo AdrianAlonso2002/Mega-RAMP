@@ -133,34 +133,29 @@ export function createFjordModel(obj: LevelObjectData, _quality = "medium") {
           ice,
         );
       }
-      for (let i = 0; i < steps; i++)
+      for (let i = 0; i < steps; i++) {
+        const height=(0.16+i*0.06)*1.4;
         b.box(
-          0.65,
-          0.16 + i * 0.06,
+          0.9,
+          height,
           r * 0.95,
           -length * 0.3 + i * length * 0.25,
-          -r + 0.06 + i * 0.03,
+          -r - 0.02 + height / 2,
           0,
           wood,
         );
+      }
       if (gaps)
         for (let i = 1; i < 4; i++)
           b.box(
-            1,
-            0.2,
+            1.4,
+            0.28,
             1.6,
             -length / 2 + (i * length) / 4 - 0.3,
-            -r - 0.05,
+            -r - 0.01,
             0,
             wood,
           );
-      for (const x of [-length / 2, length / 2])
-        b.add(
-          new THREE.TorusGeometry(r + 0.18, 0.12, 6, 48, (Math.PI * 4) / 3),
-          navy,
-          v(x, 0, 0),
-          v(0, Math.PI / 2, -Math.PI / 6),
-        );
       break;
     }
     case "shifter":

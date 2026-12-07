@@ -1,0 +1,72 @@
+[
+  {
+    "world": 1,
+    "level": 1,
+    "stage": 1,
+    "errors": [],
+    "calls": 153,
+    "triangles": 16818,
+    "fog": 0.0022,
+    "clearDistance": 90,
+    "haze": 0.46,
+    "warnings": [],
+    "changedPixelPercent": 74.91449164881881,
+    "meanPixelDelta": 9.926947835878645
+  },
+  {
+    "world": 3,
+    "level": 1,
+    "stage": 1,
+    "errors": [],
+    "calls": 91,
+    "triangles": 14828,
+    "fog": 0.0027,
+    "clearDistance": 80,
+    "haze": 0.5,
+    "warnings": [],
+    "changedPixelPercent": 0.06312291018799737,
+    "meanPixelDelta": 0.013868217648332137
+  },
+  {
+    "world": 5,
+    "level": 2,
+    "stage": 1,
+    "errors": [],
+    "calls": 51,
+    "triangles": 18840,
+    "fog": 0.0035,
+    "clearDistance": 70,
+    "haze": 0.6,
+    "warnings": [],
+    "changedPixelPercent": 0.09226431760705686,
+    "meanPixelDelta": 0.035870148308588284
+  },
+  {
+    "world": 7,
+    "level": 3,
+    "stage": 1,
+    "errors": [],
+    "calls": 92,
+    "triangles": 153280,
+    "fog": 0.002,
+    "clearDistance": 90,
+    "haze": 0.42,
+    "warnings": [],
+    "changedPixelPercent": 48.695493467887985,
+    "meanPixelDelta": 18.201885418810992
+  },
+  {
+    "world": 8,
+    "level": 4,
+    "stage": 10,
+    "errors": [],
+    "calls": 50,
+    "triangles": 46068,
+    "fog": 0.0028,
+    "clearDistance": 75,
+    "haze": 0.62,
+    "warnings": [],
+    "changedPixelPercent": 25.476346050683865,
+    "meanPixelDelta": 7.50833706424021
+  }
+]

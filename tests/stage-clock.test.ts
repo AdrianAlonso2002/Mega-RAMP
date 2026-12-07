@@ -42,11 +42,11 @@ describe('bomb clock',()=>{
   expect(state.lives).toBe(4);expect(state.levelRunCollectibles).toBe(8);expect(state.stageCollectibles).toBe(3);expect(load).toHaveBeenCalledTimes(1);expect(hud.showTimeout).toHaveBeenCalledTimes(1);expect(scene.audio.beginBombTimeout).toHaveBeenCalledTimes(1);
   expect(load).toHaveBeenCalledWith(scene.currentLevelData,{preserveMusic:true,preserveCollectibles:true});
  });
- it.each(['fall','lava','enemy','canoe','vehicle','cold','crush','painting','rex'])('resets the fuse and warnings on %s without resetting the total elapsed timer',reason=>{
+ it.each(['fall','enemy','canoe','vehicle','cold','crush','painting','rex'])('resets the fuse and warnings on %s without resetting the total elapsed timer',reason=>{
   const state=new GameState();state.elapsedTime=55;state.stageCollectibles=4;state.levelRunCollectibles=8;
   const clock=new StageClock(60);clock.tick(55);expect(clock.takeWarningSecond()).toBe(5);
   const hud={setBombLimit:vi.fn(),update:vi.fn(),showBanner:vi.fn()},respawn=vi.fn(),scene=Object.create(SceneManager.prototype) as any;
-  Object.assign(scene,{stageClock:clock,isStageCompleted:false,isGameOverTriggered:false,currentLevel:{reset:vi.fn()},player:{respawn,getPosition:()=>new THREE.Vector3()},updateKitsuneLighting:vi.fn(),audio:{playFall:vi.fn(),playLavaBurn:vi.fn()},context:{state,hud,camera:{snapTo:vi.fn()},progression:{getLevelMaxCollectibles:()=>100}}});
+  Object.assign(scene,{stageClock:clock,isStageCompleted:false,isGameOverTriggered:false,currentLevel:{reset:vi.fn()},player:{respawn,getPosition:()=>new THREE.Vector3()},updateKitsuneLighting:vi.fn(),audio:{playFall:vi.fn()},context:{state,hud,camera:{snapTo:vi.fn()},progression:{getLevelMaxCollectibles:()=>100}}});
   scene.handlePlayerDeath(reason);
   expect(state.lives).toBe(4);expect(clock.remaining).toBe(60);expect(clock.expired).toBe(false);
   expect(state.elapsedTime).toBe(55);expect(state.stageCollectibles).toBe(4);expect(state.levelRunCollectibles).toBe(8);

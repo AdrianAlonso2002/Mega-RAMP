@@ -15,12 +15,14 @@ export class Player {
   readonly radius = 0.75;
   onLand?: (position:THREE.Vector3)=>void;
   private previouslyGrounded=true;
+  isGrounded():boolean{return this.previouslyGrounded;}
   private previousVerticalSpeed=0;
   private fallHeight=-12;
   setFallHeight(height:number):void {this.fallHeight=height;}
   private readonly baseScale = this.radius * 1.85;
 
   private readonly ballMesh: THREE.Mesh;
+  private readonly ballMaterial: THREE.MeshPhongMaterial;
   private readonly sprite: THREE.Sprite;
   private body: RAPIER.RigidBody | null = null;
 
@@ -112,6 +114,7 @@ export class Player {
       side: THREE.FrontSide
     });
     sphereMaterial.userData.graphicsSurface='glass';sphereMaterial.userData.graphicsPlayerBall=true;
+    this.ballMaterial=sphereMaterial;
     applyBallFinish(sphereMaterial,finish);
 
     this.ballMesh = new THREE.Mesh(sphereGeometry, sphereMaterial);
@@ -129,7 +132,8 @@ export class Player {
       // Rolling resistance is configured once by PhysicsWorld; releasing input preserves momentum.
     }
   }
-  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMesh.material as THREE.MeshPhongMaterial,finish);}
+  getBallFinish():BallFinish {return this.ballMaterial.userData.ballFinish as BallFinish;}
+  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMaterial,finish);}
 
   private frozen = false;
 
@@ -188,8 +192,8 @@ export class Player {
     this.character = newChar;
     SpriteTextures.preloadCharacterSkin(newChar.id, newChar.skinId);
     const sphereTexture = SpriteTextures.getSphereTexture(newChar.id);
-    (this.ballMesh.material as THREE.MeshPhongMaterial).map = sphereTexture;
-    (this.ballMesh.material as THREE.MeshPhongMaterial).needsUpdate = true;
+    this.ballMaterial.map = sphereTexture;
+    this.ballMaterial.needsUpdate = true;
     this.setAnimationState(this.animState, true);
   }
 

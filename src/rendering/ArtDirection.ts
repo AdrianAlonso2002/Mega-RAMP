@@ -1,20 +1,27 @@
 import type {LevelData} from '../levels/LevelTypes';
+export type EnvironmentEffect='sunrays'|'wind'|'rain'|'snow'|'petals'|'neon'|'aurora'|'interior'|'none';
+const ENVIRONMENT_EFFECTS:readonly (readonly EnvironmentEffect[])[]=[
+ ['sunrays','sunrays','sunrays','sunrays'],['sunrays','sunrays','wind','sunrays'],
+ ['wind','wind','wind','wind'],['sunrays','sunrays','wind','sunrays'],
+ ['wind','rain','rain','wind'],['snow','interior','snow','sunrays'],
+ ['petals','petals','neon','neon'],['snow','wind','sunrays','aurora'],
+];
 export interface ArtDirection {
  sky:number;ground:number;sun:number;fill:number;horizon:number;
- ambient:number;sunIntensity:number;fillIntensity:number;exposure:number;fogDensity:number;
- sunOffset:readonly [number,number,number];interior:boolean;dark:boolean;weather:'motes'|'snow'|'petals'|'none';
+ ambient:number;sunIntensity:number;fillIntensity:number;exposure:number;fogDensity:number;fogClearDistance:number;hazeStrength:number;
+ sunOffset:readonly [number,number,number];interior:boolean;dark:boolean;environmentEffect:EnvironmentEffect;weather:'motes'|'snow'|'petals'|'rain'|'none';
 }
-type Palette=Omit<ArtDirection,'interior'|'dark'>;
+type Palette=Omit<ArtDirection,'interior'|'dark'|'environmentEffect'>;
 // One existing hemisphere, sun and fill: the profiles add no lights or render passes.
 const BASE:readonly Palette[]=[
- {sky:0xfff3e3,ground:0x73634f,sun:0xffe6c2,fill:0xb4cbdc,horizon:0xc9d2bc,ambient:1.07,sunIntensity:1.42,fillIntensity:.35,exposure:1.02,fogDensity:.0016,sunOffset:[24,38,18],weather:'motes'},
- {sky:0xe6f6ff,ground:0x9c8966,sun:0xffe7be,fill:0x88c8df,horizon:0xb3d6d9,ambient:1.02,sunIntensity:1.76,fillIntensity:.4,exposure:1.02,fogDensity:.0015,sunOffset:[28,44,16],weather:'motes'},
- {sky:0xe9efe2,ground:0x655f46,sun:0xf5e8c7,fill:0xa7beb0,horizon:0xb9c5ac,ambient:1.02,sunIntensity:1.28,fillIntensity:.34,exposure:1.02,fogDensity:.0021,sunOffset:[26,36,16],weather:'motes'},
- {sky:0xe5edf5,ground:0x66616a,sun:0xffe1c5,fill:0xa4b8d2,horizon:0xbac4ce,ambient:1.02,sunIntensity:1.34,fillIntensity:.33,exposure:1.02,fogDensity:.0019,sunOffset:[25,35,18],weather:'motes'},
- {sky:0xdeeee8,ground:0x435f53,sun:0xe5efdf,fill:0x91c3bd,horizon:0xa7c3b9,ambient:1.12,sunIntensity:1.02,fillIntensity:.43,exposure:1.02,fogDensity:.0031,sunOffset:[-24,42,18],weather:'motes'},
- {sky:0xe6edf8,ground:0x596477,sun:0xe2eafb,fill:0xa5bedf,horizon:0xbdcede,ambient:1.05,sunIntensity:1.12,fillIntensity:.36,exposure:1.02,fogDensity:.0023,sunOffset:[-24,32,18],weather:'snow'},
- {sky:0xffeff2,ground:0x74616b,sun:0xffe8d1,fill:0xc9c3e0,horizon:0xe4cfd8,ambient:1.05,sunIntensity:1.25,fillIntensity:.34,exposure:1.02,fogDensity:.0019,sunOffset:[24,38,18],weather:'petals'},
- {sky:0xd3e8f4,ground:0x39556e,sun:0xe1efff,fill:0x93bed9,horizon:0xaac7db,ambient:1.08,sunIntensity:1.26,fillIntensity:.4,exposure:1.01,fogDensity:.0029,sunOffset:[-32,45,20],weather:'snow'},
+ {sky:0xfff3e3,ground:0x73634f,sun:0xffe6c2,fill:0xb4cbdc,horizon:0xc9d2bc,ambient:1.07,sunIntensity:1.42,fillIntensity:.35,exposure:1.02,fogDensity:0.0022,fogClearDistance:90,hazeStrength:0.46,sunOffset:[24,38,18],weather:'motes'},
+ {sky:0xe6f6ff,ground:0x9c8966,sun:0xffe7be,fill:0x88c8df,horizon:0xb3d6d9,ambient:1.02,sunIntensity:1.76,fillIntensity:.4,exposure:1.02,fogDensity:0.002,fogClearDistance:100,hazeStrength:0.42,sunOffset:[28,44,16],weather:'motes'},
+ {sky:0xe9efe2,ground:0x655f46,sun:0xf5e8c7,fill:0xa7beb0,horizon:0xb9c5ac,ambient:1.02,sunIntensity:1.28,fillIntensity:.34,exposure:1.02,fogDensity:0.0027,fogClearDistance:80,hazeStrength:0.5,sunOffset:[26,36,16],weather:'motes'},
+ {sky:0xe5edf5,ground:0x66616a,sun:0xffe1c5,fill:0xa4b8d2,horizon:0xbac4ce,ambient:1.02,sunIntensity:1.34,fillIntensity:.33,exposure:1.02,fogDensity:0.0024,fogClearDistance:90,hazeStrength:0.46,sunOffset:[25,35,18],weather:'motes'},
+ {sky:0xdeeee8,ground:0x435f53,sun:0xe5efdf,fill:0x91c3bd,horizon:0xa7c3b9,ambient:1.12,sunIntensity:1.02,fillIntensity:.43,exposure:1.02,fogDensity:0.0035,fogClearDistance:70,hazeStrength:0.6,sunOffset:[-24,42,18],weather:'motes'},
+ {sky:0xe6edf8,ground:0x596477,sun:0xe2eafb,fill:0xa5bedf,horizon:0xbdcede,ambient:1.05,sunIntensity:1.12,fillIntensity:.36,exposure:1.02,fogDensity:0.003,fogClearDistance:85,hazeStrength:0.54,sunOffset:[-24,32,18],weather:'snow'},
+ {sky:0xffeff2,ground:0x74616b,sun:0xffe8d1,fill:0xc9c3e0,horizon:0xe4cfd8,ambient:1.05,sunIntensity:1.25,fillIntensity:.34,exposure:1.02,fogDensity:0.0024,fogClearDistance:90,hazeStrength:0.42,sunOffset:[24,38,18],weather:'petals'},
+ {sky:0xd3e8f4,ground:0x39556e,sun:0xe1efff,fill:0x93bed9,horizon:0xaac7db,ambient:1.08,sunIntensity:1.26,fillIntensity:.4,exposure:1.01,fogDensity:0.0037,fogClearDistance:75,hazeStrength:0.62,sunOffset:[-32,45,20],weather:'snow'},
 ];
 // N1..N4; deliberately restrained differences within a recognisable world palette.
 const LEVELS:readonly (readonly Partial<Palette>[])[]=[
@@ -41,20 +48,23 @@ const LEVELS:readonly (readonly Partial<Palette>[])[]=[
 ];
 export function artDirection(world:number,level:number,data?:LevelData|null):ArtDirection {
  const w=Math.max(0,Math.min(7,world-1)),l=Math.max(0,Math.min(3,level-1));
- const result:ArtDirection={...BASE[w],...LEVELS[w][l],interior:false,dark:false};
+ const result:ArtDirection={...BASE[w],...LEVELS[w][l],interior:false,dark:false,environmentEffect:ENVIRONMENT_EFFECTS[w][l]};
  const name=(data?.name??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
  // The museums/palaces alongside Norway's outdoor tracks are landmarks, not interiors.
  result.interior=(world<=6||world===7&&level<3)&&/museum|library|underground|tinieblas|great hall|bear inn|souvenir|mercadona|carrefour|alimerka|primark|mina|cine|m&s/.test(name)||world===6&&level===2;
  result.dark=Boolean(data?.properties?.pitchBlack)||name==='ruta nocturna'||world===3&&level===4&&data?.stage===9;
- if(result.interior)Object.assign(result,{sun:0xffdfbb,fill:0xa9bed7,ambient:.98,sunIntensity:.66,fillIntensity:.3,exposure:1.06,sunOffset:[16,32,10],fogDensity:0,weather:'none'});
- if(result.dark)Object.assign(result,{fogDensity:0,weather:'none'});
+ if(result.interior)Object.assign(result,{sun:0xffdfbb,fill:0xa9bed7,ambient:.98,sunIntensity:.66,fillIntensity:.3,exposure:1.06,sunOffset:[16,32,10],fogDensity:0,fogClearDistance:0,hazeStrength:0,weather:'none'});
+ if(result.dark)Object.assign(result,{fogDensity:0,fogClearDistance:0,hazeStrength:0,weather:'none'});
+ if(result.dark)result.environmentEffect='none';
+ else if(result.interior)result.environmentEffect='interior';
+ else if(result.environmentEffect==='rain')result.weather='rain';
  return result;
 }
 /** Applied once to the panorama, never to the character or playable surfaces. */
 export function panoramaStyle(world:number,level:number){
  const art=artDirection(world,level),neon=world===7&&level>=3;
  return {tint:neon?0x101c3b:art.sky,tintOpacity:world===7&&level===3?.6:world===7&&level===4?.18:world===8?.045:.025,
-  haze:art.horizon,hazeOpacity:world===8?.36:world===5?.34:.28};
+  haze:art.horizon,hazeOpacity:world===8?.4:world===5?.38:.30};
 }
 export type SurfaceFamily='wood'|'stone'|'metal'|'paintedMetal'|'food'|'plastic'|'cloth'|'glass'|'liquid'|'foliage'|'ice'|'neutral';
 export function surfaceFamily(hint:string):SurfaceFamily {

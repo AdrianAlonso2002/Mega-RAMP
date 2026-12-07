@@ -112,10 +112,10 @@ export function trimNeonJunctions(root: THREE.Object3D): void {
         faces: Map<number, Face>;
         changed: boolean;
       }
-    >(),
-    edgeColor = new THREE.Color(0x72d9de);
+    >();
   for (const { owner } of candidates) {
     owner.userData.neonJunctionsClipped = true;
+    const edgeColors = ((owner.userData.neonEdgeColors as number[] | undefined) ?? [0x72d9de]).map(value=>new THREE.Color(value));
     owner.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       const geometry = node.geometry,
@@ -158,19 +158,19 @@ export function trimNeonJunctions(root: THREE.Object3D): void {
           vertices,
           normal,
           plane: normal.dot(vertices[0].point),
-          bounds: new THREE.Box3().setFromPoints(vertices.map((v) => v.point)),
+          bounds: new THREE.Box3().setFromPoints(vertices.map((v) => v.point)).expandByScalar(EPS),
           owner,
           mesh: node,
           offset,
           edge:
             !!color &&
-            indices.every(
+            edgeColors.some(edgeColor=>indices.every(
               (i) =>
                 Math.abs(color.getX(i) - edgeColor.r) +
                   Math.abs(color.getY(i) - edgeColor.g) +
                   Math.abs(color.getZ(i) - edgeColor.b) <
                 1e-5,
-            ),
+            )),
         };
         faces.push(face);
         entry.faces.set(offset, face);

@@ -240,7 +240,7 @@ describe("Collectible Persistence on Life Loss", () => {
     expect(state.stageCollectibles).toBe(4);
     expect(state.levelRunCollectibles).toBe(4);
 
-    // Player falls or burns in lava: lose a life
+    // Player falls: lose a life
     const isGameOver = state.loseLife();
     expect(isGameOver).toBe(false);
     expect(state.lives).toBe(4);

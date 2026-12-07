@@ -1,3 +1,4 @@
+import {MediumQualityShadows} from './MediumQualityShadows';
 import * as THREE from "three";
 import {
   GRAPHICS_PROFILES,
@@ -24,7 +25,7 @@ export class Renderer {
   private height = 1;
   private camera?: THREE.PerspectiveCamera;
   private readonly visuals: SceneQuality;
-  private shadows?: HighQualityShadows;
+  private shadows?: HighQualityShadows|MediumQualityShadows;
   private contextLost=false;
   private readonly onContextLost=(event:Event):void=>{event.preventDefault();this.contextLost=true;this.clearShadows();this.visuals.releaseGPUResources();this.container.dispatchEvent(new Event('mega-ramp-context-lost'));};
   private readonly onContextRestored=():void=>{this.contextLost=false;this.container.dispatchEvent(new Event('mega-ramp-context-restored'));};
@@ -122,12 +123,12 @@ export class Renderer {
   private prepareVisuals(scene:THREE.Scene,camera:THREE.Camera):void {
     if(this.shadows&&(this.shadows.scene!==scene||this.shadows.camera!==camera))this.clearShadows();
     this.visuals.prepare(scene);
-    if(this.quality!=='high'||!(camera instanceof THREE.PerspectiveCamera))return;
+    if(this.quality==='low'||!(camera instanceof THREE.PerspectiveCamera))return;
     if(!this.shadows) {
       const sun=scene.children.find(child=>child instanceof THREE.DirectionalLight&&child.userData.graphicsSun===true) as THREE.DirectionalLight|undefined;
       if(!sun)return;
-      this.shadows=new HighQualityShadows(scene,camera,sun);
-      this.visuals.observeMaterials({added:this.shadows.addMaterial,removed:this.shadows.removeMaterial});
+      this.shadows=this.quality==='high'?new HighQualityShadows(scene,camera,sun):new MediumQualityShadows(scene,camera,sun);
+      if(this.shadows instanceof HighQualityShadows)this.visuals.observeMaterials({added:this.shadows.addMaterial,removed:this.shadows.removeMaterial});
     }
     this.shadows.update();
   }

@@ -8,7 +8,6 @@ export type LevelObjectType =
   | "obstacle"
   | "water"
   | "honey"
-  | "lava"
   | "collectible"
   | "goal"
   | "spawn"

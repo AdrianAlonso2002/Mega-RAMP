@@ -1,3 +1,4 @@
+import {loadLevelStages} from '../src/levels/StageRegistry';
 import { describe, expect, it, vi } from "vitest";
 import { ProgressionManager } from "../src/progression/ProgressionManager";
 import { GameState } from "../src/game/GameState";
@@ -310,7 +311,8 @@ describe("Characters", () => {
 });
 
 describe("LevelGenerator", () => {
-  it("generates deterministic stages with platforms, collectibles and goal", () => {
+  it("generates deterministic stages with platforms, collectibles and goal", async () => {
+    await loadLevelStages(1,1);
     const stage = LevelGenerator.generateStage(1, 1, 1);
     expect(stage.world).toBe(1);
     expect(stage.level).toBe(1);

@@ -1,0 +1,29 @@
+<!doctype html><html><body style="margin:0"><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {SceneManager} from '/src/game/SceneManager.ts';
+import {LevelLoader} from '/src/levels/LevelLoader.ts';
+import {LevelBuilder} from '/src/levels/LevelBuilder.ts';
+import {PhysicsWorld} from '/src/physics/PhysicsWorld.ts';
+import {SceneQuality} from '/src/rendering/SceneQuality.ts';
+const errors=[];window.addEventListener('error',e=>errors.push(e.message));
+const [world,level,stage]=new URLSearchParams(location.search).get('stage').split('-').map(Number);
+try{
+ const data=await new LevelLoader().loadStage(world,level,stage),physics=new PhysicsWorld();await physics.waitForReady();
+ const built=new LevelBuilder().build(structuredClone(data),physics),camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,1400),manager=new SceneManager();
+ manager.initialize({progression:{getGraphicsQuality:()=> 'medium'},camera:{object:camera},state:{screen:'menu'}});
+ manager.scene.userData.artPreviewData=data;manager.scene.add(built.group);await manager.applyLevelEnvironment(world,level);manager.setQuality('medium');
+ const spawn=new THREE.Vector3().copy(data.spawn),goal=data.objects.find(o=>o.type==='goal')?.position;
+ const direction=new THREE.Vector3().copy(goal??{x:spawn.x,y:spawn.y,z:spawn.z-10}).sub(spawn);direction.y=0;direction.normalize();if(!direction.length())direction.set(0,0,-1);
+ camera.position.copy(spawn).addScaledVector(direction,-24);camera.position.y+=15;camera.position.x+=10;camera.lookAt(spawn.clone().addScaledVector(direction,18));camera.updateMatrixWorld(true);
+ manager.skydomeMesh.position.copy(camera.position);manager.updateVisuals(0);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.append(renderer.domElement);
+ const quality=new SceneQuality();quality.prepare(manager.scene);await renderer.compileAsync(manager.scene,camera);renderer.render(manager.scene,camera);
+ window.sample={draw(enabled,time=20){const button=document.getElementById('toggle');if(button)button.textContent='Ambiente: '+(enabled?'activado':'desactivado');manager.backdropEffects.setIntensity(enabled?1:0);manager.backdropEffects.elapsed=time;manager.backdropEffects.update(0);manager.atmosphere.update(0,spawn);manager.atmosphere.particles.visible=enabled&&manager.scene.userData.artDirection.weather!=='none';renderer.render(manager.scene,camera);},effect:manager.scene.userData.artDirection.environmentEffect};window.sample.draw(true);
+const toolbar=document.createElement('div');toolbar.style.cssText='position:fixed;bottom:12px;left:12px;display:flex;gap:8px;align-items:center;padding:10px;background:#101824e8;color:white;border-radius:12px;font:14px Arial';
+toolbar.innerHTML='<button id="toggle">Ambiente: activado</button><span>Intensidad real · </span><a style="color:#acdce8" href="?live&stage=3-1-1">Viento</a><a style="color:#acdce8" href="?live&stage=7-3-1">Neón</a><a style="color:#acdce8" href="?live&stage=1-1-1">Sol</a><a style="color:#acdce8" href="?live&stage=5-2-1">Llovizna</a><a style="color:#acdce8" href="?live&stage=8-4-10">Auroras</a>';document.body.append(toolbar);
+let enabled=true,last=performance.now(),time=20;toolbar.querySelector('button').onclick=()=>{enabled=!enabled;toolbar.querySelector('button').textContent='Ambiente: '+(enabled?'activado':'desactivado');};
+function animate(now){time+=Math.min(.05,(now-last)/1000);last=now;manager.atmosphere.time=time;window.sample.draw(enabled,time);requestAnimationFrame(animate);}if(new URLSearchParams(location.search).has('live'))requestAnimationFrame(animate);
+
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({world,level,stage,errors,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fog:manager.scene.userData.artDirection.fogDensity,clearDistance:manager.scene.userData.artDirection.fogClearDistance,haze:manager.scene.userData.artDirection.hazeStrength})+'</pre>');
+}catch(e){document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({world,level,stage,errors:[e.stack||e.message]})+'</pre>');}
+</script></body></html>

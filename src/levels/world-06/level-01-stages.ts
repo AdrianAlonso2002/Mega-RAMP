@@ -6,16 +6,8 @@ import {LondonLayout,v} from "./LondonLayout";
 import {LONDON_REVISION,COLD_RUN_LENGTH,HAIR_HOT_LENGTH,londonMaze,mazeCell,millipedeRoute} from "./LondonRoutes";
 import {CovadongaPath} from "../world-05/CovadongaPath";
 
-export const LONDON_DECORATIONS=[
-  ["telephone","Cabina telefónica roja"],["postbox","Buzón real"],["doubledecker","Autobús de dos pisos"],
-  ["roundel","Cartel Underground"],["lamp","Farola victoriana"],["bench","Banco de Queens Park"],
-  ["terrace","Casa londinense"],["taxi","Taxi negro"],["clocktower","Torre del reloj"],["park_gate","Entrada del parque"]
-] as const;
-export const CHRISTMAS_DECORATIONS=[
-  ["christmas_tree","Abeto de Navidad"],["wreath","Corona navideña"],["garland","Guirnalda de luces"],
-  ["gift","Regalo"],["snowman","Muñeco de nieve"],["star","Estrella luminosa"],
-  ["candycane","Bastón de caramelo"],["bauble","Bola de Navidad"],["nutcracker","Cascanueces"],["lantern","Farol navideño"]
-] as const;
+import {LONDON_DECORATIONS,CHRISTMAS_DECORATIONS} from './LondonCatalog';
+export {LONDON_DECORATIONS,CHRISTMAS_DECORATIONS} from './LondonCatalog';
 const names=["Cuadrado6","Airport","Underground","M&S","Objetos21","Freaking Cold","Crows","Primo Punch","Plancha de pelo","Tinieblas"];
 function stage(n:number,spawn:Vector3Data,timeLimit:number,design:(l:LondonLayout)=>void,properties:Record<string,unknown>={}):LevelData {
   const l=new LondonLayout(n);design(l);

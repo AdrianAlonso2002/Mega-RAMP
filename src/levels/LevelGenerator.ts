@@ -1,6 +1,6 @@
 import type { LevelData, LevelObjectData } from "./LevelTypes";
 import { getWorldById } from "./WorldDefinitions";
-import { getWorld01Level01Stage } from "./world-01/level-01-stages";
+import {getRegisteredStage} from "./StageRegistry";
 
 /**
  * Authentic Super Monkey Ball DS level generator.
@@ -17,7 +17,9 @@ export class LevelGenerator {
     stageNum: number
   ): LevelData {
     if (worldNum === 1 && levelNum === 1) {
-      return JSON.parse(JSON.stringify(getWorld01Level01Stage(stageNum)));
+      const data=getRegisteredStage(1,1,stageNum)??getRegisteredStage(1,1,1);
+      if(!data)throw Error('Load M1-N1 with loadLevelStages before generating its authored stages.');
+      return structuredClone(data);
     }
 
     const worldDef = getWorldById(worldNum);

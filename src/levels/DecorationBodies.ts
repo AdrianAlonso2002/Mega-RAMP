@@ -1,3 +1,4 @@
+import {modelCollisionGeometry} from "../rendering/CharacterModelDetail";
 import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type { PhysicsWorld } from "../physics/PhysicsWorld";
@@ -14,7 +15,7 @@ export class DecorationBodies {
   attach(mesh: THREE.Mesh): void {
     mesh.updateWorldMatrix(true, false);
     mesh.matrixWorld.decompose(this.position, this.rotation, this.scale);
-    const geometry = mesh.geometry
+    const geometry = modelCollisionGeometry(mesh)
       .clone()
       .scale(this.scale.x, this.scale.y, this.scale.z);
     const vertices = new Float32Array(geometry.getAttribute("position").array);

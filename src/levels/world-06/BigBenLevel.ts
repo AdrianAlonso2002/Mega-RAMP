@@ -1,3 +1,4 @@
+import {modelCollisionGeometry} from "../../rendering/CharacterModelDetail";
 import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
 import type { LevelData, LevelObjectData } from "../LevelTypes";
@@ -77,7 +78,7 @@ export class BigBenLevel {
       const inverse = mesh.matrixWorld.clone().invert(),
         scale = mesh.getWorldScale(new THREE.Vector3());
       for (const solid of solids) {
-        const geometry = solid.geometry
+        const geometry = modelCollisionGeometry(solid)
           .clone()
           .applyMatrix4(
             new THREE.Matrix4().multiplyMatrices(inverse, solid.matrixWorld),

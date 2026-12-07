@@ -1,4 +1,7 @@
 export const AURORA_REVISION = "aurora-finale-v1";
+/** Neighbouring carriages are half a revolution apart on the same clock. */
+export function auroraBypassPhase(index:number):number{return (index%2)*Math.PI;}
+export const AURORA_GEAR_WIDTHS=[1.6,1.3,1,.78,.62] as const;
 export const AURORA_NAMES = [
   "Arctic Tundra",
   "Husky Sled",
@@ -13,6 +16,7 @@ export const AURORA_NAMES = [
 ];
 export const AURORA_BUDGETS = [8, 8, 10, 10, 20, 8, 8, 8, 10, 10] as const;
 export const AURORA_DECORATIONS = [
+  ["stairs", "Auroras · Escalones de carrerilla"],
   ["bypass", "Auroras · Pasarela en aro basculante"],
   ["scraper", "Auroras · Torre con rampa descendente"],
   ["pendulum", "Auroras · Pasarela péndulo"],

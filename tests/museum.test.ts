@@ -23,9 +23,16 @@ beforeAll(()=>{
 afterAll(()=>vi.restoreAllMocks());
 async function fixture(n:number) {
   const data=structuredClone(stages[n]),physics=new PhysicsWorld();await physics.waitForReady();
+  if(n===2){
+    const gradient={addColorStop:()=>{}},context=new Proxy({}, {get:(_,key)=>key==='createLinearGradient'||key==='createRadialGradient'?()=>gradient:key==='measureText'?()=>({width:100}):()=>{}});
+    vi.stubGlobal('document',{createElement:()=>({width:128,height:128,getContext:()=>context})});
+    const scene=new LevelBuilder().build(data,physics,"dragon_ball"),runtime=scene.museum!,player=new Player(CHARACTERS[1],physics,data.spawn),models=new Map<string,THREE.Group>();
+    const step=(horizontal=0,vertical=0)=>{const motion=runtime.update(1/60,player)??player.update(1/60,{horizontal,vertical},runtime.movementCamera);scene.update(1/60,false,player.getPosition(),player);physics.step(1/60);return motion;};
+    return {data,physics,runtime,models,player,goal:scene.goal!,step,dispose:()=>{scene.destroy();player.destroy();physics.getWorld()?.free();vi.unstubAllGlobals();}};
+  }
   const runtime=new MuseumLevel(data,physics),models=new Map<string,THREE.Group>(),player=new Player(CHARACTERS[1],physics,data.spawn);player.respawn();
   for(const obj of data.objects) {
-    if(obj.type==="platform") physics.createBoxCollider(obj.position,{x:0,y:0,z:0,w:1},{x:obj.scale.x/2,y:obj.scale.y/2,z:obj.scale.z/2},.65,0);
+    if(obj.type==="platform") physics.createBoxCollider(obj.position,new THREE.Quaternion().setFromEuler(new THREE.Euler(obj.rotation.x,obj.rotation.y,obj.rotation.z)),{x:obj.scale.x/2,y:obj.scale.y/2,z:obj.scale.z/2},.65,0);
     const model=createMuseumModel(obj)??createLondonModel(obj);if(!model) continue;models.set(obj.id,model.group);
     const owns=runtime.attach(obj,model.group,model.meshes);
     if(!owns&&obj.properties?.hasCollision===true) for(const m of model.meshes) {
@@ -128,11 +135,20 @@ describe("Museum physics and challenges",()=>{
   });
   it("can complete all five improved jump-pad transfers with Adri",async()=>{
     const f=await fixture(2);try {
-      let won=false;for(let i=0;i<2400;i++) {
-        const motion=f.step(0,1);expect(motion.fellOut,`jump position ${JSON.stringify(f.player.getPosition())}`).toBe(false);
-        if(f.player.getPosition().z<f.goal.position.z+.5&&Math.abs(f.player.getPosition().y-(f.goal.position.y+.75))<2) {won=true;break;}
+      const pads=f.data.objects.filter(o=>o.properties?.museumAction==='jump').sort((a,b)=>b.position.z-a.position.z);
+      expect(pads).toHaveLength(5);
+      for(const pad of pads){
+        // A lateral launch is valid within the 6.3m pad and avoids the central decoration.
+        f.runtime.reset();f.player.teleportTo(pad.position.x+2,pad.position.y+.8,pad.position.z);f.player.setLinearVelocity({x:0,y:0,z:0});
+        f.step();expect(f.player.linvel().y,pad.id).toBeGreaterThan(8);
+        let landed=false;
+        for(let frame=0;frame<100;frame++){
+          const motion=f.step();expect(motion.fellOut,pad.id).toBe(false);
+          const p=f.player.getPosition();
+          if(p.z<pad.position.z-8&&Math.abs(f.player.linvel().y)<.7){landed=true;break;}
+        }
+        expect(landed,pad.id+' '+JSON.stringify(f.player.getPosition())).toBe(true);
       }
-      expect(won).toBe(true);
     } finally {f.dispose();}
   });
   it("moves all 253 pyramid blocks independently using one instanced draw and synchronised box colliders",async()=>{

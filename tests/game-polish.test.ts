@@ -68,8 +68,10 @@ describe("Stable performance and background controls", () => {
     tick(f.manager, 18, 6, "30");
     const reduced = f.scale();
     expect(reduced).toBeLessThan(1);
-    tick(f.manager, 30, 4, "30");
+    tick(f.manager, 30, 2, "30");
     expect(f.scale()).toBe(reduced);
+    tick(f.manager, 30, 2, "30");
+    expect(f.scale()).toBeGreaterThan(reduced);
     tick(f.manager, 30, 24, "30");
     expect(f.scale()).toBeGreaterThan(reduced);
     expect(f.scale()).toBeLessThanOrEqual(1);

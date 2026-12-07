@@ -51,7 +51,7 @@ export function stabilizeNeonSurfaces(root: THREE.Object3D): void {
     surfaces[i].layer = layer;
     surfaces[i].object.userData.neonDepthLayer = layer;
   }
-  const variants = new Map<THREE.Material, Map<number, THREE.Material>>();
+  const variants = new Map<THREE.Material, Map<string, THREE.Material>>();
   for (const surface of surfaces)
     surface.object.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.userData.noCollision)
@@ -62,13 +62,14 @@ export function stabilizeNeonSurfaces(root: THREE.Object3D): void {
           layers = new Map();
           variants.set(material, layers);
         }
-        let variant = layers.get(surface.layer);
+        const key=surface.layer+':'+Number(surface.object.userData.neonDepthBias??1);
+        let variant = layers.get(key);
         if (!variant) {
           variant = layers.size ? material.clone() : material;
           variant.polygonOffset = true;
           variant.polygonOffsetFactor = 0;
-          variant.polygonOffsetUnits = -2 * surface.layer;
-          layers.set(surface.layer, variant);
+          variant.polygonOffsetUnits = -2 * surface.layer * Number(surface.object.userData.neonDepthBias??1);
+          layers.set(key, variant);
         }
         return variant;
       };

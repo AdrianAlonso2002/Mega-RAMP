@@ -1,4 +1,12 @@
 import publishedEditorStages from '../editor-saved/world-08-04.json';
+import {upgradeAuroraBypass} from './AuroraBypass';
+import {upgradeAuroraGears} from './AuroraGears';
+import {upgradeAuroraSpiral} from './AuroraSpiral';
+import {AURORA_GEAR_WIDTHS} from './AuroraRoutes';
+import {auroraGearCenters,AURORA_GEAR_SPEED} from './AuroraGearMeshing';
+import {auroraBypassPhase} from './AuroraRoutes';
+import {auroraStairProfile,upgradeAuroraStairs} from './AuroraStairs';
+import {SCRAPER_TOWER_WIDTHS,SCRAPER_LEDGE_WIDTHS,scraperTowerPosition,scraperTowerYaw,scraperTowerProperties,scraperLocalToWorld,scraperPrizeByNumber,scraperGoalPosition,upgradeAuroraDescent} from './AuroraDescent';
 import {registerStageSet} from '../StageRegistry';
 import { AURORA_NAMES, AURORA_BUDGETS, AURORA_REVISION } from "./AuroraRoutes";
 import type { LevelData, LevelObjectData, Vector3Data } from "../LevelTypes";
@@ -179,21 +187,10 @@ function build(stage: number): LevelData {
   const l = new Layout(stage);
   switch (stage) {
     case 1: {
-      // Four shallow steps, with chamfered approaches suitable for a rolling sphere.
-      const nodes = [
-        v(-46, 24, 0),
-        v(-28, 24, 0),
-        v(-27.3, 24.3, 0),
-        v(-12, 24.3, 0),
-        v(-11.3, 24.6, 0),
-        v(5, 24.6, 0),
-        v(5.7, 24.9, 0),
-        v(22, 24.9, 0),
-        v(22.7, 25.2, 0),
-        v(43, 25.2, 0),
-      ];
+      // Vertical risers require genuine momentum, including with the slowest character.
+      const nodes = auroraStairProfile();
       l.finish(
-        l.path("four-shallow-stairs", nodes, 4.2, false, { snow: true }),
+        l.path("four-shallow-stairs", nodes, 4.2, false, {subType:'aurora_stairs',width:4.2,snow:true}),
       );
       l.aurora("arctic-tundra", "tundra", v(0, 2, -56), {}, 1.1);
       break;
@@ -240,38 +237,24 @@ function build(stage: number): LevelData {
       break;
     }
     case 3: {
-      for (let i = 0; i < 5; i++) {
-        const x = i * 35,
-          y = 55 - i * 7,
-          width = 9 - i * 0.9;
-        l.aurora(`ice-skyscraper-${i}`, "scraper", v(x, y, 0), {
-          hasCollision: true,
-          width,
-        });
+      for (let i = 0; i < 6; i++) {
+        l.aurora(`ice-skyscraper-${i}`, "scraper",scraperTowerPosition(i),scraperTowerProperties(i),1,scraperTowerYaw(i));
         l.routes.push(
           norwayPath(
-            [
-              v(x + 1, y, 0),
-              v(x + 6, y, 0),
-              v(x + 22, y - 12, 0),
-              v(x + 25, y - 12, 0),
+            i===5?[scraperLocalToWorld(i,1,0,0),scraperLocalToWorld(i,6,0,0)]:[
+              scraperLocalToWorld(i,1,0,0),scraperLocalToWorld(i,6,0,0),
+              scraperLocalToWorld(i,18+SCRAPER_LEDGE_WIDTHS[i]/2,-9,0),
+              scraperLocalToWorld(i,18+SCRAPER_LEDGE_WIDTHS[i]/2,-9,SCRAPER_TOWER_WIDTHS[i]/2+2),
             ],
-            width,
+            SCRAPER_TOWER_WIDTHS[i],
             false,
           ),
         );
-        if (i < 4)
-          l.jump(
-            `tower-takeoff-${i}`,
-            v(x + 23.4, y - 11.97, 0),
-            v(x + 37, y - 7, 0),
-            2.6 - i * 0.2,
-            16,
-          );
       }
-      l.spawn = v(2, 56.05, 0);
+      for(let n=0;n<10;n++)l.coin(scraperPrizeByNumber(n));
+      l.spawn = v(2, 81.05, 0);
       l.yaw = Math.PI / 2;
-      l.end = v(4 * 35 + 23, 15, 0);
+      const goal=scraperGoalPosition();l.end=v(goal.x,goal.y-.1,goal.z);
       l.aurora("arctic-ice-hotel", "hotel", v(76, 3, -52), {}, 1.3);
       break;
     }
@@ -328,11 +311,12 @@ function build(stage: number): LevelData {
           radius: 5,
           speed: 0.68,
           index: i,
+          phase:auroraBypassPhase(i),
           amplitude: 0.7,
           friction: 0.85,
         });
         // Prizes follow their actual moving deck; all start poses are authored below.
-        const a = i * 0.55;
+        const a = auroraBypassPhase(i);
         l.coin(v(i * 14.2, 29 - 5 * Math.cos(a) + 0.9, 5 * Math.sin(a)), o.id);
       }
       l.path("bypass-exit", [v(63.9, 24, 0), v(79, 24, 0)], 2.6, false);
@@ -395,9 +379,7 @@ function build(stage: number): LevelData {
     }
     case 9: {
       const radii = [17, 14, 11, 8, 5],
-        centers = [0];
-      for (let i = 1; i < 5; i++)
-        centers.push(centers[i - 1] + radii[i - 1] + radii[i] - 0.8);
+        centers = auroraGearCenters(radii);
       l.finish(
         l.path("gear-entry", [v(-31, 24, 0), v(-17.7, 24, 0)], 2.5, false),
       );
@@ -410,17 +392,18 @@ function build(stage: number): LevelData {
             hasCollision: true,
             norwayAction: "spin",
             radius: radii[i],
-            width: 2.3,
-            speed: (i % 2 ? -1 : 1) * (0.15 + i * 0.025),
+            width: AURORA_GEAR_WIDTHS[i],
+            speed: (i % 2 ? -1 : 1) * AURORA_GEAR_SPEED,
+            meshPhaseSteps:i%2,
             friction: 0.95,
           },
         );
         for (const a of [Math.PI / 3, (Math.PI * 2) / 3])
           l.coin(
             v(
-              centers[i] + Math.cos(a) * (radii[i] - 1.1),
+              centers[i] + Math.cos(a) * (radii[i] - AURORA_GEAR_WIDTHS[i]*.5),
               24.9 + i * 0.14,
-              Math.sin(a) * (radii[i] - 1.1),
+              Math.sin(a) * (radii[i] - AURORA_GEAR_WIDTHS[i]*.5),
             ),
             o.id,
           );
@@ -549,5 +532,10 @@ export const WORLD_08_LEVEL_04_STAGES: Record<number, LevelData> =
 for (const [key, saved] of Object.entries(publishedEditorStages)) {
   if (key.startsWith('8_4_')) Object.assign(WORLD_08_LEVEL_04_STAGES[Number(key.split('_')[2])], structuredClone(saved));
 }
+upgradeAuroraStairs(WORLD_08_LEVEL_04_STAGES[1]);
+upgradeAuroraDescent(WORLD_08_LEVEL_04_STAGES[3]);
+upgradeAuroraBypass(WORLD_08_LEVEL_04_STAGES[6]);
+upgradeAuroraGears(WORLD_08_LEVEL_04_STAGES[9]);
+upgradeAuroraSpiral(WORLD_08_LEVEL_04_STAGES[10]);
 registerStageSet(8,4,WORLD_08_LEVEL_04_STAGES);
 

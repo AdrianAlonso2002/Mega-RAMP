@@ -1,7 +1,12 @@
 import * as THREE from "three";
+import {auroraStairGeometry} from './AuroraStairGeometry';
+import {buildDescentScraper} from './AuroraScraperGeometry';
+import {SCRAPER_DESCENT_LAYOUT} from './AuroraDescent';
+import {AURORA_GEAR_PHASE_STEP} from './AuroraGearMeshing';
+import type {Vector3Data} from '../LevelTypes';
 import type { LevelObjectData } from "../LevelTypes";
 import { LondonBatch } from "../world-06/LondonModels";
-import { auroraPendulumAngle } from "./AuroraRoutes";
+import { auroraPendulumAngle,auroraBypassPhase } from "./AuroraRoutes";
 import { v } from "./NorwayRoutes";
 const snow = 0xe9f7ff,
   ice = 0x88cde0,
@@ -90,7 +95,11 @@ export function createAuroraModel(
     group = new THREE.Group(),
     b = new LondonBatch();
   switch (kind) {
+    case "stairs":
+      b.add(auroraStairGeometry(p.points as Vector3Data[]|undefined,Number(p.width??4.2)),-1);
+      break;
     case "scraper": {
+      if(p.descentLayout===SCRAPER_DESCENT_LAYOUT){buildDescentScraper(b,Number(p.width??9),Number(p.ledgeWidth??3),p.goalDeck===true);break;}
       const width = Number(p.width ?? 8),
         shape = new THREE.Shape();
       shape.moveTo(0, 0);
@@ -337,6 +346,7 @@ export function createAuroraModel(
       return null;
   }
   const meshes = b.finish(group);
+  if(kind==='scraper'&&p.descentLayout===SCRAPER_DESCENT_LAYOUT)for(const mesh of meshes)mesh.userData.fixInternalEdges=true;
   group.traverse((n) => {
     if (n instanceof THREE.Mesh) {
       n.castShadow = p.hasCollision === true;
@@ -362,10 +372,10 @@ export function previewAuroraModel(
   const speed = Number(p.speed ?? 0.5),
     index = Number(p.index ?? 0);
   if (p.norwayAction === "spin")
-    group.rotation.y = obj.rotation.y + time * speed;
+    group.rotation.y = obj.rotation.y + time * speed + (p.subType==='aurora_gear'?Number(p.meshPhaseSteps??0)*AURORA_GEAR_PHASE_STEP:0);
   if (p.norwayAction === "bypass") {
     const r = Number(p.radius ?? 5),
-      a = time * speed + index * 0.55,
+      a = time * speed + Number(p.phase??auroraBypassPhase(index)),
       dy = r * (1 - Math.cos(a)),
       dz = r * Math.sin(a);
     group.position.y = obj.position.y + dy;

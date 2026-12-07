@@ -20,7 +20,7 @@ vi.mock("@dimforge/rapier3d-compat", async () => {
   return import(path);
 });
 beforeAll(async () => {
-  await RAPIER.init();
+  await RAPIER.init({});
 });
 afterEach(() => vi.unstubAllGlobals());
 function dispose(model: NonNullable<ReturnType<typeof createKyotoModel>>) {

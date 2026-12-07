@@ -1,4 +1,6 @@
 import publishedEditorStages from '../editor-saved/world-08-02.json';
+import {upgradeFjordCrossings} from './FjordCrossings';
+import {FJORD_MOTION_REVISION,FJORD_PIPE_REVISION,FJORD_PIPE_SPEEDS,upgradeFjordMechanics} from './FjordMechanics';
 import {registerStageSet} from '../StageRegistry';
 import { FJORD_NAMES, FJORD_BUDGETS, FJORD_REVISION } from "./FjordRoutes";
 import type { LevelData, LevelObjectData, Vector3Data } from "../LevelTypes";
@@ -474,7 +476,7 @@ function build(stage: number): LevelData {
           length: 3,
           width: 2.1,
           index: i,
-          speed: 1.15,
+          speed: 1.4375,
         });
       l.disc("cliff-top", v(-43, 30.5, 0), 4);
       l.jump("cliff-jump", v(-45, 30.52, 0), v(-61, 29, 0), 2.1, 10);
@@ -507,7 +509,7 @@ function build(stage: number): LevelData {
           norwayAction: "pipe",
           length: 22,
           radius: 6,
-          speed: i ? -0.72 : 0.65,
+          speed: FJORD_PIPE_SPEEDS[i],
           steps: i ? 4 : 2,
         });
       l.path("pipe-junction", [v(-37, 24, 0), v(-34, 24, 0)], 2.6, false);
@@ -521,7 +523,7 @@ function build(stage: number): LevelData {
         norwayAction: "pipe",
         length: 22,
         radius: 6,
-        speed: 0.8,
+        speed: FJORD_PIPE_SPEEDS[2],
         gaps: true,
       });
       const r = l.path(
@@ -634,7 +636,7 @@ function build(stage: number): LevelData {
     spawn: l.spawn,
     timeLimit: stage === 5 ? 150 : stage === 6 || stage === 9 ? 300 : 240,
     objects: l.objects,
-    properties: { fjordRevision: FJORD_REVISION, spawnYaw: l.yaw },
+    properties: { fjordRevision: FJORD_REVISION, spawnYaw: l.yaw,...(stage===8||stage===9?{fjordMotionRevision:FJORD_MOTION_REVISION}:{}),...(stage===9?{fjordPipeRevision:FJORD_PIPE_REVISION}:{}) },
   };
 }
 export const WORLD_08_LEVEL_02_STAGES: Record<number, LevelData> =
@@ -646,5 +648,6 @@ export const WORLD_08_LEVEL_02_STAGES: Record<number, LevelData> =
 for (const [key, saved] of Object.entries(publishedEditorStages)) {
   if (key.startsWith('8_2_')) Object.assign(WORLD_08_LEVEL_02_STAGES[Number(key.split('_')[2])], structuredClone(saved));
 }
+for(const stage of Object.values(WORLD_08_LEVEL_02_STAGES)){upgradeFjordCrossings(stage);upgradeFjordMechanics(stage);}
 registerStageSet(8,2,WORLD_08_LEVEL_02_STAGES);
 

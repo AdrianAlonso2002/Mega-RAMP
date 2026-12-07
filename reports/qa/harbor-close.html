@@ -1,0 +1,21 @@
+<!doctype html><html><body style="margin:0"><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {PhysicsWorld} from '/src/physics/PhysicsWorld.ts';
+import {LevelBuilder} from '/src/levels/LevelBuilder.ts';
+import {WORLD_08_LEVEL_03_STAGES as stages} from '/src/levels/world-08/level-03-stages.ts';
+const stage=Number(new URLSearchParams(location.search).get('stage')||7),errors=[];
+window.addEventListener('error',e=>errors.push(e.message));
+try{
+ const physics=new PhysicsWorld();await physics.waitForReady();const level=new LevelBuilder().build(structuredClone(stages[stage]),physics);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x263e50);scene.add(level.group,new THREE.HemisphereLight(0xdbf2ff,0x55514b,2.1));
+ const sun=new THREE.DirectionalLight(0xffefd7,2.8);sun.position.set(45,90,35);scene.add(sun);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.append(renderer.domElement);
+ const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,1200);
+ const views={4:[35,80,70,25,26,10],6:[-20,94,105,-15,24,20],7:[13,100,115,-10,28,5],8:[60,102,105,0,24,0],9:[25,107,130,-20,22,55],10:[10,110,110,5,28,0]};
+ const v=views[stage];camera.position.set(...v.slice(0,3));camera.lookAt(...v.slice(3));if(new URLSearchParams(location.search).has('top')){
+ for(const child of level.group.children)if(!['oslo-spokes','norway-path','norway-disc'].includes(child.name))child.visible=false;
+ camera.position.set(0,40,.01);camera.lookAt(0,24,0);
+ }renderer.render(scene,camera);
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({stage,errors,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})+'</pre>');
+}catch(e){document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result">'+JSON.stringify({stage,errors:[e.stack||e.message]})+'</pre>');}
+</script></body></html>

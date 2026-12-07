@@ -1,3 +1,4 @@
+import {indexCharacterGeometry, characterEllipsoid, characterCylinder, characterBox} from '../../rendering/CharacterModelDetail';
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import type {LevelObjectData,Vector3Data} from "../LevelTypes";
@@ -9,6 +10,7 @@ export interface LondonModel {group:THREE.Group;meshes:THREE.Mesh[]}
 export {Batch as LondonBatch,label as londonLabel,pine as londonPine};
 const tau=Math.PI*2,red=0xb92d36,navy=0x24384f,snow=0xe3e9e8,gold=0xe2bd70,green=0x335c47;
 class Batch {
+  constructor(readonly characterDetail = false, readonly characterQuality = "medium") {}
   private readonly bins=new Map<string,THREE.BufferGeometry[]>();
   add(g:THREE.BufferGeometry,c:number,p:Vector3Data={x:0,y:0,z:0},r:Vector3Data={x:0,y:0,z:0},kind="solid") {
     g.rotateX(r.x).rotateY(r.y).rotateZ(r.z).translate(p.x,p.y,p.z);
@@ -20,9 +22,9 @@ class Batch {
     }
     const list=this.bins.get(kind)??[];list.push(geo);this.bins.set(kind,list);if(g!==geo) g.dispose();
   }
-  box(w:number,h:number,d:number,x:number,y:number,z:number,c:number,kind="solid") {this.add(new THREE.BoxGeometry(w,h,d),c,{x,y,z},undefined,kind);}
-  ball(x:number,y:number,z:number,rx:number,ry:number,rz:number,c:number,kind="solid") {this.add(new THREE.SphereGeometry(1,12,8).scale(rx,ry,rz),c,{x,y,z},undefined,kind);}
-  cylinder(r:number,h:number,x:number,y:number,z:number,c:number,kind="solid",segments=16) {this.add(new THREE.CylinderGeometry(r,r,h,segments),c,{x,y,z},undefined,kind);}
+  box(w:number,h:number,d:number,x:number,y:number,z:number,c:number,kind="solid") {this.add(this.characterDetail ? characterBox(this.characterQuality,w,h,d) : new THREE.BoxGeometry(w,h,d),c,{x,y,z},undefined,kind);}
+  ball(x:number,y:number,z:number,rx:number,ry:number,rz:number,c:number,kind="solid") {this.add((this.characterDetail ? characterEllipsoid(this.characterQuality,rx,ry,rz) : new THREE.SphereGeometry(1,12,8).scale(rx,ry,rz)),c,{x,y,z},undefined,kind);}
+  cylinder(r:number,h:number,x:number,y:number,z:number,c:number,kind="solid",segments=16) {this.add(this.characterDetail ? characterCylinder(this.characterQuality,r,r,h,segments) : new THREE.CylinderGeometry(r,r,h,segments),c,{x,y,z},undefined,kind);}
   ring(r:number,t:number,x:number,y:number,z:number,c:number,flat=false,kind="solid") {this.add(new THREE.TorusGeometry(r,t,7,32),c,{x,y,z},flat ? {x:Math.PI/2,y:0,z:0}:undefined,kind);}
   finish(group:THREE.Group):THREE.Mesh[] {
     const meshes:THREE.Mesh[]=[];
@@ -30,7 +32,7 @@ class Batch {
       const geometry=mergeGeometries(list);list.forEach(g=>g.dispose());if(!geometry) continue;
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:kind==="metal" ? .35:.82,metalness:kind==="metal" ? .5:0,side:THREE.DoubleSide,
         emissive:kind==="glow" ? 0xffd59a:0,emissiveIntensity:kind==="glow" ? .65:0});
-      const mesh=new THREE.Mesh(geometry,material);mesh.name=`london-${kind}`;group.add(mesh);meshes.push(mesh);
+      const mesh=new THREE.Mesh(this.characterDetail ? indexCharacterGeometry(geometry) : geometry,material);mesh.name=`london-${kind}`;group.add(mesh);meshes.push(mesh);
     }
     return meshes;
   }

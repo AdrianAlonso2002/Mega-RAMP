@@ -1,0 +1,122 @@
+[
+  {
+    "errors": [],
+    "rows": [
+      {
+        "name": "Toro",
+        "vertices": 2538,
+        "triangles": 2544,
+        "meshes": 23
+      },
+      {
+        "name": "Cojo",
+        "vertices": 1577,
+        "triangles": 1776,
+        "meshes": 14
+      },
+      {
+        "name": "Socorrista",
+        "vertices": 1493,
+        "triangles": 1800,
+        "meshes": 12
+      },
+      {
+        "name": "Perro",
+        "vertices": 1780,
+        "triangles": 2004,
+        "meshes": 19
+      },
+      {
+        "name": "Niña 1",
+        "vertices": 2097,
+        "triangles": 2624,
+        "meshes": 16
+      },
+      {
+        "name": "Niña 2",
+        "vertices": 2097,
+        "triangles": 2624,
+        "meshes": 16
+      },
+      {
+        "name": "Turrón",
+        "vertices": 1995,
+        "triangles": 2236,
+        "meshes": 23
+      },
+      {
+        "name": "Niño 1",
+        "vertices": 1510,
+        "triangles": 1880,
+        "meshes": 11
+      },
+      {
+        "name": "Niño 2",
+        "vertices": 1576,
+        "triangles": 2100,
+        "meshes": 9
+      },
+      {
+        "name": "Litos",
+        "vertices": 7956,
+        "triangles": 10384,
+        "meshes": 24
+      },
+      {
+        "name": "Pareja Real Madrid",
+        "vertices": 3526,
+        "triangles": 4732,
+        "meshes": 12
+      },
+      {
+        "name": "Patrullero",
+        "vertices": 1998,
+        "triangles": 2500,
+        "meshes": 14
+      },
+      {
+        "name": "Mafalda",
+        "vertices": 4113,
+        "triangles": 6832,
+        "meshes": 3
+      },
+      {
+        "name": "Gaviota",
+        "vertices": 1306,
+        "triangles": 2112,
+        "meshes": 3
+      },
+      {
+        "name": "Vaca",
+        "vertices": 3984,
+        "triangles": 7538,
+        "meshes": 6
+      },
+      {
+        "name": "Guardia",
+        "vertices": 9948,
+        "triangles": 19176,
+        "meshes": 15
+      },
+      {
+        "name": "Ciervo",
+        "vertices": 3992,
+        "triangles": 7404,
+        "meshes": 2
+      },
+      {
+        "name": "Mochi",
+        "vertices": 1688,
+        "triangles": 3076,
+        "meshes": 2
+      },
+      {
+        "name": "Trol",
+        "vertices": 2406,
+        "triangles": 4704,
+        "meshes": 2
+      }
+    ],
+    "warnings": []
+  }
+]

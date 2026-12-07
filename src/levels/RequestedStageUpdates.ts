@@ -1,5 +1,14 @@
+import {upgradeOsloPolish} from './world-08/OsloPolish';
+import {upgradeAuroraStairs} from './world-08/AuroraStairs';
+import {upgradeAuroraDescent} from './world-08/AuroraDescent';
+import {upgradeAuroraBypass} from './world-08/AuroraBypass';
+import {upgradeAuroraGears} from './world-08/AuroraGears';
+import {upgradeAuroraSpiral} from './world-08/AuroraSpiral';
 import {upgradeVivaGymChallenge} from './world-04/VivaGymChallenge';
 import {upgradeTokyoPinball} from './world-07/PinballLayout';
+import {upgradeFjordCrossings} from './world-08/FjordCrossings';
+import {upgradeFjordMechanics} from './world-08/FjordMechanics';
+import {upgradeOsloHairpin} from './world-08/OsloHairpin';
 import {upgradeTGBBounce} from './world-04/TGBBounceSettings';
 import {upgradeToyPlanetArt} from './world-04/ToyPlanetArtwork';
 import {polishLasCruces} from './world-04/LasCrucesPolish';
@@ -45,6 +54,15 @@ export function applyRequestedStageUpdates(data: LevelData, world: number, level
   applyCollectibleCorrections(data,getRegisteredStage(world,level,stage)??undefined);
   // This explicitly requested geometry repair also applies to authored editor saves.
   upgradeTokyoPinball(data);
+  upgradeFjordCrossings(data);
+  upgradeFjordMechanics(data);
+  upgradeOsloHairpin(data);
+  upgradeOsloPolish(data);
+  upgradeAuroraStairs(data);
+  upgradeAuroraDescent(data);
+  upgradeAuroraBypass(data);
+  upgradeAuroraGears(data);
+  upgradeAuroraSpiral(data);
   if(data.properties?.editorPublished || data.customSaved || data.properties?.userSaved)return upgradeVivaGymChallenge(data);
   return upgradeVivaGymChallenge(applyPlazaFinale(applyCoastalStageUpdates(applyCollectibleBalance(applyStageMechanicUpdates(data,world,level,stage),world,level,stage))));
 }

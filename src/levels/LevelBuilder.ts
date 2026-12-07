@@ -1,3 +1,5 @@
+import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
+import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
 import {instanceStaticDecorations} from '../rendering/StaticInstances';
 import {isCachopoStage,cachopoPivot,poseCachopo} from './world-05/CachopoMotion';
@@ -232,14 +234,6 @@ export interface ActiveWaterBlock {
   dragFactor?: number;
 }
 
-export interface ActiveLavaBlock {
-  id: string;
-  position: THREE.Vector3;
-  scale: THREE.Vector3;
-  mesh: THREE.Mesh;
-  material: THREE.Material;
-}
-
 export interface ActiveDecoration {
   id: string;
   subType: string;
@@ -266,7 +260,6 @@ export interface BuiltLevel {
   collectibles: ActiveCollectible[];
   movingPlatforms: ActiveMovingPlatform[];
   waterBlocks: ActiveWaterBlock[];
-  lavaBlocks: ActiveLavaBlock[];
   decorations?: ActiveDecoration[];
   bulls?: ActiveBull[];
   collidableMeshes: THREE.Mesh[];
@@ -304,7 +297,6 @@ export class LevelBuilder {
     const collectibles: ActiveCollectible[] = [];
     const movingPlatforms: ActiveMovingPlatform[] = [];
     const waterBlocks: ActiveWaterBlock[] = [];
-    const lavaBlocks: ActiveLavaBlock[] = [];
     const decorations: ActiveDecoration[] = [];
     const activeBulls: ActiveBull[] = [];
     const collidableMeshes: THREE.Mesh[] = [];
@@ -441,13 +433,14 @@ export class LevelBuilder {
 
     const attachTerrain = (mesh: THREE.Mesh, blocksCameraOnSlopes = false) => {
       mesh.updateWorldMatrix(true, false);
-      const points = mesh.geometry.getAttribute("position");
+      const collisionGeometry = modelCollisionGeometry(mesh);
+      const points = collisionGeometry.getAttribute("position");
       const vertices = new Float32Array(points.count * 3);
       const vertex = new THREE.Vector3();
       for (let i = 0; i < points.count; i++) {
         vertex.fromBufferAttribute(points, i).applyMatrix4(mesh.matrixWorld).toArray(vertices, i * 3);
       }
-      const index = mesh.geometry.getIndex();
+      const index = collisionGeometry.getIndex();
       const indices = index
         ? new Uint32Array(index.array)
         : Uint32Array.from({ length: points.count }, (_, i) => i);
@@ -463,7 +456,7 @@ export class LevelBuilder {
       tempQuat.setFromEuler(tempEuler);
 
       if(obj.properties?.subType==="asturias_sella_river") {
-        const model=LevelBuilder.createDecorationMesh(obj,activeQuality);root.add(model.group);canoe?.attach(obj,model.group);
+        const model=LevelBuilder.createDecorationMesh(obj,activeQuality);model.group.userData.levelObjectId=obj.id;root.add(model.group);canoe?.attach(obj,model.group);
         if(obj.properties.bankCollision!==false) {
           for(const mesh of model.meshes) canoe?.addHazard(attachTerrain(mesh,true));
           attachSellaTrees(model.group,physics,collidableMeshes,collider=>canoe?.addHazard(collider));
@@ -479,6 +472,7 @@ export class LevelBuilder {
           createPlatformMeshMaterial(obj.scale.x, obj.scale.y, obj.scale.z, false, obj.properties, objIdx));
         mesh.position.copy(obj.position);
         mesh.rotation.copy(tempEuler);
+        mesh.userData.levelObjectId=obj.id;
         root.add(mesh);
         oviedo.attach(obj, mesh);
         return;
@@ -2843,58 +2837,8 @@ export class LevelBuilder {
             sweeperGroup.position.set(obj.position.x, obj.position.y, obj.position.z);
             sweeperGroup.rotation.copy(tempEuler);
 
-            const redMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 });
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0xedbb99, roughness: 0.7 });
-            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-            const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.8 });
-            const bristleMat = new THREE.MeshStandardMaterial({ color: 0xfbc02d, roughness: 0.9 });
-
-            // Muscular torso with red cross badge
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), whiteMat);
-            torso.position.y = 2.4;
-            sweeperGroup.add(torso);
-
-            // Red cross on chest
-            const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.05), redMat);
-            crossH.position.set(0, 2.5, 0.42);
-            const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.05), redMat);
-            crossV.position.set(0, 2.5, 0.42);
-            sweeperGroup.add(crossH, crossV);
-
-            // Head and visor cap
-            const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 8), skinMat);
-            head.position.y = 3.65;
-            const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.15, 8), redMat);
-            visor.position.set(0, 3.9, 0.1);
-            sweeperGroup.add(head, visor);
-
-            // Legs with red trunks
-            const shorts = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.9, 0.82), redMat);
-            shorts.position.y = 1.25;
-            sweeperGroup.add(shorts);
-
-            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.5), skinMat);
-            legL.position.set(-0.4, 0.5, 0);
-            const legR = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.0, 0.5), skinMat);
-            legR.position.set(0.4, 0.5, 0);
-            sweeperGroup.add(legL, legR);
-
-            // The Giant Pool Broom (Held out front to sweep)
-            const broomGroup = new THREE.Group();
-            broomGroup.position.set(0, 1.2, 0.6);
-
-            const broomPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.2, 8), woodMat);
-            broomPole.rotation.x = Math.PI / 3;
-            broomPole.position.set(0, 0.6, 0.8);
-
-            const broomHead = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 0.5), woodMat);
-            broomHead.position.set(0, -0.6, 1.8);
-
-            const bristles = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 0.45), bristleMat);
-            bristles.position.set(0, -0.9, 1.8);
-
-            broomGroup.add(broomPole, broomHead, bristles);
-            sweeperGroup.add(broomGroup);
+            const {group: visualGroup, torso, broomGroup} = LevelBuilder.createLifeguardSweeperMesh(activeQuality);
+            sweeperGroup.add(...visualGroup.children.slice());
 
             root.add(sweeperGroup);
             collidableMeshes.push(torso);
@@ -4067,7 +4011,7 @@ export class LevelBuilder {
           const isTurronCat = obj.properties?.variant === "turron_cat" || obj.properties?.movementType === "turron_cat";
           if (isTurronCat) {
             // Slender ginger tabby cat
-            const catRes = LevelBuilder.createDogMesh(activeQuality, 1, "#ff9800");
+            const catRes = LevelBuilder.createDogMesh(activeQuality, 1, "#ff9800", true);
             const catGroup = catRes.group;
             catGroup.scale.set(0.7, 0.7, 0.7);
             catGroup.position.set(obj.position.x, obj.position.y, obj.position.z);
@@ -4566,6 +4510,7 @@ export class LevelBuilder {
               })
             : bumperMaterial;
           const mesh = new THREE.Mesh(geo, meshMat);
+          mesh.userData.levelObjectId=obj.id;
           if(obj.type==='cylinder'&&data.world===7&&(data.level===3||data.level===4)){mesh.userData.neonSurface=obj.id;mesh.userData.neonPath=true;}
           mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
           mesh.rotation.copy(tempEuler);
@@ -4603,57 +4548,6 @@ export class LevelBuilder {
         case "water":
         case "honey": {
           // Handled in buildWaterClusters pass for seamless cluster fusion
-          break;
-        }
-
-        case "lava": {
-          const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-          const lavaTex = LevelBuilder.getSharedLavaTexture();
-          let lavaMat: THREE.Material;
-          if (activeQuality === "low") {
-            lavaMat = new THREE.MeshLambertMaterial({
-              map: lavaTex,
-              color: new THREE.Color(0xff3300),
-              emissive: new THREE.Color(0xff2200)
-            });
-          } else if (activeQuality === "medium") {
-            lavaMat = new THREE.MeshPhongMaterial({
-              map: lavaTex,
-              color: new THREE.Color(0xff3300),
-              emissive: new THREE.Color(0xff2200),
-              shininess: 35
-            });
-          } else {
-            lavaMat = new THREE.MeshStandardMaterial({
-              map: lavaTex,
-              color: new THREE.Color(0xff3300),
-              emissive: new THREE.Color(0xff2200),
-              emissiveIntensity: 0.85,
-              roughness: 0.35,
-              metalness: 0.2
-            });
-          }
-          const mesh = new THREE.Mesh(geo, lavaMat);
-          mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
-          mesh.rotation.copy(tempEuler);
-          root.add(mesh);
-          collidableMeshes.push(mesh);
-
-          lavaBlocks.push({
-            id: obj.id,
-            position: new THREE.Vector3(obj.position.x, obj.position.y, obj.position.z),
-            scale: new THREE.Vector3(obj.scale.x, obj.scale.y, obj.scale.z),
-            mesh,
-            material: lavaMat
-          });
-
-          physics.createBoxCollider(
-            obj.position,
-            { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-            { x: obj.scale.x / 2, y: obj.scale.y / 2, z: obj.scale.z / 2 },
-            0.6,
-            0.15
-          );
           break;
         }
 
@@ -6690,18 +6584,6 @@ export class LevelBuilder {
         }
       }
 
-      // Animate molten lava pulse and glow
-      for (const lb of lavaBlocks) {
-        const map = (lb.material as any).map;
-        if (map) {
-          map.offset.x = (animTime * 0.035) % 1;
-          map.offset.y = (animTime * 0.025) % 1;
-        }
-        if ((lb.material as any).emissiveIntensity !== undefined) {
-          (lb.material as any).emissiveIntensity = 0.72 + Math.sin(animTime * 4.5) * 0.28;
-        }
-      }
-
       // Animate lively decorations (birds hopping and wing flutter, flowers swaying in the breeze)
       for (const dec of decorations) {
         if (dec.subType === "bird") {
@@ -7012,7 +6894,6 @@ export class LevelBuilder {
       collectibles,
       movingPlatforms,
       waterBlocks,
-      lavaBlocks,
       decorations,
       bulls: activeBulls,
       collidableMeshes,
@@ -7068,14 +6949,14 @@ export class LevelBuilder {
     const hoofMat = makeMat(0x111111);
 
     // 1. Torso (muscular barrel body)
-    const torsoGeo = new THREE.BoxGeometry(1.05, 0.8, 1.55);
+    const torsoGeo = characterEllipsoid(quality,.525,.4,.775);
     torsoGeo.translate(0, 0.48, 0);
     const torso = new THREE.Mesh(torsoGeo, bodyMat);
     group.add(torso);
     meshes.push(torso);
 
     // 2. Muscular Hump (morrillo del toro bravo)
-    const humpGeo = new THREE.SphereGeometry(0.45, 8, 6);
+    const humpGeo = characterSphere(quality, 0.45, 8, 6);
     humpGeo.scale(1.1, 0.75, 1.0);
     humpGeo.translate(0, 0.85, 0.35);
     const hump = new THREE.Mesh(humpGeo, bodyMat);
@@ -7086,14 +6967,14 @@ export class LevelBuilder {
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 0.55, 0.85);
 
-    const headGeo = new THREE.BoxGeometry(0.68, 0.58, 0.65);
+    const headGeo = characterBox(quality, 0.68, 0.58, 0.65);
     headGeo.translate(0, 0, 0.25);
     const head = new THREE.Mesh(headGeo, headMat);
     headGroup.add(head);
     meshes.push(head);
 
     // Muzzle / Snout
-    const muzzleGeo = new THREE.BoxGeometry(0.48, 0.38, 0.42);
+    const muzzleGeo = characterBox(quality, 0.48, 0.38, 0.42);
     muzzleGeo.translate(0, -0.1, 0.68);
     const muzzle = new THREE.Mesh(muzzleGeo, muzzleMat);
     headGroup.add(muzzle);
@@ -7108,20 +6989,20 @@ export class LevelBuilder {
     meshes.push(ring);
 
     // Eyes (fierce glowing red)
-    const eyeLGeo = new THREE.SphereGeometry(0.065, 5, 4);
+    const eyeLGeo = characterSphere(quality, 0.065, 5, 4);
     eyeLGeo.translate(-0.35, 0.1, 0.35);
     const eyeL = new THREE.Mesh(eyeLGeo, eyeMat);
     headGroup.add(eyeL);
     meshes.push(eyeL);
 
-    const eyeRGeo = new THREE.SphereGeometry(0.065, 5, 4);
+    const eyeRGeo = characterSphere(quality, 0.065, 5, 4);
     eyeRGeo.translate(0.35, 0.1, 0.35);
     const eyeR = new THREE.Mesh(eyeRGeo, eyeMat);
     headGroup.add(eyeR);
     meshes.push(eyeR);
 
     // Ears
-    const earLGeo = new THREE.ConeGeometry(0.08, 0.26, 4);
+    const earLGeo = characterCone(quality, 0.08, 0.26, 4);
     earLGeo.rotateZ(Math.PI / 3);
     earLGeo.rotateX(-0.2);
     earLGeo.translate(-0.42, 0.18, 0.1);
@@ -7129,7 +7010,7 @@ export class LevelBuilder {
     headGroup.add(earL);
     meshes.push(earL);
 
-    const earRGeo = new THREE.ConeGeometry(0.08, 0.26, 4);
+    const earRGeo = characterCone(quality, 0.08, 0.26, 4);
     earRGeo.rotateZ(-Math.PI / 3);
     earRGeo.rotateX(-0.2);
     earRGeo.translate(0.42, 0.18, 0.1);
@@ -7138,7 +7019,7 @@ export class LevelBuilder {
     meshes.push(earR);
 
     // Left Horn
-    const hornLBaseGeo = new THREE.CylinderGeometry(0.065, 0.09, 0.32, 6);
+    const hornLBaseGeo = characterCylinder(quality, 0.065, 0.09, 0.32, 6);
     hornLBaseGeo.rotateZ(Math.PI / 3);
     hornLBaseGeo.rotateX(0.35);
     hornLBaseGeo.translate(-0.34, 0.28, 0.35);
@@ -7146,7 +7027,7 @@ export class LevelBuilder {
     headGroup.add(hornLBase);
     meshes.push(hornLBase);
 
-    const hornLTipGeo = new THREE.ConeGeometry(0.065, 0.35, 6);
+    const hornLTipGeo = characterCone(quality, 0.065, 0.35, 6);
     hornLTipGeo.rotateX(-0.5);
     hornLTipGeo.rotateZ(-0.2);
     hornLTipGeo.translate(-0.48, 0.52, 0.52);
@@ -7155,7 +7036,7 @@ export class LevelBuilder {
     meshes.push(hornLTip);
 
     // Right Horn
-    const hornRBaseGeo = new THREE.CylinderGeometry(0.065, 0.09, 0.32, 6);
+    const hornRBaseGeo = characterCylinder(quality, 0.065, 0.09, 0.32, 6);
     hornRBaseGeo.rotateZ(-Math.PI / 3);
     hornRBaseGeo.rotateX(0.35);
     hornRBaseGeo.translate(0.34, 0.28, 0.35);
@@ -7163,7 +7044,7 @@ export class LevelBuilder {
     headGroup.add(hornRBase);
     meshes.push(hornRBase);
 
-    const hornRTipGeo = new THREE.ConeGeometry(0.065, 0.35, 6);
+    const hornRTipGeo = characterCone(quality, 0.065, 0.35, 6);
     hornRTipGeo.rotateX(-0.5);
     hornRTipGeo.rotateZ(0.2);
     hornRTipGeo.translate(0.48, 0.52, 0.52);
@@ -7181,13 +7062,13 @@ export class LevelBuilder {
       [0.38, 0.5]
     ];
     for (const [lx, lz] of legPositions) {
-      const legGeo = new THREE.CylinderGeometry(0.11, 0.09, 0.52, 6);
+      const legGeo = characterCylinder(quality, 0.11, 0.09, 0.52, 6);
       legGeo.translate(lx, 0.16, lz);
       const leg = new THREE.Mesh(legGeo, bodyMat);
       group.add(leg);
       meshes.push(leg);
 
-      const hoofGeo = new THREE.CylinderGeometry(0.1, 0.12, 0.14, 6);
+      const hoofGeo = characterCylinder(quality, 0.1, 0.12, 0.14, 6);
       hoofGeo.translate(lx, -0.12, lz);
       const hoof = new THREE.Mesh(hoofGeo, hoofMat);
       group.add(hoof);
@@ -7195,14 +7076,14 @@ export class LevelBuilder {
     }
 
     // 5. Tail
-    const tailGeo = new THREE.CylinderGeometry(0.035, 0.045, 0.58, 4);
+    const tailGeo = characterCylinder(quality, 0.035, 0.045, 0.58, 4);
     tailGeo.rotateX(-0.25);
     tailGeo.translate(0, 0.3, -0.85);
     const tail = new THREE.Mesh(tailGeo, bodyMat);
     group.add(tail);
     meshes.push(tail);
 
-    const tuftGeo = new THREE.ConeGeometry(0.07, 0.22, 5);
+    const tuftGeo = characterCone(quality, 0.07, 0.22, 5);
     tuftGeo.rotateX(-0.35);
     tuftGeo.translate(0, 0.02, -0.92);
     const tuft = new THREE.Mesh(tuftGeo, hoofMat);
@@ -7223,6 +7104,16 @@ export class LevelBuilder {
     quality: "low" | "medium" | "high" = "medium",
     context?: {world:number;level:number}
   ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
+    const model=LevelBuilder.buildDecorationMesh(obj,quality,context);
+    if(isBackdropScenery(obj))markBackdropScenery(model.group);
+    return model;
+  }
+
+  private static buildDecorationMesh(
+    obj: LevelObjectData,
+    quality: "low" | "medium" | "high" = "medium",
+    context?: {world:number;level:number}
+  ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
     if(context&&obj.properties?.subType==='nara_rotor')obj={...obj,properties:{...obj.properties,neonRotor:context.world===7&&(context.level===3||context.level===4),neonAccent:context.level===3?0xff79d5:0x73e5f2}};
     if(obj.properties?.subType==='plaza_finale_garland'){
       const result=createPlazaGarland(obj.scale.x);result.group.position.copy(obj.position);result.group.rotation.set(obj.rotation.x,obj.rotation.y,obj.rotation.z,'YXZ');return result;
@@ -7232,11 +7123,11 @@ export class LevelBuilder {
     const osaka=createOsakaModel(obj,quality);if(osaka)return osaka;
     const nara=createNaraModel(obj,quality);if(nara){if(context?.world===7&&(context.level===3||context.level===4)&&['nara_path','nara_bowl'].includes(String(obj.properties?.subType)))nara.group.userData.neonSurface=obj.id;return nara;}
     const kyoto=createKyotoModel(obj,quality);if(kyoto)return kyoto;
-    const bigben=createBigBenModel(obj);if(bigben)return bigben;
+    const bigben=createBigBenModel(obj,true,quality);if(bigben)return bigben;
     const museum=createMuseumModel(obj);if(museum) return museum;
     const oxford=createOxfordModel(obj);if(oxford) return oxford;
     const london=createLondonModel(obj);if(london) return london;
-    const covadonga=createCovadongaModel(obj);if(covadonga) return covadonga;
+    const covadonga=createCovadongaModel(obj,true,quality);if(covadonga) return covadonga;
     const sella=createSellaModel(obj);
     if(sella) {
       const water=sella.group.userData.sellaWater as SellaWater|undefined;
@@ -7245,7 +7136,7 @@ export class LevelBuilder {
     }
     const cangas = createCangasModel(obj);
     if (cangas) return cangas;
-    const asturias = createAsturiasModel(obj);
+    const asturias = createAsturiasModel(obj,true,quality);
     if (asturias) return asturias;
     const group = new THREE.Group();
     const meshes: THREE.Mesh[] = [];
@@ -10456,47 +10347,19 @@ static getVintageTigerDressTexture(): THREE.CanvasTexture {
         ctx.fillStyle = "#d97706";
         ctx.fillRect(0, 0, 256, 256);
 
-        // Shaded tiger gradients
-        ctx.fillStyle = "#b45309";
-        for (let y = 0; y < 256; y += 32) {
-          ctx.fillRect(0, y, 256, 12);
+        // Tapered, irregular stripes enter alternately from the two edges.
+        ctx.fillStyle = "#211914";
+        for (let row=0; row<12; row++) {
+          const left=row%2===0, y=8+row*21, sign=left?1:-1, edge=left?-8:264;
+          const length=105+(row*37)%77;
+          ctx.beginPath();ctx.moveTo(edge,y-7);
+          ctx.bezierCurveTo(edge+sign*length*.35,y-12,edge+sign*length*.62,y+12,edge+sign*length,y+3);
+          ctx.bezierCurveTo(edge+sign*length*.66,y+21,edge+sign*length*.35,y+7,edge,y+9);
+          ctx.closePath();ctx.fill();
         }
-
-        // Dark brown / black elongated tiger stripes & leopard rosettes
-        ctx.fillStyle = "#1c1917";
-        const stripes = [
-          { x: 15, y: 25, w: 55, h: 8, rot: 0.2 },
-          { x: 120, y: 15, w: 70, h: 9, rot: -0.15 },
-          { x: 200, y: 35, w: 45, h: 7, rot: 0.3 },
-          { x: 40, y: 65, w: 65, h: 10, rot: -0.2 },
-          { x: 150, y: 75, w: 80, h: 9, rot: 0.1 },
-          { x: 10, y: 115, w: 75, h: 10, rot: 0.15 },
-          { x: 110, y: 125, w: 60, h: 8, rot: -0.25 },
-          { x: 190, y: 135, w: 55, h: 9, rot: 0.2 },
-          { x: 35, y: 175, w: 70, h: 9, rot: -0.1 },
-          { x: 130, y: 180, w: 85, h: 10, rot: 0.18 },
-          { x: 20, y: 225, w: 60, h: 8, rot: 0.22 },
-          { x: 115, y: 230, w: 75, h: 9, rot: -0.15 },
-          { x: 205, y: 220, w: 45, h: 7, rot: 0.1 }
-        ];
-
-        stripes.forEach(s => {
-          ctx.save();
-          ctx.translate(s.x, s.y);
-          ctx.rotate(s.rot);
-          ctx.beginPath();
-          ctx.ellipse(0, 0, s.w * 0.5, s.h * 0.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          // Subtle inner tawny core of rosette
-          ctx.fillStyle = "#78350f";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, s.w * 0.25, s.h * 0.3, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#1c1917";
-          ctx.restore();
-        });
       }
       const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       this.vintageTigerDressTex = retainSharedTexture(tex);
@@ -11606,7 +11469,7 @@ static createTramRailsMesh(
   }
 
 static createLimpKickerMesh(
-    _quality: "low" | "medium" | "high" = "medium"
+    quality: "low" | "medium" | "high" = "medium"
   ): { group: THREE.Group; meshes: THREE.Mesh[]; castLeg: THREE.Group; crutchL: THREE.Group; crutchR: THREE.Group; torso: THREE.Mesh } {
     const kickerGroup = new THREE.Group();
     const meshes: THREE.Mesh[] = [];
@@ -11618,59 +11481,119 @@ static createLimpKickerMesh(
     const aluMat = new THREE.MeshStandardMaterial({ color: 0xb0bec5, metalness: 0.8, roughness: 0.2 });
     const capMat = new THREE.MeshStandardMaterial({ color: 0x37474f, roughness: 0.5 });
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.55), jacketMat);
+    const torso = new THREE.Mesh(characterBox(quality, 0.9, 1.2, 0.55), jacketMat);
     torso.position.y = 1.5;
     kickerGroup.add(torso);
     meshes.push(torso);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), skinMat);
+    const head = new THREE.Mesh(characterSphere(quality, 0.32, 8, 6), skinMat);
     head.position.y = 2.35;
     kickerGroup.add(head);
 
-    const boina = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.35, 0.12, 8), capMat);
+    const boina = new THREE.Mesh(characterCylinder(quality, 0.38, 0.35, 0.12, 8), capMat);
     boina.position.set(0, 2.55, 0.05);
     kickerGroup.add(boina);
 
     // Crutches
     const crutchL = new THREE.Group();
-    const crutchPoleL = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6), aluMat);
+    const crutchPoleL = new THREE.Mesh(characterCylinder(quality, 0.04, 0.04, 2.0, 6), aluMat);
     crutchPoleL.position.y = 1.0;
-    const crutchCuffL = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 6, 1, true), aluMat);
+    const crutchCuffL = new THREE.Mesh(characterCylinder(quality, 0.12, 0.12, 0.18, 6, 1, true), aluMat);
     crutchCuffL.position.y = 1.7;
-    const crutchHandleL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.2), jacketMat);
+    const crutchHandleL = new THREE.Mesh(characterBox(quality, 0.05, 0.05, 0.2), jacketMat);
     crutchHandleL.position.y = 1.1;
     crutchL.add(crutchPoleL, crutchCuffL, crutchHandleL);
     crutchL.position.set(-0.75, 0, 0.1);
     kickerGroup.add(crutchL);
 
     const crutchR = new THREE.Group();
-    const crutchPoleR = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6), aluMat);
+    const crutchPoleR = new THREE.Mesh(characterCylinder(quality, 0.04, 0.04, 2.0, 6), aluMat);
     crutchPoleR.position.y = 1.0;
-    const crutchCuffR = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.18, 6, 1, true), aluMat);
+    const crutchCuffR = new THREE.Mesh(characterCylinder(quality, 0.12, 0.12, 0.18, 6, 1, true), aluMat);
     crutchCuffR.position.y = 1.7;
-    const crutchHandleR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.2), jacketMat);
+    const crutchHandleR = new THREE.Mesh(characterBox(quality, 0.05, 0.05, 0.2), jacketMat);
     crutchHandleR.position.y = 1.1;
     crutchR.add(crutchPoleR, crutchCuffR, crutchHandleR);
     crutchR.position.set(0.75, 0, 0.1);
     kickerGroup.add(crutchR);
 
-    const legR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.9, 0.3), pantsMat);
+    const legR = new THREE.Mesh(characterBox(quality, 0.3, 0.9, 0.3), pantsMat);
     legR.position.set(0.25, 0.45, 0);
     kickerGroup.add(legR);
 
     // Left leg with white plaster cast
     const castLeg = new THREE.Group();
     castLeg.position.set(-0.25, 0.9, 0);
-    const castThigh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, 0.32), pantsMat);
+    const castThigh = new THREE.Mesh(characterBox(quality, 0.32, 0.45, 0.32), pantsMat);
     castThigh.position.y = -0.22;
-    const castMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.65, 8), castMat);
+    const castMesh = new THREE.Mesh(characterCylinder(quality, 0.22, 0.25, 0.65, 8), castMat);
     castMesh.position.y = -0.55;
-    const castFoot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.45), castMat);
+    const castFoot = new THREE.Mesh(characterBox(quality, 0.24, 0.18, 0.45), castMat);
     castFoot.position.set(0, -0.82, 0.1);
     castLeg.add(castThigh, castMesh, castFoot);
     kickerGroup.add(castLeg);
 
+    meshes.push(characterFace(kickerGroup,0,2.35,.305,1.3));
     return { group: kickerGroup, meshes, castLeg, crutchL, crutchR, torso };
+  }
+
+  static createLifeguardSweeperMesh(quality: "low" | "medium" | "high" = "medium"): {group: THREE.Group; torso: THREE.Mesh; broomGroup: THREE.Group} {
+    const sweeperGroup = new THREE.Group();
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xedbb99, roughness: 0.7 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.8 });
+            const bristleMat = new THREE.MeshStandardMaterial({ color: 0xfbc02d, roughness: 0.9 });
+
+            // Muscular torso with red cross badge
+            const torso = new THREE.Mesh(characterBox(quality, 1.4, 1.8, 0.8), whiteMat);
+            torso.position.y = 2.4;
+            sweeperGroup.add(torso);
+
+            // Red cross on chest
+            const crossH = new THREE.Mesh(characterBox(quality, 0.5, 0.15, 0.05), redMat);
+            crossH.position.set(0, 2.5, 0.42);
+            const crossV = new THREE.Mesh(characterBox(quality, 0.15, 0.5, 0.05), redMat);
+            crossV.position.set(0, 2.5, 0.42);
+            sweeperGroup.add(crossH, crossV);
+
+            // Head and visor cap
+            const head = new THREE.Mesh(characterSphere(quality, 0.45, 8, 8), skinMat);
+            head.position.y = 3.65;
+            const visor = new THREE.Mesh(characterCylinder(quality, 0.55, 0.5, 0.15, 8), redMat);
+            visor.position.set(0, 3.9, 0.1);
+            sweeperGroup.add(head, visor);
+
+            // Legs with red trunks
+            const shorts = new THREE.Mesh(characterBox(quality, 1.42, 0.9, 0.82), redMat);
+            shorts.position.y = 1.25;
+            sweeperGroup.add(shorts);
+
+            const legL = new THREE.Mesh(characterBox(quality, 0.45, 1.0, 0.5), skinMat);
+            legL.position.set(-0.4, 0.5, 0);
+            const legR = new THREE.Mesh(characterBox(quality, 0.45, 1.0, 0.5), skinMat);
+            legR.position.set(0.4, 0.5, 0);
+            sweeperGroup.add(legL, legR);
+
+            // The Giant Pool Broom (Held out front to sweep)
+            const broomGroup = new THREE.Group();
+            broomGroup.position.set(0, 1.2, 0.6);
+
+            const broomPole = new THREE.Mesh(characterCylinder(quality, 0.06, 0.06, 4.2, 8), woodMat);
+            broomPole.rotation.x = Math.PI / 3;
+            broomPole.position.set(0, 0.6, 0.8);
+
+            const broomHead = new THREE.Mesh(characterBox(quality, 3.6, 0.35, 0.5), woodMat);
+            broomHead.position.set(0, -0.6, 1.8);
+
+            const bristles = new THREE.Mesh(characterBox(quality, 3.6, 0.3, 0.45), bristleMat);
+            bristles.position.set(0, -0.9, 1.8);
+
+            broomGroup.add(broomPole, broomHead, bristles);
+            sweeperGroup.add(broomGroup);
+
+    characterFace(sweeperGroup,0,3.65,.43,1.8);
+    return {group: sweeperGroup, torso, broomGroup};
   }
 
 static createBeachKioskMesh(
@@ -12825,7 +12748,8 @@ static createStracciatellaConeMesh(
 static createDogMesh(
     quality: "low" | "medium" | "high" = "medium",
     breedIdx = 0,
-    customFurColor?: string
+    customFurColor?: string,
+    isCat = false
   ): { group: THREE.Group; headGroup: THREE.Group; tailMesh: THREE.Mesh; legs: THREE.Group[]; meshes: THREE.Mesh[] } {
     const group = new THREE.Group();
     const meshes: THREE.Mesh[] = [];
@@ -12856,15 +12780,15 @@ static createDogMesh(
     const tagMat = makeMat(0xffd54f, 0.2, 0.85);
 
     // Torso (sturdy canine body)
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 0.95), bodyMat);
+    const torso = new THREE.Mesh(characterEllipsoid(quality,.275,.26,.475), bodyMat);
     torso.position.y = 0.52;
     group.add(torso);
     meshes.push(torso);
 
     // Collar
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.12, 0.22), collarMat);
+    const collar = new THREE.Mesh(characterBox(quality, 0.58, 0.12, 0.22), collarMat);
     collar.position.set(0, 0.65, -0.42);
-    const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8), tagMat);
+    const tag = new THREE.Mesh(characterCylinder(quality, 0.04, 0.04, 0.02, 8), tagMat);
     tag.position.set(0, 0.58, -0.54);
     group.add(collar, tag);
     meshes.push(collar, tag);
@@ -12873,22 +12797,22 @@ static createDogMesh(
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 0.72, -0.55);
 
-    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.38, 0.42), bodyMat);
+    const skull = new THREE.Mesh(characterEllipsoid(quality,.22,.19,.21), bodyMat);
     skull.position.set(0, 0, 0);
     headGroup.add(skull);
     meshes.push(skull);
 
     // Muzzle & Black Wet Nose
-    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.32), muzzleMat);
-    snout.position.set(0, -0.06, -0.32);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.08), noseMat);
-    nose.position.set(0, 0.02, -0.48);
+    const snout = new THREE.Mesh(characterBox(quality, isCat ? 0.22 : 0.26, isCat ? 0.16 : 0.22, isCat ? 0.16 : 0.32), muzzleMat);
+    snout.position.set(0, -0.06, isCat ? -0.24 : -0.32);
+    const nose = new THREE.Mesh(characterBox(quality, isCat ? 0.07 : 0.12, isCat ? 0.05 : 0.08, 0.08), noseMat);
+    nose.position.set(0, isCat ? -0.02 : 0.02, isCat ? -0.34 : -0.48);
     headGroup.add(snout, nose);
     meshes.push(snout, nose);
 
     // Two expressive eyes
     for (const ex of [-0.14, 0.14]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), eyeMat);
+      const eye = new THREE.Mesh(characterSphere(quality, 0.045, 6, 6), eyeMat);
       eye.position.set(ex, 0.08, -0.2);
       headGroup.add(eye);
       meshes.push(eye);
@@ -12896,24 +12820,31 @@ static createDogMesh(
 
     // Ears (Pointy upright or Floppy folded down)
     for (const side of [-1, 1]) {
-      if (b.pointy) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 4), bodyMat);
+      if (isCat || b.pointy) {
+        const ear = new THREE.Mesh(characterCone(quality, 0.09, 0.28, 4), bodyMat);
         ear.position.set(side * 0.18, 0.3, 0);
         ear.rotation.z = side * -0.2;
         headGroup.add(ear);
         meshes.push(ear);
       } else {
-        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.25, 0.18), muzzleMat);
+        const ear = new THREE.Mesh(characterBox(quality, 0.08, 0.25, 0.18), muzzleMat);
         ear.position.set(side * 0.24, 0.02, -0.04);
         ear.rotation.z = side * 0.25;
         headGroup.add(ear);
         meshes.push(ear);
       }
     }
+    if(isCat) {
+      for(const side of [-1,1]) for(const y of [-.04,.015]) {
+        const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.004,.004,.22,4),muzzleMat);
+        whisker.rotation.z=side*(Math.PI/2+y*2);whisker.position.set(side*.16,y-.06,-.31);headGroup.add(whisker);meshes.push(whisker);
+      }
+    }
     group.add(headGroup);
 
     // Tail (happy wagging tail)
-    const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 0.42, 6), bodyMat);
+    const tailGeometry = isCat ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.2,0),new THREE.Vector3(0,.15,.12),new THREE.Vector3(0,.48,.07),new THREE.Vector3(0,.56,-.1)]),12,.045,8,false) : characterCylinder(quality, 0.035, 0.06, 0.42, 6);
+    const tailMesh = new THREE.Mesh(tailGeometry, bodyMat);
     tailMesh.position.set(0, 0.65, 0.52);
     tailMesh.rotation.x = -0.65;
     group.add(tailMesh);
@@ -12930,9 +12861,9 @@ static createDogMesh(
     legPositions.forEach(([lx, ly, lz]) => {
       const legGroup = new THREE.Group();
       legGroup.position.set(lx, ly, lz);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.48, 6), bodyMat);
+      const leg = new THREE.Mesh(characterCylinder(quality, 0.055, 0.045, 0.48, 6), bodyMat);
       leg.position.y = 0;
-      const paw = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.14), muzzleMat);
+      const paw = new THREE.Mesh(characterBox(quality, 0.1, 0.06, 0.14), muzzleMat);
       paw.position.set(0, -0.21, -0.02);
       legGroup.add(leg, paw);
       group.add(legGroup);
@@ -12969,41 +12900,41 @@ static createGirlMesh(
     const ribbonMat = makeMat(ribbonColor);
 
     // Dress Skirt & Torso
-    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.62, 10), dressMat);
+    const skirt = new THREE.Mesh(characterCone(quality, 0.48, 0.62, 10), dressMat);
     skirt.position.y = 0.72;
-    const blouse = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.45, 8), dressMat);
+    const blouse = new THREE.Mesh(characterCylinder(quality, 0.24, 0.28, 0.45, 8), dressMat);
     blouse.position.y = 1.15;
     group.add(skirt, blouse);
     meshes.push(skirt, blouse);
 
     // Legs with white socks & black shoes
     for (const lx of [-0.14, 0.14]) {
-      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.35, 6), whiteSockMat);
+      const sock = new THREE.Mesh(characterCylinder(quality, 0.065, 0.065, 0.35, 6), whiteSockMat);
       sock.position.set(lx, 0.35, 0);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.2), shoeMat);
+      const shoe = new THREE.Mesh(characterBox(quality, 0.12, 0.09, 0.2), shoeMat);
       shoe.position.set(lx, 0.05, 0.04);
       group.add(sock, shoe);
       meshes.push(sock, shoe);
     }
 
     // Head
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), skinMat);
+    const head = new THREE.Mesh(characterSphere(quality, 0.24, 8, 8), skinMat);
     head.position.y = 1.55;
     group.add(head);
     meshes.push(head);
 
     // Blonde Hair Cap
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8, 0, Math.PI * 2, 0, Math.PI / 1.7), blondeHairMat);
+    const hair = new THREE.Mesh(characterSphere(quality, 0.26, 8, 8, 0, Math.PI * 2, 0, Math.PI * .46), blondeHairMat);
     hair.position.y = 1.58;
     group.add(hair);
     meshes.push(hair);
 
     // Two cute blonde pigtails (coletitas) with bows
     for (const side of [-1, 1]) {
-      const pigtail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 6), blondeHairMat);
+      const pigtail = new THREE.Mesh(characterCone(quality, 0.09, 0.38, 6), blondeHairMat);
       pigtail.position.set(side * 0.32, 1.52, -0.05);
       pigtail.rotation.z = side * -0.4;
-      const bow = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), ribbonMat);
+      const bow = new THREE.Mesh(characterSphere(quality, 0.065, 6, 6), ribbonMat);
       bow.position.set(side * 0.28, 1.62, -0.05);
       group.add(pigtail, bow);
       meshes.push(pigtail, bow);
@@ -13016,11 +12947,12 @@ static createGirlMesh(
       group.add(rim);
       meshes.push(rim);
     }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.02), glassesMat);
+    const bridge = new THREE.Mesh(characterBox(quality, 0.06, 0.015, 0.02), glassesMat);
     bridge.position.set(0, 1.55, 0.22);
     group.add(bridge);
     meshes.push(bridge);
 
+    meshes.push(characterFace(group,0,1.55,.224,.95));
     return { group, meshes };
   }
 
@@ -13048,26 +12980,26 @@ static createBoyMesh(
       const hairMat = makeMat(0x212121);
       const glassesMat = makeMat(0x111111, 0.3, 0.8);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.28), shirtMat);
+      const torso = new THREE.Mesh(characterBox(quality, 0.42, 0.58, 0.28), shirtMat);
       torso.position.y = 1.12;
-      const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.35, 0.3), shortsMat);
+      const shorts = new THREE.Mesh(characterBox(quality, 0.44, 0.35, 0.3), shortsMat);
       shorts.position.y = 0.72;
       group.add(torso, shorts);
       meshes.push(torso, shorts);
 
       for (const lx of [-0.12, 0.12]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.45, 6), skinMat);
+        const leg = new THREE.Mesh(characterCylinder(quality, 0.06, 0.055, 0.45, 6), skinMat);
         leg.position.set(lx, 0.32, 0);
-        const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.1, 0.22), shoeMat);
+        const sneaker = new THREE.Mesh(characterBox(quality, 0.12, 0.1, 0.22), shoeMat);
         sneaker.position.set(lx, 0.05, 0.04);
         group.add(leg, sneaker);
         meshes.push(leg, sneaker);
       }
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), skinMat);
+      const head = new THREE.Mesh(characterSphere(quality, 0.22, 8, 8), skinMat);
       head.position.y = 1.55;
-      const hair = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.25, 7), hairMat);
-      hair.position.y = 1.72;
+      const hair = new THREE.Mesh(characterCone(quality, 0.26, 0.25, 7), hairMat);
+      hair.position.y = 1.82;
       group.add(head, hair);
       meshes.push(head, hair);
 
@@ -13084,30 +13016,31 @@ static createBoyMesh(
       const shortsMat = makeMat(0x5d4037);
       const blondeMat = makeMat(0xffd54f);
 
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.58, 0.38), shirtMat);
+      const torso = new THREE.Mesh(characterBox(quality, 0.56, 0.58, 0.38), shirtMat);
       torso.position.y = 1.1;
-      const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.35, 0.4), shortsMat);
+      const shorts = new THREE.Mesh(characterBox(quality, 0.58, 0.35, 0.4), shortsMat);
       shorts.position.y = 0.7;
       group.add(torso, shorts);
       meshes.push(torso, shorts);
 
       for (const lx of [-0.16, 0.16]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.075, 0.42, 6), skinMat);
+        const leg = new THREE.Mesh(characterCylinder(quality, 0.08, 0.075, 0.42, 6), skinMat);
         leg.position.set(lx, 0.3, 0);
-        const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.24), shoeMat);
+        const sneaker = new THREE.Mesh(characterBox(quality, 0.15, 0.1, 0.24), shoeMat);
         sneaker.position.set(lx, 0.05, 0.04);
         group.add(leg, sneaker);
         meshes.push(leg, sneaker);
       }
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), skinMat);
+      const head = new THREE.Mesh(characterSphere(quality, 0.26, 8, 8), skinMat);
       head.position.y = 1.54;
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8, 0, Math.PI * 2, 0, Math.PI / 1.8), blondeMat);
+      const hair = new THREE.Mesh(characterSphere(quality, 0.28, 8, 8, 0, Math.PI * 2, 0, Math.PI * .45), blondeMat);
       hair.position.y = 1.58;
       group.add(head, hair);
       meshes.push(head, hair);
     }
 
+    meshes.push(characterFace(group,0,1.55,isBoy2?.244:.205,.9));
     return { group, meshes };
   }
 
@@ -13211,20 +13144,20 @@ static createLitosDuoMesh(
     manGroup.position.set(-0.44, 0, 0);
 
     // Head: y = 1.62
-    const manHead = new THREE.Mesh(new THREE.SphereGeometry(0.19, seg, seg), manSkinMat);
+    const manHead = new THREE.Mesh(characterSphere(quality, 0.19, seg, seg), manSkinMat);
     manHead.position.set(0, 1.62, 0);
     manHead.scale.set(0.92, 1.05, 0.95);
     manGroup.add(manHead);
     meshes.push(manHead);
 
     // Man Neck
-    const manNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.12, seg), manSkinMat);
+    const manNeck = new THREE.Mesh(characterCylinder(quality, 0.08, 0.09, 0.12, seg), manSkinMat);
     manNeck.position.set(0, 1.48, 0);
     manGroup.add(manNeck);
     meshes.push(manNeck);
 
     // Man Ears
-    const earGeo = new THREE.SphereGeometry(0.045, 6, 6);
+    const earGeo = characterSphere(quality, 0.045, 6, 6);
     earGeo.scale(0.4, 1.1, 0.8);
     const manEarL = new THREE.Mesh(earGeo, manSkinMat);
     manEarL.position.set(-0.19, 1.62, 0);
@@ -13234,14 +13167,14 @@ static createLitosDuoMesh(
     meshes.push(manEarL, manEarR);
 
     // Short dark brown/black hair ("pelo corto moreno"): cap with styled locks
-    const manHairCap = new THREE.Mesh(new THREE.SphereGeometry(0.20, seg, seg), manDarkHairMat);
+    const manHairCap = new THREE.Mesh(characterSphere(quality, 0.20, seg, seg,0,Math.PI*2,0,Math.PI*.52), manDarkHairMat);
     manHairCap.position.set(0, 1.66, -0.02);
     manHairCap.scale.set(0.96, 0.98, 0.98);
     manGroup.add(manHairCap);
     meshes.push(manHairCap);
 
     // Short hair tufts on top/front (short styled cut)
-    const tuftGeo = new THREE.BoxGeometry(0.06, 0.04, 0.08);
+    const tuftGeo = characterBox(quality, 0.06, 0.04, 0.08);
     for (let i = -2; i <= 2; i++) {
       const tuft = new THREE.Mesh(tuftGeo, manDarkHairMat);
       tuft.position.set(i * 0.05, 1.76, 0.05 - Math.abs(i) * 0.02);
@@ -13250,16 +13183,16 @@ static createLitosDuoMesh(
       meshes.push(tuft);
     }
     // Neat sideburns
-    const sideburnL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.04), manDarkHairMat);
+    const sideburnL = new THREE.Mesh(characterBox(quality, 0.03, 0.09, 0.04), manDarkHairMat);
     sideburnL.position.set(-0.185, 1.60, 0.03);
-    const sideburnR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.09, 0.04), manDarkHairMat);
+    const sideburnR = new THREE.Mesh(characterBox(quality, 0.03, 0.09, 0.04), manDarkHairMat);
     sideburnR.position.set(0.185, 1.60, 0.03);
     manGroup.add(sideburnL, sideburnR);
     meshes.push(sideburnL, sideburnR);
 
     // Man Eyes & Eyebrows
-    const eyeGeo = new THREE.SphereGeometry(0.025, 6, 6);
-    const irisGeo = new THREE.SphereGeometry(0.014, 6, 6);
+    const eyeGeo = characterSphere(quality, 0.025, 6, 6);
+    const irisGeo = characterSphere(quality, 0.014, 6, 6);
     const eyeL = new THREE.Mesh(eyeGeo, eyeWhiteMat);
     eyeL.position.set(-0.065, 1.63, 0.16);
     const irisL = new THREE.Mesh(irisGeo, eyeIrisBrownMat);
@@ -13273,7 +13206,7 @@ static createLitosDuoMesh(
     meshes.push(eyeL, irisL, eyeR, irisR);
 
     // Eyebrows
-    const browGeo = new THREE.BoxGeometry(0.06, 0.018, 0.03);
+    const browGeo = characterBox(quality, 0.06, 0.018, 0.03);
     const browL = new THREE.Mesh(browGeo, manDarkHairMat);
     browL.position.set(-0.065, 1.66, 0.165);
     browL.rotation.z = 0.08;
@@ -13284,20 +13217,20 @@ static createLitosDuoMesh(
     meshes.push(browL, browR);
 
     // Nose
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.06, 5), manSkinMat);
+    const nose = new THREE.Mesh(characterCone(quality, 0.025, 0.06, 5), manSkinMat);
     nose.rotation.x = Math.PI / 2;
     nose.position.set(0, 1.605, 0.19);
     manGroup.add(nose);
     meshes.push(nose);
 
     // Friendly mature smile
-    const smile = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.02), mouthMatMan);
+    const smile = new THREE.Mesh(characterBox(quality, 0.06, 0.015, 0.02), mouthMatMan);
     smile.position.set(0, 1.555, 0.17);
     manGroup.add(smile);
     meshes.push(smile);
 
     // Torso: Atlético de Madrid Jersey
-    const manTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.54, seg), atletiJerseyMat);
+    const manTorso = new THREE.Mesh(characterCylinder(quality, 0.24, 0.22, 0.54, seg), atletiJerseyMat);
     manTorso.position.set(0, 1.18, 0);
     manTorso.scale.set(1.15, 1.0, 0.72);
     manGroup.add(manTorso);
@@ -13311,9 +13244,9 @@ static createLitosDuoMesh(
     meshes.push(collar);
 
     // Arms & Sleeves
-    const sleeveGeo = new THREE.CylinderGeometry(0.08, 0.075, 0.18, seg);
-    const armGeo = new THREE.CylinderGeometry(0.06, 0.055, 0.32, seg);
-    const handGeo = new THREE.SphereGeometry(0.055, 8, 8);
+    const sleeveGeo = characterCylinder(quality, 0.08, 0.075, 0.18, seg);
+    const armGeo = characterCylinder(quality, 0.06, 0.055, 0.32, seg);
+    const handGeo = characterSphere(quality, 0.055, 8, 8);
     handGeo.scale(0.8, 1.1, 0.8);
 
     // Left Arm (with watch)
@@ -13325,9 +13258,9 @@ static createLitosDuoMesh(
     armL.rotation.z = 0.12;
     armL.rotation.x = 0.15;
     // Watch on left wrist
-    const watchBand = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.03, 10), watchBandMat);
+    const watchBand = new THREE.Mesh(characterCylinder(quality, 0.065, 0.065, 0.03, 10), watchBandMat);
     watchBand.position.set(-0.355, 0.98, 0.06);
-    const watchFace = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.015, 8), watchFaceMat);
+    const watchFace = new THREE.Mesh(characterCylinder(quality, 0.025, 0.025, 0.015, 8), watchFaceMat);
     watchFace.position.set(-0.38, 0.98, 0.08);
     watchFace.rotation.z = Math.PI / 2;
     const handL = new THREE.Mesh(handGeo, manSkinMat);
@@ -13349,10 +13282,10 @@ static createLitosDuoMesh(
     meshes.push(sleeveR, armR, handR);
 
     // Blue shorts (Pantalón corto azul)
-    const shortsWaist = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.22, seg), manBlueShortsMat);
+    const shortsWaist = new THREE.Mesh(characterCylinder(quality, 0.23, 0.24, 0.22, seg), manBlueShortsMat);
     shortsWaist.position.set(0, 0.83, 0);
     shortsWaist.scale.set(1.1, 1.0, 0.75);
-    const shortLegGeo = new THREE.CylinderGeometry(0.12, 0.125, 0.22, seg);
+    const shortLegGeo = characterCylinder(quality, 0.12, 0.125, 0.22, seg);
     const shortLegL = new THREE.Mesh(shortLegGeo, manBlueShortsMat);
     shortLegL.position.set(-0.12, 0.68, 0);
     const shortLegR = new THREE.Mesh(shortLegGeo, manBlueShortsMat);
@@ -13361,7 +13294,7 @@ static createLitosDuoMesh(
     meshes.push(shortsWaist, shortLegL, shortLegR);
 
     // Bare legs
-    const manLegGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.44, seg);
+    const manLegGeo = characterCylinder(quality, 0.08, 0.07, 0.44, seg);
     const legL = new THREE.Mesh(manLegGeo, manSkinMat);
     legL.position.set(-0.12, 0.40, 0);
     const legR = new THREE.Mesh(manLegGeo, manSkinMat);
@@ -13370,9 +13303,9 @@ static createLitosDuoMesh(
     meshes.push(legL, legR);
 
     // Athletic running sneakers (white + red trim + dark sole)
-    const shoeGeo = new THREE.BoxGeometry(0.14, 0.12, 0.26);
-    const soleGeo = new THREE.BoxGeometry(0.15, 0.03, 0.28);
-    const stripeGeo = new THREE.BoxGeometry(0.145, 0.03, 0.08);
+    const shoeGeo = characterBox(quality, 0.14, 0.12, 0.26);
+    const soleGeo = characterBox(quality, 0.15, 0.03, 0.28);
+    const stripeGeo = characterBox(quality, 0.145, 0.03, 0.08);
 
     const shoeL = new THREE.Mesh(shoeGeo, sneakerWhiteMat);
     shoeL.position.set(-0.12, 0.09, 0.03);
@@ -13401,14 +13334,14 @@ static createLitosDuoMesh(
     womanGroup.position.set(0.44, 0, 0);
 
     // Head: y = 1.48
-    const womanHead = new THREE.Mesh(new THREE.SphereGeometry(0.175, seg, seg), womanSkinMat);
+    const womanHead = new THREE.Mesh(characterSphere(quality, 0.175, seg, seg), womanSkinMat);
     womanHead.position.set(0, 1.48, 0);
     womanHead.scale.set(0.9, 1.02, 0.92);
     womanGroup.add(womanHead);
     meshes.push(womanHead);
 
     // Neck
-    const womanNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.12, seg), womanSkinMat);
+    const womanNeck = new THREE.Mesh(characterCylinder(quality, 0.065, 0.075, 0.12, seg), womanSkinMat);
     womanNeck.position.set(0, 1.36, 0);
     womanGroup.add(womanNeck);
     meshes.push(womanNeck);
@@ -13446,7 +13379,7 @@ static createLitosDuoMesh(
     womanGroup.add(wEyeL, wIrisL, wEyeR, wIrisR);
     meshes.push(wEyeL, wIrisL, wEyeR, wIrisR);
 
-    const wBrowGeo = new THREE.BoxGeometry(0.05, 0.015, 0.02);
+    const wBrowGeo = characterBox(quality, 0.05, 0.015, 0.02);
     const wBrowL = new THREE.Mesh(wBrowGeo, chestnutHairMat);
     wBrowL.position.set(-0.058, 1.52, 0.155);
     wBrowL.rotation.z = 0.06;
@@ -13457,21 +13390,21 @@ static createLitosDuoMesh(
     meshes.push(wBrowL, wBrowR);
 
     // Nose
-    const wNose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.05, 5), womanSkinMat);
+    const wNose = new THREE.Mesh(characterCone(quality, 0.022, 0.05, 5), womanSkinMat);
     wNose.rotation.x = Math.PI / 2;
     wNose.position.set(0, 1.465, 0.175);
     womanGroup.add(wNose);
     meshes.push(wNose);
 
     // Smile with lipstick
-    const wSmile = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.016, 0.02), mouthMatWoman);
+    const wSmile = new THREE.Mesh(characterBox(quality, 0.055, 0.016, 0.02), mouthMatWoman);
     wSmile.position.set(0, 1.42, 0.155);
     womanGroup.add(wSmile);
     meshes.push(wSmile);
 
     // --- VERY CURLY CHESTNUT HAIR WITH BLONDE HIGHLIGHTS (Pelo medio rizado con mechas rubias) ---
     // Volumetric base cap
-    const womanHairBase = new THREE.Mesh(new THREE.SphereGeometry(0.21, seg, seg), chestnutHairMat);
+    const womanHairBase = new THREE.Mesh(characterSphere(quality, 0.21, seg, seg,0,Math.PI*2,0,Math.PI*.52), chestnutHairMat);
     womanHairBase.position.set(0, 1.52, -0.04);
     womanHairBase.scale.set(1.08, 1.05, 1.06);
     womanGroup.add(womanHairBase);
@@ -13516,7 +13449,7 @@ static createLitosDuoMesh(
     ];
 
     curlClusterCoords.forEach(c => {
-      const curlMesh = new THREE.Mesh(new THREE.SphereGeometry(c.r, 8, 8), c.mat);
+      const curlMesh = new THREE.Mesh(characterSphere(quality, c.r, 8, 8), c.mat);
       curlMesh.position.set(c.x, c.y, c.z);
       womanGroup.add(curlMesh);
       meshes.push(curlMesh);
@@ -13524,29 +13457,29 @@ static createLitosDuoMesh(
 
     // --- GREEN FLORAL DRESS (Vestido de flores verde) ---
     // Fitted Bodice
-    const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.38, seg), greenFloralDressMat);
+    const bodice = new THREE.Mesh(characterCylinder(quality, 0.18, 0.19, 0.38, seg), greenFloralDressMat);
     bodice.position.set(0, 1.13, 0);
     bodice.scale.set(1.1, 1.0, 0.72);
     womanGroup.add(bodice);
     meshes.push(bodice);
 
     // Green belt / waistband
-    const dressBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.05, seg), dressBeltMat);
+    const dressBelt = new THREE.Mesh(characterCylinder(quality, 0.195, 0.195, 0.05, seg), dressBeltMat);
     dressBelt.position.set(0, 0.95, 0);
     dressBelt.scale.set(1.08, 1.0, 0.72);
     womanGroup.add(dressBelt);
     meshes.push(dressBelt);
 
     // Flared A-line bell skirt down to knees
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.36, 0.46, seg), greenFloralDressMat);
+    const skirt = new THREE.Mesh(characterCylinder(quality, 0.20, 0.36, 0.46, seg), greenFloralDressMat);
     skirt.position.set(0, 0.70, 0);
     skirt.scale.set(1.06, 1.0, 0.76);
     womanGroup.add(skirt);
     meshes.push(skirt);
 
     // Arms
-    const wArmGeo = new THREE.CylinderGeometry(0.05, 0.045, 0.42, seg);
-    const wHandGeo = new THREE.SphereGeometry(0.045, 8, 8);
+    const wArmGeo = characterCylinder(quality, 0.05, 0.045, 0.42, seg);
+    const wHandGeo = characterSphere(quality, 0.045, 8, 8);
     wHandGeo.scale(0.8, 1.1, 0.8);
 
     // Left Arm
@@ -13573,7 +13506,7 @@ static createLitosDuoMesh(
     meshes.push(wArmR, bracelet, wHandR);
 
     // Legs below skirt
-    const wLegGeo = new THREE.CylinderGeometry(0.065, 0.055, 0.42, seg);
+    const wLegGeo = characterCylinder(quality, 0.065, 0.055, 0.42, seg);
     const wLegL = new THREE.Mesh(wLegGeo, womanSkinMat);
     wLegL.position.set(-0.11, 0.32, 0);
     const wLegR = new THREE.Mesh(wLegGeo, womanSkinMat);
@@ -13582,8 +13515,8 @@ static createLitosDuoMesh(
     meshes.push(wLegL, wLegR);
 
     // Summer sandals (cork base + stylish green straps)
-    const sandalSoleGeo = new THREE.BoxGeometry(0.12, 0.04, 0.23);
-    const strapGeo = new THREE.BoxGeometry(0.125, 0.03, 0.06);
+    const sandalSoleGeo = characterBox(quality, 0.12, 0.04, 0.23);
+    const strapGeo = characterBox(quality, 0.125, 0.03, 0.06);
 
     const sandalL = new THREE.Mesh(sandalSoleGeo, sandalSoleMat);
     sandalL.position.set(-0.11, 0.02, 0.02);
@@ -13600,7 +13533,7 @@ static createLitosDuoMesh(
 
     group.add(womanGroup);
 
-    return { group, meshes };
+    return { group, meshes: batchRigidCharacter(group) };
   }
 
 static createSalamanderMesh(
@@ -15165,7 +15098,7 @@ static createMadridDuo132BMesh(
     const whiteShoeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
 
     const womanSkinMat = new THREE.MeshStandardMaterial({ color: 0xedd0bc, roughness: 0.65 });
-    const blondeHairMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 }); // rubio rizado
+    const blondeHairMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 }); // rubio liso
     const vintageTigerDressMat = new THREE.MeshStandardMaterial({
       map: LevelBuilder.getVintageTigerDressTexture(),
       roughness: 0.5
@@ -15179,35 +15112,35 @@ static createMadridDuo132BMesh(
     manGroup.name = "man_real_madrid";
     manGroup.position.set(-0.46, 0, 0);
 
-    const manHead = new THREE.Mesh(new THREE.SphereGeometry(0.19, seg, seg), manSkinMat);
+    const manHead = new THREE.Mesh(characterSphere(quality, 0.19, seg, seg), manSkinMat);
     manHead.position.set(0, 1.62, 0);
     manHead.scale.set(0.92, 1.05, 0.95);
     manGroup.add(manHead);
     meshes.push(manHead);
 
-    const manHair = new THREE.Mesh(new THREE.SphereGeometry(0.20, seg, seg), manDarkHairMat);
+    const manHair = new THREE.Mesh(characterSphere(quality, 0.20, seg, seg), manDarkHairMat);
     manHair.position.set(0, 1.66, -0.02);
     manHair.scale.set(0.96, 0.98, 0.98);
     manGroup.add(manHair);
     meshes.push(manHair);
 
     // Torso with Real Madrid Jersey
-    const manTorso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.55, 0.26), realMadridJerseyMat);
+    const manTorso = new THREE.Mesh(characterBox(quality, 0.48, 0.55, 0.26), realMadridJerseyMat);
     manTorso.position.set(0, 1.18, 0);
     manGroup.add(manTorso);
     meshes.push(manTorso);
 
     // Navy Shorts
-    const manShorts = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.32, 0.24), manNavyShortsMat);
+    const manShorts = new THREE.Mesh(characterBox(quality, 0.44, 0.32, 0.24), manNavyShortsMat);
     manShorts.position.set(0, 0.82, 0);
     manGroup.add(manShorts);
     meshes.push(manShorts);
 
     // Legs & Shoes
     for (const lx of [-0.12, 0.12]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.65, seg), manSkinMat);
+      const leg = new THREE.Mesh(characterCylinder(quality, 0.065, 0.055, 0.65, seg), manSkinMat);
       leg.position.set(lx, 0.38, 0);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.24), whiteShoeMat);
+      const shoe = new THREE.Mesh(characterBox(quality, 0.12, 0.09, 0.24), whiteShoeMat);
       shoe.position.set(lx, 0.05, 0.04);
       manGroup.add(leg, shoe);
       meshes.push(leg, shoe);
@@ -15215,33 +15148,30 @@ static createMadridDuo132BMesh(
 
     // Arms
     for (const ax of [-0.28, 0.28]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.62, seg), manSkinMat);
+      const arm = new THREE.Mesh(characterCylinder(quality, 0.06, 0.05, 0.62, seg), manSkinMat);
       arm.position.set(ax, 1.1, 0);
       manGroup.add(arm);
       meshes.push(arm);
     }
     group.add(manGroup);
 
-    // 2. WOMAN (Slender, blonde curly hair, vintage tiger print dress)
+    // 2. WOMAN (Slender, straight blonde hair, vintage tiger print dress)
     const womanGroup = new THREE.Group();
     womanGroup.name = "woman_vintage_tiger";
     womanGroup.position.set(0.46, 0, 0);
 
-    const womanHead = new THREE.Mesh(new THREE.SphereGeometry(0.175, seg, seg), womanSkinMat);
+    const womanHead = new THREE.Mesh(characterSphere(quality, 0.175, seg, seg), womanSkinMat);
     womanHead.position.set(0, 1.54, 0);
     womanHead.scale.set(0.9, 1.02, 0.92);
     womanGroup.add(womanHead);
     meshes.push(womanHead);
 
-    // Voluminous curly blonde hair
-    for (let c = 0; c < 14; c++) {
-      const curlGeo = new THREE.SphereGeometry(0.08, 6, 6);
-      const curl = new THREE.Mesh(curlGeo, blondeHairMat);
-      const a = (c / 14) * Math.PI * 1.6 - Math.PI * 0.8;
-      curl.position.set(Math.sin(a) * 0.18, 1.56 + Math.cos(c * 0.9) * 0.08, -0.05 + Math.cos(a) * 0.14);
-      womanGroup.add(curl);
-      meshes.push(curl);
-    }
+    // Straight blonde cap and a continuous back curtain, with an open face.
+    const hairCap = new THREE.Mesh(characterSphere(quality,.19,seg,seg,0,Math.PI*2,0,Math.PI*.49),blondeHairMat);
+    hairCap.position.set(0,1.58,-.025);hairCap.scale.set(1,1,1.05);womanGroup.add(hairCap);meshes.push(hairCap);
+    const hairBack = new THREE.Mesh(characterBox(quality,.35,.4,.12),blondeHairMat);
+    hairBack.position.set(0,1.4,-.14);womanGroup.add(hairBack);meshes.push(hairBack);
+    for(const side of [-1,1]){const lock=new THREE.Mesh(characterBox(quality,.065,.37,.09),blondeHairMat);lock.position.set(side*.16,1.41,.015);womanGroup.add(lock);meshes.push(lock);}
 
     // Gold earrings
     for (const ex of [-0.18, 0.18]) {
@@ -15252,18 +15182,18 @@ static createMadridDuo132BMesh(
     }
 
     // Vintage Tiger Print Dress (slender fitted bodice & flared skirt)
-    const dressBodice = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.22), vintageTigerDressMat);
+    const dressBodice = new THREE.Mesh(characterBox(quality, 0.36, 0.46, 0.22), vintageTigerDressMat);
     dressBodice.position.set(0, 1.15, 0);
-    const dressSkirt = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.58, seg), vintageTigerDressMat);
+    const dressSkirt = new THREE.Mesh(characterCone(quality, 0.32, 0.58, seg), vintageTigerDressMat);
     dressSkirt.position.set(0, 0.72, 0);
     womanGroup.add(dressBodice, dressSkirt);
     meshes.push(dressBodice, dressSkirt);
 
     // Slender legs & chic sandals
     for (const lx of [-0.09, 0.09]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.042, 0.62, seg), womanSkinMat);
+      const leg = new THREE.Mesh(characterCylinder(quality, 0.05, 0.042, 0.62, seg), womanSkinMat);
       leg.position.set(lx, 0.35, 0);
-      const sandal = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 0.20), sandalMat);
+      const sandal = new THREE.Mesh(characterBox(quality, 0.10, 0.05, 0.20), sandalMat);
       sandal.position.set(lx, 0.03, 0.03);
       womanGroup.add(leg, sandal);
       meshes.push(leg, sandal);
@@ -15271,7 +15201,7 @@ static createMadridDuo132BMesh(
 
     // Slender arms with gold bangle
     for (const ax of [-0.22, 0.22]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.58, seg), womanSkinMat);
+      const arm = new THREE.Mesh(characterCylinder(quality, 0.045, 0.038, 0.58, seg), womanSkinMat);
       arm.position.set(ax, 1.08, 0);
       womanGroup.add(arm);
       meshes.push(arm);
@@ -15282,7 +15212,8 @@ static createMadridDuo132BMesh(
     meshes.push(bangle);
 
     group.add(womanGroup);
-    return { group, meshes };
+    meshes.push(characterFace(manGroup,0,1.62,.175,.8),characterFace(womanGroup,0,1.54,.16,.75));
+    return { group, meshes: batchRigidCharacter(group) };
   }
 
 static createElevator2FMesh(
@@ -15873,37 +15804,37 @@ static createHoodedManMesh(
     const sneakerMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 });
 
     // Head with neat black beard
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, seg, seg), skinMat);
+    const head = new THREE.Mesh(characterSphere(quality, 0.18, seg, seg), skinMat);
     head.position.set(0, 1.58, 0);
     group.add(head);
     meshes.push(head);
 
     // Full black beard and mustache
-    const beard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.22), darkHairMat);
+    const beard = new THREE.Mesh(characterBox(quality, 0.24, 0.18, 0.22), darkHairMat);
     beard.position.set(0, 1.48, 0.08);
     group.add(beard);
     meshes.push(beard);
 
     // Hoodie Hood over the head (sphere shell covering back, sides and top)
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.24, seg, seg), hoodieMat);
+    const hood = new THREE.Mesh(characterSphere(quality, 0.24, seg, seg,Math.PI*.75,Math.PI*1.5), hoodieMat);
     hood.position.set(0, 1.60, -0.04);
     hood.scale.set(0.98, 1.05, 1.05);
     group.add(hood);
     meshes.push(hood);
 
     // Torso with Hoodie (kangaroo pouch)
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.62, 0.32), hoodieMat);
+    const torso = new THREE.Mesh(characterBox(quality, 0.56, 0.62, 0.32), hoodieMat);
     torso.position.set(0, 1.15, 0);
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.08), hoodieMat);
+    const pocket = new THREE.Mesh(characterBox(quality, 0.38, 0.22, 0.08), hoodieMat);
     pocket.position.set(0, 0.98, 0.18);
     group.add(torso, pocket);
     meshes.push(torso, pocket);
 
     // Legs with dark joggers
     for (const lx of [-0.14, 0.14]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.68, seg), pantsMat);
+      const leg = new THREE.Mesh(characterCylinder(quality, 0.085, 0.07, 0.68, seg), pantsMat);
       leg.position.set(lx, 0.42, 0);
-      const sneaker = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.26), sneakerMat);
+      const sneaker = new THREE.Mesh(characterBox(quality, 0.14, 0.10, 0.26), sneakerMat);
       sneaker.position.set(lx, 0.05, 0.04);
       group.add(leg, sneaker);
       meshes.push(leg, sneaker);
@@ -15911,14 +15842,15 @@ static createHoodedManMesh(
 
     // Arms in hoodie sleeves
     for (const ax of [-0.34, 0.34]) {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.64, seg), hoodieMat);
+      const arm = new THREE.Mesh(characterCylinder(quality, 0.08, 0.065, 0.64, seg), hoodieMat);
       arm.position.set(ax, 1.1, 0);
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), skinMat);
+      const hand = new THREE.Mesh(characterSphere(quality, 0.065, 6, 6), skinMat);
       hand.position.set(ax, 0.74, 0);
       group.add(arm, hand);
       meshes.push(arm, hand);
     }
 
+    meshes.push(characterFace(group,0,1.58,.176,.78));
     return { group, meshes };
   }
 
@@ -16319,53 +16251,12 @@ static createCarrefourArchMesh(
   private static realMadridJerseyTex: THREE.CanvasTexture | null = null;
   private static vintageTigerDressTex: THREE.CanvasTexture | null = null;
   private static cachedWaterTex: THREE.CanvasTexture | null = null;
-  private static cachedLavaTex: THREE.CanvasTexture | null = null;
   private static cachedHoneyTex: THREE.CanvasTexture | null = null;
 
   static getSharedWaterTexture(): THREE.CanvasTexture {
     if (this.cachedWaterTex) return this.cachedWaterTex;
     this.cachedWaterTex=retainSharedTexture(createNaturalWaterTexture());
     return this.cachedWaterTex;
-  }
-
-  static getSharedLavaTexture(): THREE.CanvasTexture {
-    if (this.cachedLavaTex) return this.cachedLavaTex;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d")!;
-
-    ctx.fillStyle = "#d00000";
-    ctx.fillRect(0, 0, 128, 128);
-
-    ctx.fillStyle = "#ff5400";
-    for (let i = 0; i < 5; i++) {
-      ctx.beginPath();
-      ctx.arc((i * 35) % 128, (i * 47) % 128, 28, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = "#ffb703";
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.arc(((i * 29) + 10) % 128, ((i * 41) + 15) % 128, 12, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = "#220000";
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.ellipse(((i * 43) + 20) % 128, ((i * 37) + 10) % 128, 16, 10, 0.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-
-    this.cachedLavaTex = retainSharedTexture(tex);
-    return tex;
   }
 
 

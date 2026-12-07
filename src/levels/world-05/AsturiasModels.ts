@@ -1,3 +1,4 @@
+import {indexCharacterGeometry, characterEllipsoid, characterCylinder, characterBox, preserveModelCollisions} from '../../rendering/CharacterModelDetail';
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LevelObjectData } from "../LevelTypes";
@@ -43,9 +44,10 @@ export function getAsturiasFinish(finish: string): THREE.CanvasTexture {
   return texture;
 }
 
-export function createAsturiasModel(obj: LevelObjectData): { group: THREE.Group; meshes: THREE.Mesh[] } | null {
+export function createAsturiasModel(obj: LevelObjectData, detail = true, quality = "medium"): { group: THREE.Group; meshes: THREE.Mesh[] } | null {
   const model = String(obj.properties?.subType ?? "");
   if (!model.startsWith("asturias_")) return null;
+  const character = detail && ["asturias_mafalda","asturias_gull"].includes(model);
   const group = new THREE.Group();
   const meshes: THREE.Mesh[] = [];
   const buckets = new Map<number, THREE.BufferGeometry[]>();
@@ -56,11 +58,11 @@ export function createAsturiasModel(obj: LevelObjectData): { group: THREE.Group;
     buckets.set(color, list);
   };
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: number, rz = 0) =>
-    shape(new THREE.BoxGeometry(w, h, d).rotateZ(rz), color, x, y, z);
+    shape((character ? characterBox(quality,w,h,d) : new THREE.BoxGeometry(w,h,d)).rotateZ(rz), color, x, y, z);
   const oval = (w: number, h: number, d: number, x: number, y: number, z: number, color: number) =>
-    shape(new THREE.SphereGeometry(1, 10, 7).scale(w, h, d), color, x, y, z);
+    shape((character ? characterEllipsoid(quality,w,h,d) : new THREE.SphereGeometry(1,10,7).scale(w,h,d)), color, x, y, z);
   const tube = (a: number, b: number, height: number, x: number, y: number, z: number, color: number, axis = "y", sides = 12) => {
-    const geometry = new THREE.CylinderGeometry(a, b, height, sides);
+    const geometry = (character ? characterCylinder(quality,a,b,height,sides) : new THREE.CylinderGeometry(a,b,height,sides));
     if (axis === "z") geometry.rotateX(Math.PI / 2);
     if (axis === "x") geometry.rotateZ(Math.PI / 2);
     shape(geometry, color, x, y, z);
@@ -261,7 +263,7 @@ export function createAsturiasModel(obj: LevelObjectData): { group: THREE.Group;
       for (const side of [-1,1]) {
         const wing = new THREE.Group();
         wing.name = side < 0 ? "wing-left" : "wing-right";
-        const feather = new THREE.Mesh(new THREE.SphereGeometry(1,8,5),new THREE.MeshLambertMaterial({ color: 0xa6afaf }));
+        const feather = new THREE.Mesh((character ? characterEllipsoid(quality,.68,.07,.28).scale(1/.68,1/.07,1/.28) : new THREE.SphereGeometry(1,8,5)),new THREE.MeshLambertMaterial({ color: 0xa6afaf }));
         feather.scale.set(.68,.07,.28);
         feather.position.x = side*.59;
         wing.add(feather); group.add(wing); meshes.push(feather);
@@ -307,7 +309,7 @@ export function createAsturiasModel(obj: LevelObjectData): { group: THREE.Group;
         const arm = new THREE.Group();
         arm.name = x < 0 ? "hand-left" : "hand-right";
         arm.position.set(x*1.87,1.55,.12);
-        const hand = new THREE.Mesh(new THREE.CapsuleGeometry(.15,.68,3,8),new THREE.MeshLambertMaterial({ color: 0xefbd90 }));
+        const hand = new THREE.Mesh(new THREE.CapsuleGeometry(.15,.68,character?6:3,character?16:8),new THREE.MeshLambertMaterial({ color: 0xefbd90 }));
         hand.rotation.x = Math.PI/2;
         hand.position.z = .55;
         arm.add(hand); group.add(arm); meshes.push(hand);
@@ -338,14 +340,16 @@ export function createAsturiasModel(obj: LevelObjectData): { group: THREE.Group;
     const merged = mergeGeometries(parts);
     for (const geometry of parts) geometry.dispose();
     if (merged) {
-      const mesh = new THREE.Mesh(merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const mesh = new THREE.Mesh(character ? indexCharacterGeometry(merged) : merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
       group.add(mesh);
       meshes.push(mesh);
     }
   }
   group.position.set(obj.position.x,obj.position.y,obj.position.z);
+
   group.rotation.set(Number(obj.properties?.pitch ?? obj.rotation.x),obj.rotation.y,obj.rotation.z,"YXZ");
   group.scale.set(model === "asturias_shelf" ? 1 : obj.scale.x,obj.scale.y,obj.scale.z);
   if(model === "asturias_shelf") {group.userData.neonSurface=obj.id;group.userData.neonPath=true;}
+  if(character) preserveModelCollisions(group,createAsturiasModel(obj,false,quality)!.group);
   return { group, meshes };
 }

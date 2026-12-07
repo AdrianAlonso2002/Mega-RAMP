@@ -1,3 +1,7 @@
+import {BackdropEffects} from '../rendering/BackdropEffects';
+import {applyBackdropHaze} from '../rendering/BackdropHaze';
+import {disposeStageResources} from '../rendering/StageResources';
+import {SpeedTrail} from '../rendering/SpeedTrail';
 import {upgradeTokyoPinball} from '../levels/world-07/PinballLayout';
 import {StageClock,stageTimeLimit,stageChallengeTime} from './StageClock';
 import {crossesCircularGoalOpening} from './CircularGoalCrossing';
@@ -87,9 +91,15 @@ export class SceneManager {
   private skydomeMesh: THREE.Mesh | null = null;
   private readonly contactShadows=new ContactShadows();
   private readonly atmosphere=new WorldAtmosphere();
+  private readonly speedTrail=new SpeedTrail();
+  private trailTeleport=-1;
   private readonly visualFocus=new THREE.Vector3();
   private readonly horizonColor={value:new THREE.Color(0xb2c9be)};
-  private readonly horizonStrength={value:.14};
+  private readonly horizonStrength={value:.46};
+  private readonly backdropEffects=new BackdropEffects();
+  private readonly temporarySkyTextures=new Set<THREE.CanvasTexture>();
+  private readonly introPointerDown=()=>{if(this.isIntroActive)this.isPointerRushing=true;};
+  private readonly introPointerUp=()=>{this.isPointerRushing=false;};
   private artPreview?:LevelData;
   private readonly skyboxTextureCache = new Map<string, THREE.CanvasTexture>();
   private readonly environmentLoads=new Map<string,Promise<void>>();
@@ -102,9 +112,8 @@ export class SceneManager {
   private readonly kitsuneFog=new THREE.FogExp2(0x091431,.015);
   private kitsuneDark=false;
   private readonly honeyFog = new THREE.FogExp2(0xb45309, 0.030);
-  private readonly lavaFog = new THREE.FogExp2(0xc2410c, 0.035);
   private isUnderwaterActive = false;
-  private currentUnderwaterFluid: "water" | "honey" | "lava" | null = null;
+  private currentUnderwaterFluid: "water" | "honey" | null = null;
 
   // Nocturnal Pitch-Black Route Atmosphere (M3-N4-E9: Ruta Nocturna)
   private readonly pitchBlackFog = new THREE.Fog(0x000000, 5.0, 13.5);
@@ -148,10 +157,9 @@ export class SceneManager {
   private outroStartRadius = 6.8;
   private outroStartHeight = 3.2;
 
-  // Water & Lava Interaction Timers
+  // Water Interaction Timers
   private waterRippleSpawnTimer = 0;
   private waterWakeTimer = 0;
-  private lavaStoppedTimer = 0;
   private flooStillTimer = 0;
   private flooPhase: "idle" | "erupting" | "destination" = "idle";
   private flooFlameTimer = 0;
@@ -175,32 +183,20 @@ export class SceneManager {
     maxLife: number;
     baseY: number;
   }> = [];
-  private lavaSparks: Array<{
-    mesh: THREE.Mesh;
-    active: boolean;
-    vel: THREE.Vector3;
-    life: number;
-    maxLife: number;
-  }> = [];
 
   private currentQuality: "low" | "medium" | "high" = "medium";
   private effectsIntensity=1;
-  setEffectsIntensity(value:number):void {this.effectsIntensity=value;this.atmosphere.setIntensity(value);this.vfxGroup.visible=value>.1;this.currentLevel?.museum?.setEffectsIntensity(value);}
+  setEffectsIntensity(value:number):void {this.effectsIntensity=value;this.backdropEffects.setIntensity(value);this.context?.camera.setEffectsIntensity(value);this.atmosphere.setIntensity(value);this.vfxGroup.visible=value>.1;this.currentLevel?.museum?.setEffectsIntensity(value);}
   private currentSkyTexture: THREE.CanvasTexture | null = null;
 
   initialize(context: SceneContext): void {
     this.context = context;
     this.scene.fog = this.clearFog;
+    this.scene.userData.artClearFog=this.clearFog;
     this.currentQuality = this.context.progression.getGraphicsQuality();
 
-    window.addEventListener("pointerdown", () => {
-      if (this.isIntroActive) {
-        this.isPointerRushing = true;
-      }
-    });
-    window.addEventListener("pointerup", () => {
-      this.isPointerRushing = false;
-    });
+    window.addEventListener("pointerdown",this.introPointerDown);
+    window.addEventListener("pointerup",this.introPointerUp);
 
     this.scene.background = new THREE.Color(0x81d4fa);
 
@@ -227,15 +223,10 @@ export class SceneManager {
       fog: false
     });
     this.skydomeMesh = new THREE.Mesh(skyGeo, skyMat);
-    skyMat.onBeforeCompile=shader=>{
-      shader.uniforms.artHorizonColor=this.horizonColor;shader.uniforms.artHorizonStrength=this.horizonStrength;
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 artHorizonColor;uniform float artHorizonStrength;')
-        .replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_MAP\nfloat artHorizon=exp(-pow((vMapUv.y-.48)*5.0,2.0));\ndiffuseColor.rgb=mix(diffuseColor.rgb,artHorizonColor,artHorizon*artHorizonStrength);\n#endif');
-    };
-    skyMat.customProgramCacheKey=()=> 'mega-ramp-horizon-v1';
+    applyBackdropHaze(skyMat,this.horizonColor,this.horizonStrength,this.backdropEffects);
     this.skydomeMesh.renderOrder = -1000;
     this.scene.add(this.skydomeMesh);
-    this.scene.add(this.contactShadows.group,this.atmosphere.group);
+    this.scene.add(this.contactShadows.group,this.atmosphere.group,this.speedTrail.object);
     this.contactShadows.setQuality(this.currentQuality);this.atmosphere.setQuality(this.currentQuality);
 
     // Add VFX pool to scene
@@ -458,7 +449,8 @@ export class SceneManager {
 
   setQuality(quality: "low" | "medium" | "high"): void {
     this.currentQuality = quality;
-    this.contactShadows.setQuality(quality);this.atmosphere.setQuality(quality);this.horizonStrength.value=quality==='low' ? .1:quality==='medium' ? .14:.18;
+    this.backdropEffects.setQuality(quality);
+    this.contactShadows.setQuality(quality);this.atmosphere.setQuality(quality);this.updateBackdropStrength();
     this.scene.environment = !this.isPitchBlackMode&&quality === "high" && this.currentSkyTexture ? this.currentSkyTexture : null;
     if (this.currentLevel && this.currentLevel.setQuality) {
       this.currentLevel.setQuality(quality);
@@ -481,6 +473,8 @@ export class SceneManager {
     const art=this.scene.userData.artDirection as ReturnType<typeof artDirection>|undefined;
     this.scene.userData.artDark=this.isPitchBlackMode||art?.dark===true;
     this.visualFocus.copy(this.player?.getPosition()??this.context.camera.object.position);
+    if(this.context.state.screen!=="gameplay")this.speedTrail.reset();
+    this.backdropEffects.update(delta);
     this.atmosphere.update(delta,this.visualFocus,this.currentLevel?.goal);
     this.contactShadows.update(delta,this.player&&!this.player.isInVehicle() ? this.player.getPosition():undefined,!this.isPitchBlackMode&&art?.dark!==true);
   }
@@ -633,7 +627,11 @@ export class SceneManager {
     this.context.camera.setCannonScene(cannonScene?.cannonSceneActive ? cannonScene.cannonSceneOrigin:null,
       cannonScene?.cannonSceneActive ? cannonScene.cannonSceneGoal??null:null);
     this.context.camera.setBusView(this.busCameraMesh ? this.busCameraMesh.getWorldPosition(this.busCameraPosition) : null);
+    this.context.camera.setEffectsIntensity(this.effectsIntensity);
     this.context.camera.follow(playerPos,playerVel,delta,this.currentLevel.collidableMeshes,this.mergedInput.horizontal);
+    if(this.trailTeleport!==this.player.getTeleportVersion()){this.speedTrail.reset();this.trailTeleport=this.player.getTeleportVersion();}
+    this.speedTrail.setFinish(this.player.getBallFinish());
+    this.speedTrail.update(delta,playerPos,playerVel.length(),!this.player.isGrounded(),this.player.isInVehicle()||this.player.isFrozen()?0:this.effectsIntensity,this.player.radius);
 
     // 1. Check Collectibles collision
     for (const item of this.currentLevel.collectibles) {
@@ -831,55 +829,6 @@ export class SceneManager {
     }
     this.playerWasInWater = isInWaterThisFrame;
 
-    // 4. Lava Blocks Interaction (viscous drag, embers & burns player if speed reaches 0)
-    let isInLava = false;
-    if (this.currentLevel.lavaBlocks && this.currentLevel.lavaBlocks.length > 0) {
-      for (const lb of this.currentLevel.lavaBlocks) {
-        const halfX = lb.scale.x / 2 + 0.35;
-        const halfZ = lb.scale.z / 2 + 0.35;
-        const topY = lb.position.y + lb.scale.y / 2;
-        const botY = lb.position.y - lb.scale.y / 2 - 0.2;
-
-        const isPlayerInLava =
-          Math.abs(playerPos.x - lb.position.x) <= halfX &&
-          Math.abs(playerPos.z - lb.position.z) <= halfZ &&
-          (playerPos.y - 0.75) <= (topY + 0.2) &&
-          (playerPos.y + 0.75) >= botY;
-
-        const isCamInLava =
-          Math.abs(camPos.x - lb.position.x) <= (lb.scale.x / 2 + 0.3) &&
-          Math.abs(camPos.z - lb.position.z) <= (lb.scale.z / 2 + 0.3) &&
-          camPos.y <= (topY + 0.2) &&
-          camPos.y >= (lb.position.y - lb.scale.y / 2 - 0.2);
-
-        if (isPlayerInLava || isCamInLava) {
-          isInLava = true;
-          if (isPlayerInLava) {
-            // Magmatic viscous drag: slows down movement
-            this.player.applyDrag(2.6 * delta);
-
-            const speed = this.player.getSpeed();
-            // Visual embers/sparks from lava
-            this.spawnLavaVFX(playerPos, topY, delta);
-
-            // "si te quedas a 0 te quema y pierdes la vida"
-            if (speed < 0.22) {
-              this.lavaStoppedTimer += delta;
-              if (this.lavaStoppedTimer >= 0.35 && this.respawnCooldown <= 0) {
-                this.handlePlayerDeath("lava");
-              }
-            } else {
-              this.lavaStoppedTimer = Math.max(0, this.lavaStoppedTimer - delta * 2.0);
-            }
-          }
-          break;
-        }
-      }
-    }
-    if (!isInLava) {
-      this.lavaStoppedTimer = 0;
-    }
-
     // 4.5. Fluid Underwater / Submerged Camera Atmosphere
     if (isCameraInWater) {
       if (!this.isUnderwaterActive || this.currentUnderwaterFluid !== waterFluidType) {
@@ -887,13 +836,6 @@ export class SceneManager {
         this.currentUnderwaterFluid = waterFluidType;
         this.context.hud.setUnderwater(true, waterFluidType);
         this.scene.fog = waterFluidType === "honey" ? this.honeyFog : this.waterFog;
-      }
-    } else if (isInLava) {
-      if (!this.isUnderwaterActive || this.currentUnderwaterFluid !== "lava") {
-        this.isUnderwaterActive = true;
-        this.currentUnderwaterFluid = "lava";
-        this.context.hud.setUnderwater(true, "lava");
-        this.scene.fog = this.lavaFog;
       }
     } else {
       if (this.isUnderwaterActive) {
@@ -1179,9 +1121,7 @@ export class SceneManager {
     // Reset VFX and interaction timers
     this.waterRipples.forEach(r => { r.active = false; r.mesh.visible = false; });
     this.splashDroplets.forEach(d => { d.active = false; d.mesh.visible = false; });
-    this.lavaSparks.forEach(s => { s.active = false; s.mesh.visible = false; });
     this.waterRippleSpawnTimer = 0;
-    this.lavaStoppedTimer = 0;
     this.flooStillTimer = 0;
     this.flooPhase = "idle";
     this.flooFlameTimer = 0;
@@ -1208,11 +1148,10 @@ export class SceneManager {
     }
   }
 
-  private handlePlayerDeath(reason: "fall" | "lava" | "enemy" | "canoe" | "vehicle" | "cold" | "crush" | "painting" | "rex"): void {
+  private handlePlayerDeath(reason: "fall" | "enemy" | "canoe" | "vehicle" | "cold" | "crush" | "painting" | "rex"): void {
     if (!this.context || this.isStageCompleted || this.isGameOverTriggered) return;
 
     this.respawnCooldown = 1.4;
-    this.lavaStoppedTimer = 0;
     this.flooStillTimer = 0;
     this.flooPhase = "idle";
     this.flooFlameTimer = 0;
@@ -1232,11 +1171,7 @@ export class SceneManager {
     this.currentLevel?.reset?.();
     this.updateKitsuneLighting(false);
 
-    if (reason === "lava") {
-      this.audio.playLavaBurn();
-    } else {
-      this.audio.playFall();
-    }
+    this.audio.playFall();
 
     const isGameOver = this.context.state.loseLife();
     this.stageClock.reset();
@@ -1258,8 +1193,8 @@ export class SceneManager {
         this.context?.onGameOver();
       }, 900);
     } else {
-      const bannerText = reason === "painting" ? "¡CUADRO INCORRECTO!":reason === "rex" ? "¡EL T-REX TE HA ALCANZADO!":reason === "cold" ? "❄️ ¡CONGELADO!":reason === "crush" ? "⚠️ ¡APLASTADO!":reason === "vehicle" ? "⚠️ ¡ACCIDENTE!" : reason === "canoe" ? "🛶 ¡CANOA ROTA!" : reason === "lava" ? "🔥 ¡QUEMADO EN LA LAVA!" : reason === "enemy" ? "⚠️ ¡TE HAN PILLADO!" : "¡CAÍDA!";
-      const bannerColor = reason === "lava" ? "#ff3d00" : reason === "enemy" ? "#d32f2f" : "#ff5252";
+      const bannerText = reason === "painting" ? "¡CUADRO INCORRECTO!":reason === "rex" ? "¡EL T-REX TE HA ALCANZADO!":reason === "cold" ? "❄️ ¡CONGELADO!":reason === "crush" ? "⚠️ ¡APLASTADO!":reason === "vehicle" ? "⚠️ ¡ACCIDENTE!" : reason === "canoe" ? "🛶 ¡CANOA ROTA!" : reason === "enemy" ? "⚠️ ¡TE HAN PILLADO!" : "¡CAÍDA!";
+      const bannerColor = reason === "enemy" ? "#d32f2f" : "#ff5252";
       this.context.hud.showBanner(bannerText, 1400, bannerColor);
       this.goalSampleValid=false;
       this.player?.respawn();
@@ -1327,28 +1262,6 @@ export class SceneManager {
       });
     }
 
-    // 3. Lava Glowing Ember Sparks
-    const sparkGeo = new THREE.SphereGeometry(0.08, 6, 6);
-    for (let i = 0; i < 12; i++) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xff6d00,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(sparkGeo, mat);
-      mesh.renderOrder = 2;
-      mesh.visible = false;
-      mesh.userData.graphicsDetail=true;
-      this.vfxGroup.add(mesh);
-      this.lavaSparks.push({
-        mesh,
-        active: false,
-        vel: new THREE.Vector3(),
-        life: 0,
-        maxLife: 0.5
-      });
-    }
   }
 
   private spawnWaterVFX(pos: THREE.Vector3, surfaceY: number, speed: number, delta: number): void {
@@ -1389,29 +1302,6 @@ export class SceneManager {
     }
   }
 
-  private spawnLavaVFX(pos: THREE.Vector3, surfaceY: number, _delta: number): void {
-    if (Math.random() < 0.35) {
-      const spark = this.lavaSparks.find(s => !s.active);
-      if (spark) {
-        spark.mesh.position.set(
-          pos.x + (Math.random() - 0.5) * 0.55,
-          surfaceY + 0.05,
-          pos.z + (Math.random() - 0.5) * 0.55
-        );
-        spark.vel.set(
-          (Math.random() - 0.5) * 0.8,
-          1.2 + Math.random() * 1.6,
-          (Math.random() - 0.5) * 0.8
-        );
-        spark.life = 0;
-        spark.maxLife = 0.48;
-        (spark.mesh.material as THREE.MeshBasicMaterial).opacity = 0.95;
-        spark.mesh.visible = true;
-        spark.active = true;
-      }
-    }
-  }
-
   private updateVFX(delta: number): void {
     // Water Ripples
     for (const ripple of this.waterRipples) {
@@ -1440,19 +1330,7 @@ export class SceneManager {
       }
     }
 
-    // Lava Sparks
-    for (const spark of this.lavaSparks) {
-      if (!spark.active) continue;
-      spark.life += delta;
-      spark.mesh.position.addScaledVector(spark.vel, delta);
-      const t = spark.life / spark.maxLife;
-      if (t >= 1) {
-        spark.active = false;
-        spark.mesh.visible = false;
-      } else {
-        (spark.mesh.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - t);
-      }
-    }
+
   }
 
   /**
@@ -1606,13 +1484,20 @@ export class SceneManager {
   }
 
   destroy(): void {
+    window.removeEventListener("pointerdown",this.introPointerDown);
+    window.removeEventListener("pointerup",this.introPointerUp);
     this.preparedLevel.clear();
     this.cleanupCurrentStage();
-    this.contactShadows.dispose();this.atmosphere.dispose();
+    this.contactShadows.dispose();this.atmosphere.dispose();this.speedTrail.dispose();
+    disposeStageResources(this.vfxGroup);
     this.vfxGroup.clear();
     this.waterRipples = [];
     this.splashDroplets = [];
-    this.lavaSparks = [];
+    this.skydomeMesh?.geometry.dispose();
+    (this.skydomeMesh?.material as THREE.Material|undefined)?.dispose();
+    this.skydomeMesh=null;
+    this.temporarySkyTextures.forEach(texture=>texture.dispose());this.temporarySkyTextures.clear();
+    this.currentSkyTexture=null;
     this.scene.clear();
     this.skyboxTextureCache.forEach(texture=>texture.dispose());this.skyboxTextureCache.clear();
     this.environmentLoads.clear();
@@ -1651,7 +1536,7 @@ export class SceneManager {
     const primarySrc = assetUrl(`/assets/maps/world${world}level${level}.jpg`);
     const fallbackSrc = assetUrl(`/assets/maps/world${world}.jpg`);
     const load=loadFirstUIImage([primarySrc,fallbackSrc]).then(img=>{
-      if(!this.context){placeholderTexture.dispose();return;}
+      if(!this.context){this.releaseTemporarySkyTexture(placeholderTexture);return;}
       if(img) {
         const processedTexture=this.generatePanoramicTexture(img,world,level);
         this.skyboxTextureCache.set(key,processedTexture);
@@ -1659,7 +1544,7 @@ export class SceneManager {
         if(this.activeEnvironmentKey===key)this.applyTextureToScene(processedTexture);
       }
       // The panoramic result replaces this temporary texture; dispose only when no longer active.
-      if(img||this.activeEnvironmentKey!==key)placeholderTexture.dispose();
+      if(img||this.activeEnvironmentKey!==key)this.releaseTemporarySkyTexture(placeholderTexture);
     }).finally(()=>{this.environmentLoads.delete(key);});
     this.environmentLoads.set(key,load);
     await load;
@@ -1753,19 +1638,27 @@ export class SceneManager {
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.generateMipmaps = false;
+    this.temporarySkyTextures.add(texture);
     return texture;
   }
 
   /**
    * Applies the texture to the skydome sphere mesh and the scene background/environment.
    */
+  private releaseTemporarySkyTexture(texture:THREE.CanvasTexture):void {
+    if(this.temporarySkyTextures.delete(texture))texture.dispose();
+  }
+
   private applyTextureToScene(texture: THREE.CanvasTexture): void {
+    const previous=this.currentSkyTexture;
     this.currentSkyTexture = texture;
     if (this.skydomeMesh) {
       const mat = this.skydomeMesh.material as THREE.MeshBasicMaterial;
+      const hadMap=mat.map!==null;
       mat.map = texture;
-      mat.needsUpdate = true;
+      if(!hadMap)mat.needsUpdate=true;
     }
+    if(previous&&previous!==texture)this.releaseTemporarySkyTexture(previous);
     this.scene.background = this.isPitchBlackMode ? new THREE.Color(0x000000):texture;
     this.scene.environment = !this.isPitchBlackMode&&this.currentQuality === "high" ? texture : null;
   }
@@ -1782,8 +1675,14 @@ export class SceneManager {
     this.ambientLight.color.setHex(art.sky);this.ambientLight.groundColor.setHex(art.ground);this.ambientLight.intensity=art.ambient;
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
-    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world);
+    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world);this.backdropEffects.configure(art);this.backdropEffects.setQuality(this.currentQuality);
+    this.updateBackdropStrength();
     this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.fogDensity;
+  }
+
+  private updateBackdropStrength():void {
+    const art=this.scene.userData.artDirection as ReturnType<typeof artDirection>|undefined;
+    this.horizonStrength.value=(art?.hazeStrength??.46)*(this.currentQuality==='low'?.9:1);
   }
 
   private updateKitsuneLighting(active:boolean):void {

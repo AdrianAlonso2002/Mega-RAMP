@@ -61,22 +61,7 @@ export class PhysicsWorld {
 
   private async initialize(): Promise<void> {
     engine = (await import("@dimforge/rapier3d-compat")).default;
-    const origWarn = console.warn;
-    console.warn = (...args: unknown[]) => {
-      if (
-        typeof args[0] === "string" &&
-        args[0].includes("using deprecated parameters for the initialization function")
-      ) {
-        return;
-      }
-      origWarn.apply(console, args);
-    };
-
-    try {
-      await engine.init();
-    } finally {
-      console.warn = origWarn;
-    }
+    await engine.init({});
 
     if(this.destroyed)return;
     this.world = new engine.World({
@@ -415,12 +400,14 @@ export class PhysicsWorld {
     vertices: Float32Array,
     indices: Uint32Array,
     restitution = 0.5,
-    friction = 0.3
+    friction = 0.3,
+    fixInternalEdges = false
   ): RAPIER.Collider | null {
     if (!this.world) return null;
 
     try {
-      const colliderDesc = engine.ColliderDesc.trimesh(vertices, indices)
+      const flags=fixInternalEdges ? engine.TriMeshFlags.FIX_INTERNAL_EDGES|engine.TriMeshFlags.DELETE_DEGENERATE_TRIANGLES : undefined;
+      const colliderDesc = engine.ColliderDesc.trimesh(vertices, indices,flags)
         .setRestitution(restitution)
         .setFriction(friction);
 

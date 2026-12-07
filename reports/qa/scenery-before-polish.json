@@ -1,0 +1,14 @@
+[
+  {
+    "world": 8,
+    "level": 4,
+    "stage": 1,
+    "errors": [],
+    "calls": 39,
+    "triangles": 21146,
+    "fog": 0.0028,
+    "clearDistance": 75,
+    "haze": 0.62,
+    "warnings": []
+  }
+]

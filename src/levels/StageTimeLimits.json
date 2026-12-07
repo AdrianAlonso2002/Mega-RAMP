@@ -1456,152 +1456,152 @@
   },
   "8_2_1": {
     "name": "Steep Valley",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_2_2": {
     "name": "Salto8",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "8_2_3": {
     "name": "Seven Sisters",
-    "seconds": 105,
-    "challengeSeconds": 65
+    "seconds": 15,
+    "challengeSeconds": 10
   },
   "8_2_4": {
     "name": "Kayak Rapids",
-    "seconds": 120,
-    "challengeSeconds": 80
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_2_5": {
     "name": "Objetos30",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "8_2_6": {
     "name": "Viking Fjord",
-    "seconds": 90,
-    "challengeSeconds": 50
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_2_7": {
     "name": "Wooden Pier",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "8_2_8": {
     "name": "Cliff Jump",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 40,
+    "challengeSeconds": 30
   },
   "8_2_9": {
     "name": "Whale Watching",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "8_2_10": {
     "name": "Geirangerfjord",
-    "seconds": 135,
-    "challengeSeconds": 95
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_1": {
     "name": "Viking Museum",
-    "seconds": 120,
-    "challengeSeconds": 80
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_2": {
     "name": "Opera House",
-    "seconds": 135,
-    "challengeSeconds": 85
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_3": {
     "name": "Correr8",
-    "seconds": 255,
-    "challengeSeconds": 165
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_4": {
     "name": "Sculpture Park",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_5": {
     "name": "Objetos31",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "8_3_6": {
     "name": "Royal Palace",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_7": {
     "name": "Ski Jump",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_8": {
     "name": "Harbor Docks",
-    "seconds": 135,
-    "challengeSeconds": 85
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_3_9": {
     "name": "Nordic Sauna",
-    "seconds": 150,
-    "challengeSeconds": 90
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "8_3_10": {
     "name": "Akershus Fortress",
-    "seconds": 135,
-    "challengeSeconds": 85
+    "seconds": 60,
+    "challengeSeconds": 40
   },
   "8_4_1": {
     "name": "Arctic Tundra",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "8_4_2": {
     "name": "Husky Sled",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_4_3": {
     "name": "Ice Hotel",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_4_4": {
     "name": "Muro8",
-    "seconds": 105,
-    "challengeSeconds": 70
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_4_5": {
     "name": "Objetos32",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "8_4_6": {
     "name": "Reindeer Herd",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_4_7": {
     "name": "Frozen Lake",
-    "seconds": 150,
-    "challengeSeconds": 90
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "8_4_8": {
     "name": "Snowmobile Chase",
     "seconds": 60,
-    "challengeSeconds": 35
+    "challengeSeconds": 30
   },
   "8_4_9": {
     "name": "North Cape",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "8_4_10": {
     "name": "Northern Lights",
-    "seconds": 135,
-    "challengeSeconds": 75
+    "seconds": 60,
+    "challengeSeconds": 30
   }
 }

@@ -686,7 +686,7 @@ const stage=WORLD_04_LEVEL_01_STAGES[6];expect(stage.name).toBe('Misina2');
     expect(result.customSaved).toBe(true);
   });
 
-  it("should verify LevelEditor saveCurrentLevel persists edits on M4-N1-E10 through stage transitions", () => {
+  it("should verify LevelEditor saveCurrentLevel persists edits on M4-N1-E10 through stage transitions", async () => {
     const root = document.createElement("div");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera();
@@ -696,6 +696,7 @@ const stage=WORLD_04_LEVEL_01_STAGES[6];expect(stage.name).toBe('Misina2');
     };
 
     const editor = new LevelEditor(root, scene, camera, callbacks, 4, 1, 10);
+    await editor.ready;
     expect(editor.getCurrentWorld()).toBe(4);
     expect(editor.getCurrentLevel()).toBe(1);
     expect(editor.getCurrentStage()).toBe(10);
@@ -724,19 +725,19 @@ const stage=WORLD_04_LEVEL_01_STAGES[6];expect(stage.name).toBe('Misina2');
     expect(parsedSaved.timeLimit).toBe(150);
 
     // Previewing the original must not delete or overwrite the one saved version.
-    editor.loadStage(4,1,10,'original');
+    await editor.loadStage(4,1,10,'original');
     expect(editor.getLevelData().name).toBe(getBakedStage(4,1,10)!.name);
     expect(JSON.parse(decodeStagePayload(localStorage.getItem('custom_stage_4_1_10')!)).name).toBe('Pinar Con Cambios del Usuario');
-    editor.loadStage(4,1,10);
+    await editor.loadStage(4,1,10);
     expect(editor.getLevelData().name).toBe('Pinar Con Cambios del Usuario');
 
     // Switch to Stage 9
-    editor.loadStage(4, 1, 9);
+    await editor.loadStage(4, 1, 9);
     expect(editor.getCurrentStage()).toBe(9);
     expect(editor.getLevelData().name).toBe("Adri");
 
     // Switch back to Stage 10
-    editor.loadStage(4, 1, 10);
+    await editor.loadStage(4, 1, 10);
     expect(editor.getCurrentStage()).toBe(10);
 
     // User edits must be strictly preserved!

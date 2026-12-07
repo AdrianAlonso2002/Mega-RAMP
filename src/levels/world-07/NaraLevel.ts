@@ -1,3 +1,4 @@
+import {modelCollisionGeometry} from '../../rendering/CharacterModelDetail';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { LevelData, LevelObjectData } from '../LevelTypes';
@@ -53,7 +54,7 @@ export class NaraLevel {
     owner.updateWorldMatrix(true,true);
     const inverse=owner.matrixWorld.clone().invert();let body:RAPIER.RigidBody|undefined;
     for(const mesh of meshes) {
-      const geometry=mesh.geometry.clone().applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
+      const geometry=modelCollisionGeometry(mesh).clone().applyMatrix4(inverse.clone().multiply(mesh.matrixWorld));
       const vertices=new Float32Array(geometry.getAttribute('position').array),indices=geometry.index?new Uint32Array(geometry.index.array):Uint32Array.from({length:vertices.length/3},(_,i)=>i);
       if(body)this.physics.addTrimeshColliderToBody(body,vertices,indices,.8,.01);
       else body=this.physics.createKinematicTrimesh(owner.getWorldPosition(this.worldPosition),vertices,indices,.01,.8,owner.getWorldQuaternion(this.quaternion))?.body;

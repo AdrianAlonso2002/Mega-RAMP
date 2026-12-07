@@ -1,20 +1,19 @@
+import {buildHarborSpokes} from './OsloHarborGeometry';
+import {HARBOR_SPOKE_LAYOUT} from './OsloHarbor';
 import * as THREE from "three";
 import type { LevelObjectData, Vector3Data } from "../LevelTypes";
 import { LondonBatch } from "../world-06/LondonModels";
 import { createFjordModel } from "./FjordModels";
 import { osloFerryPose } from "./OsloRoutes";
 import { v } from "./NorwayRoutes";
+import {osloFloor as floor,osloDrum} from './OsloGeometry';
+import {trimNeonJunctions} from '../world-07/NeonJunctions';
 const snow = 0xeaf1f2,
   ice = 0x8db7c7,
   stone = 0x78909b,
   dark = 0x294557,
   wood = 0x94775c,
   warm = 0xf1ce89;
-function floor(b: LondonBatch, length: number, width: number) {
-  b.box(length, 0.45, width, 0, -0.225, 0, snow);
-  for (const z of [-width / 2, width / 2])
-    b.box(length, 0.12, 0.09, 0, 0.06, z, ice);
-}
 function ribbon(
   b: LondonBatch,
   points: Vector3Data[],
@@ -163,7 +162,8 @@ export function createOsloModel(obj: LevelObjectData, _quality = "medium") {
       const radius = Number(p.radius ?? 18),
         count = kind === "spokes" ? 3 : 1,
         width = Number(p.width ?? 1.8);
-      for (let i = 0; i < count; i++) {
+      if(kind==='spokes'&&p.spokeLayout===HARBOR_SPOKE_LAYOUT)buildHarborSpokes(b,radius,width);
+      else for (let i = 0; i < count; i++) {
         const a = (i * Math.PI * 2) / count;
         b.add(
           new THREE.BoxGeometry(radius, 0.45, width),
@@ -204,53 +204,26 @@ export function createOsloModel(obj: LevelObjectData, _quality = "medium") {
     case "drum": {
       const radius = Number(p.radius ?? 6),
         length = Number(p.length ?? 24);
-      // Structural lattice rather than transparent overlapping cylinder skins.
-      for (let j = 0; j < 64; j++) {
-        const a = (j * Math.PI * 2) / 64;
-        b.add(
-          new THREE.BoxGeometry(length, 0.15, 0.16),
-          ice,
-          v(0, -Math.cos(a) * radius, Math.sin(a) * radius),
-          v(a, 0, 0),
-        );
-      }
-      for (let i = 0; i <= 12; i++)
-        b.add(
-          new THREE.TorusGeometry(radius, 0.1, 5, 64),
-          i % 3 ? stone : wood,
-          v(-length / 2 + (i * length) / 12, 0, 0),
-          v(0, Math.PI / 2, 0),
-        );
+      osloDrum(b,radius,length);
       break;
     }
     case "studded": {
       const length = Number(p.length ?? 14),
         width = Number(p.width ?? 3.4);
       floor(b, length, width);
-      const n = Math.floor(length / 1.1),
+      const margin = Math.min(length / 2, Number(p.studEndMargin ?? 0)),
+        usable = length - margin * 2,
+        n = Math.max(1, Math.floor(usable / Number(p.studSpacing ?? 1.1))),
         vertices: number[] = [];
-      for (let i = 0; i < n; i++)
-        for (const side of [-1, 1]) {
-          const x = -length / 2 + ((i + 0.5) * length) / n,
-            z = side * (width / 2 - 0.48),
-            h = Number(p.height ?? 0.35),
-            r = 0.44;
-          for (let face = 0; face < 4; face++) {
-            const a = (face * Math.PI) / 2 + Math.PI / 4,
-              c = a + Math.PI / 2;
-            vertices.push(
-              x,
-              h,
-              z,
-              x + Math.cos(a) * r,
-              0.02,
-              z + Math.sin(a) * r,
-              x + Math.cos(c) * r,
-              0.02,
-              z + Math.sin(c) * r,
-            );
-          }
+      const stud=(x:number,z:number,h:number,r:number)=>{
+        for(let face=0;face<4;face++){
+          const a=face*Math.PI/2+Math.PI/4,c=a+Math.PI/2;
+          vertices.push(x,h,z,x+Math.cos(a)*r,0,z+Math.sin(a)*r,x+Math.cos(c)*r,0,z+Math.sin(c)*r);
         }
+      };
+      for(let i=0;i<n;i++)for(const side of [-1,1])
+        stud(-length/2+margin+(i+.5)*usable/n,side*(width/2-Number(p.studEdgeInset??.48)),Number(p.height??.35),.44);
+      for(const x of (p.centerStuds as number[]|undefined)??[])stud(x,0,.18,.34);
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
       g.computeVertexNormals();
@@ -447,9 +420,29 @@ export function createOsloModel(obj: LevelObjectData, _quality = "medium") {
   }
   const meshes = b.finish(group);
   group.name = `oslo-${kind}`;
+  if (["spokes", "orbit_arm"].includes(kind)) {
+    // Trim only within the assembly, before uploading its native collider. Moving parts
+    // must never be clipped against a stationary floor at their initial pose.
+    group.userData.neonPath = true;
+    group.userData.neonSelfJunctions = true;
+    trimNeonJunctions(group);
+    delete group.userData.neonPath;
+    delete group.userData.neonSelfJunctions;
+    delete group.userData.neonJunctionsClipped;
+  }
+  if (["tile", "studded", "bridge", "spokes", "orbit_arm", "ferry"].includes(kind)) {
+    group.userData.neonSurface = obj.id;
+    if(kind==='spokes'&&p.spokeLayout===HARBOR_SPOKE_LAYOUT)group.userData.neonDepthBias=4;
+    if(p.norwayAction === "spin")group.userData.neonSweepRadius=Number(p.radius??18)+3;
+    if(kind==='bridge'){
+      group.userData.neonSweepRadius=Number(p.length??22)*.5*Math.sin(Math.abs(Number(p.amplitude??.24)));
+      group.userData.neonDepthBias=4;
+    }
+  }
   if (!p.norwayAction && ["tile", "studded"].includes(kind)) {
     group.userData.neonSurface = obj.id;
     group.userData.neonPath = true;
+    group.userData.neonEdgeColors = [ice];
   }
   group.position.copy(obj.position);
   group.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);

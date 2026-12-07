@@ -1,9 +1,19 @@
+import {upgradeOsloPolish} from '../src/levels/world-08/OsloPolish';
+import {upgradeAuroraStairs} from '../src/levels/world-08/AuroraStairs';
+import {upgradeAuroraDescent} from '../src/levels/world-08/AuroraDescent';
+import {upgradeAuroraBypass} from '../src/levels/world-08/AuroraBypass';
+import {upgradeAuroraGears} from '../src/levels/world-08/AuroraGears';
+import {upgradeAuroraSpiral} from '../src/levels/world-08/AuroraSpiral';
 import {upgradeVivaGymChallenge} from '../src/levels/world-04/VivaGymChallenge';
+import {upgradeFjordCrossings} from '../src/levels/world-08/FjordCrossings';
+import {upgradeFjordMechanics} from '../src/levels/world-08/FjordMechanics';
+import {upgradeOsloHairpin} from '../src/levels/world-08/OsloHairpin';
 import {upgradeTGBBounce} from '../src/levels/world-04/TGBBounceSettings';
 import {upgradeToyPlanetArt} from '../src/levels/world-04/ToyPlanetArtwork';
 import {polishLasCruces} from '../src/levels/world-04/LasCrucesPolish';
 import type { Plugin } from 'vite';
-import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
+import {writeProjectFile,isProjectFileBusy} from './project-file-write';
 import { join } from 'node:path';
 import {applyCollectibleCorrections} from '../src/levels/CollectibleCorrections';
 import type {LevelData} from '../src/levels/LevelTypes';
@@ -72,22 +82,34 @@ export function editorStageSync(): Plugin {
                 upgradeToyPlanetArt(normalized);
                 upgradeTGBBounce(normalized);
                 upgradeVivaGymChallenge(normalized);
+                upgradeFjordCrossings(normalized);
+                upgradeFjordMechanics(normalized);
+                upgradeOsloHairpin(normalized);
+                upgradeOsloPolish(normalized);
+                upgradeAuroraStairs(normalized);
+                upgradeAuroraDescent(normalized);
+                upgradeAuroraBypass(normalized);
+                upgradeAuroraGears(normalized);
+                upgradeAuroraSpiral(normalized);
                 applyCollectibleCorrections(normalized, saved[key]);
                 incoming.set(key, normalized);
                 saved[key] = {...normalized,properties:{...normalized.properties,editorPublished:true}};
               }
               const next = serializeEditorStages(saved);
-              if (missing||next !== previous) { await writeFile(file+'.tmp',next); await rename(file+'.tmp',file); changed++; }
+              if (missing||next !== previous) { await writeProjectFile(file,next); changed++; }
             }
             const metadataFile=join(server.config.root,'src/levels/StageBudgets.json');
             const previousMetadata=await readFile(metadataFile,'utf8');
             const metadata=JSON.parse(previousMetadata);
             for(const [key,data] of incoming) metadata[key]={count:data.objects.filter((o:any)=>o.type==='collectible').length,name:data.name};
             const nextMetadata=JSON.stringify(metadata)+'\n';
-            if(nextMetadata!==previousMetadata){await writeFile(metadataFile+'.tmp',nextMetadata);await rename(metadataFile+'.tmp',metadataFile);}
+            if(nextMetadata!==previousMetadata)await writeProjectFile(metadataFile,nextMetadata);
             res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({stages:incoming.size,changed}));
           });
-          queue = task.catch(error => { if(!res.headersSent)res.writeHead(400,{'Content-Type':'application/json'}).end(JSON.stringify({error:String(error)})); });
+          queue = task.catch(error => {
+            const busy=isProjectFileBusy(error),invalid=error instanceof SyntaxError||/^(Exportación|Etapa) /.test((error as Error).message);
+            if(!res.headersSent)res.writeHead(busy?503:invalid?400:500,{'Content-Type':'application/json',...(busy?{'Retry-After':'1'}:{})}).end(JSON.stringify({error:String(error),retryable:busy}));
+          });
         });
       });
     },

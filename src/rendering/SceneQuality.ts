@@ -34,7 +34,8 @@ export class SceneQuality {
         this.materialObserver?.removed(material);this.colorGrade.add(material);this.materialObserver?.added(material);
       }
     }
-    this.colorGrade.configure(root.userData.artDirection,root.userData.artDark===true);
+    this.colorGrade.configure(root.userData.artDirection,root.userData.artDark===true,
+      root instanceof THREE.Scene&&root.fog===root.userData.artClearFog);
     // Material assignments (character changes, editor selection) don't emit Object3D events.
     for(const object of this.dirty) {const entry=this.objects.get(object);if(entry&&object.material!==entry.rendered) {
       this.releaseMaterials(entry.source);entry.source=object.material;this.retainMaterials(entry.source);this.apply(object,entry);
@@ -108,6 +109,7 @@ export class SceneQuality {
     const cached=entry.variants.get(this.quality);if(cached) {this.textureSettings(cached);return cached;}
     const playerBall=source.userData.graphicsPlayerBall===true;
     const material=this.quality==='low' ? new THREE.MeshLambertMaterial():this.quality==='medium' ? new THREE.MeshPhongMaterial():source instanceof THREE.MeshPhysicalMaterial ? source.clone():playerBall ? new THREE.MeshPhysicalMaterial({clearcoat:.85,clearcoatRoughness:.12,ior:1.45}):new THREE.MeshStandardMaterial();
+    material.userData.graphicsBackdropScenery=source.userData.graphicsBackdropScenery===true;
     const family=(source.userData.graphicsSurface as SurfaceFamily|undefined)??surfaceFamily(source.name),style=family==='neutral' ? undefined:SURFACE_STYLES[family];
     const from=source as unknown as Record<string,unknown>,to=material as unknown as Record<string,unknown>;
     for(const key of ['color','emissive','emissiveIntensity','map','alphaMap','emissiveMap','aoMap','aoMapIntensity','lightMap','lightMapIntensity','vertexColors','side','transparent','opacity','alphaTest','depthWrite','depthTest','blending','premultipliedAlpha','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','fog','toneMapped','wireframe','clipShadows','clippingPlanes','clipIntersection']) {
@@ -119,17 +121,22 @@ export class SceneQuality {
     if(material instanceof THREE.MeshPhongMaterial) {
       material.shininess=source instanceof THREE.MeshPhongMaterial ? source.shininess:Math.max(8,90*(1-Number(from.roughness??.65)));
       if(style) material.shininess=Math.max(5,100*(1-style.roughness));
-      material.specular.setScalar(playerBall ? .65:style?.reflectivity??.16);material.envMap=null;
+      if(!playerBall)material.specular.setScalar(style?.reflectivity??.16);material.envMap=null;
     }
     if(material instanceof THREE.MeshStandardMaterial) {
       material.roughness=typeof from.roughness==='number' ? from.roughness:source instanceof THREE.MeshPhongMaterial ? THREE.MathUtils.clamp(Math.sqrt(2/(source.shininess+2)),.24,.85):.8;
       material.metalness=Number(from.metalness??.02);material.envMapIntensity=.3;
       if(style) {material.roughness=style.roughness;material.metalness=style.metalness;material.envMapIntensity=style.reflectivity;}
-      if(!source.transparent&&!source.map&&!entry.normal&&!entry.bump&&source.emissive.getHex()===0) this.addSurfaceDetail(material,family);
+      if(['wood','stone','food'].includes(family)&&!source.transparent&&!source.map&&!entry.normal&&!entry.bump&&source.emissive.getHex()===0) this.addSurfaceDetail(material,family);
       if(playerBall) {
         material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat ballRim=pow(1.0-clamp(abs(dot(normal,normalize(vViewPosition))),0.0,1.0),3.0);\ntotalEmissiveRadiance+=vec3(0.035,0.055,0.07)*ballRim;');};
         material.customProgramCacheKey=()=> 'mega-ramp-ball-rim-v1';
       }
+    }
+    if(playerBall) {
+      // Character changes update the canonical ball material, including cached quality variants.
+      for(const key of ['map','alphaMap',...(material instanceof THREE.MeshPhongMaterial?['specular','shininess']:[])])
+        if(key in from&&key in to)Object.defineProperty(material,key,{configurable:true,enumerable:true,get:()=>from[key],set:value=>{from[key]=value;}});
     }
     if(entry.custom) {material.onBeforeCompile=source.onBeforeCompile;material.customProgramCacheKey=source.customProgramCacheKey.bind(source);}
     material.name=`${source.name||source.type} · ${this.quality}`;entry.variants.set(this.quality,material);this.textureSettings(material);return material;
@@ -140,14 +147,14 @@ export class SceneQuality {
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 qualitySurfacePosition;')
         .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 qualityLocal=vec4(transformed,0.0);\n#ifdef USE_INSTANCING\nqualityLocal=instanceMatrix*qualityLocal;\n#endif\nqualitySurfacePosition=qualityLocal.xyz;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 qualitySurfacePosition;uniform vec3 qualityGrainScale;\nfloat qualityGrain(vec3 p){p*=qualityGrainScale;return sin(dot(p,vec3(17.13,31.71,11.93)))*sin(dot(p,vec3(13.57,-19.31,27.13)));}')
-        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nfloat qualityFade=1.0-smoothstep(12.0,55.0,length(vViewPosition));\nfloat qualityH=qualityGrain(qualitySurfacePosition)*0.013*qualityFade;\nvec3 qualityDx=dFdx(vViewPosition),qualityDy=dFdy(vViewPosition);\nnormal=normalize(normal+cross(normalize(qualityDy),normal)*dFdx(qualityH)+cross(normal,normalize(qualityDx))*dFdy(qualityH));');
+        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nfloat qualityFade=1.0-smoothstep(144.0,3025.0,dot(vViewPosition,vViewPosition));\nfloat qualityH=qualityGrain(qualitySurfacePosition)*0.013*qualityFade;\nvec3 qualityDx=dFdx(vViewPosition),qualityDy=dFdy(vViewPosition);\nnormal=normalize(normal+cross(normalize(qualityDy),normal)*dFdx(qualityH)+cross(normal,normalize(qualityDx))*dFdy(qualityH));');
     };
-    material.customProgramCacheKey=()=> `mega-ramp-surface-grain-v2-${family}`;
+    material.customProgramCacheKey=()=> `mega-ramp-surface-grain-v3-${family}`;
   }
   private apply(object:RenderObject,entry:ObjectEntry):void {
     object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;this.dirty.delete(object);
     for(const material of Array.isArray(entry.rendered)?entry.rendered:[entry.rendered]) {if(this.gradingActive)this.colorGrade.add(material);this.materialObserver?.added(material);}
-    const high=this.quality==='high',source=Array.isArray(entry.source)?entry.source[0]:entry.source;
+    const high=this.quality!=='low',source=Array.isArray(entry.source)?entry.source[0]:entry.source;
     if(object instanceof THREE.Mesh) {
       if(!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
       const size=(object.geometry.boundingSphere?.radius??0)*Math.max(object.scale.x,object.scale.y,object.scale.z);

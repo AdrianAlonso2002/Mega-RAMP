@@ -73,7 +73,7 @@ describe("Sota: rank-only slap and challenges", () => {
     [11, 2],
     [12, 3],
   ])("rank %s forces %s consecutive cards, then captures", (rank, count) => {
-    const g = new SotaGame("easy");
+    const g = new SotaGame("easy", () => .5);
     g.hands = [
       [card(rank), card(7)],
       [card(1), card(2), card(3), card(4)],

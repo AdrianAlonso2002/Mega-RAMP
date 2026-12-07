@@ -16,7 +16,8 @@
     "qa:ui": "node scripts/qa/check-responsive.mjs",
     "qa:runtime": "node scripts/qa/check-runtime.mjs",
     "format": "prettier --write .",
-    "art:minigames": "node scripts/build-minigame-art.mjs"
+    "art:minigames": "node scripts/build-minigame-art.mjs",
+    "postinstall": "node scripts/patch-rapier-init.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.15.0",

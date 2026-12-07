@@ -1,0 +1,49 @@
+<!doctype html><html><body style="margin:0"><div id="app" style="width:1366px;height:726px"></div><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {LevelEditor} from '/src/editor/LevelEditor.ts';import {LevelBuilder} from '/src/levels/LevelBuilder.ts';import {LevelLoader} from '/src/levels/LevelLoader.ts';import {PhysicsWorld} from '/src/physics/PhysicsWorld.ts';
+const errors=[],checks=[];let editor;
+try{
+ const physics=new PhysicsWorld();await physics.waitForReady();const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(56,1366/726,.1,800);
+ editor=new LevelEditor(document.querySelector('#app'),scene,camera,{onExit(){},onPlaytest(){},onEnvironmentChange(){}},7,1,1);await editor.ready;
+ const initialLevels=performance.getEntriesByType("resource").map(entry=>new URL(entry.name).pathname).filter(path=>/world-\d{2}\/level-\d{2}-stages/.test(path));
+ if(initialLevels.length!==1||!initialLevels[0].includes("world-07/level-01-stages"))errors.push("eager stage imports: "+initialLevels.join(","));
+ const fingerprint=(root,index,editorMode)=>{
+  const result=[];
+  const visit=node=>{
+   if(editorMode&&node.userData.objectIndex!==undefined&&node.userData.objectIndex!==index)return;
+   if(!editorMode&&node!==root&&node.userData.levelObjectId)return;
+   if(node instanceof THREE.Mesh){const materials=Array.isArray(node.material)?node.material:[node.material];if(materials.every(m=>!m.visible))return;
+    let hash=2166136261;const add=x=>{hash=Math.imul(hash^Math.round(x*10000),16777619)>>>0;};
+    for(const name of ['position','color','normal']){const attr=node.geometry.getAttribute(name);if(attr)for(const x of attr.array)add(x);}
+    if(node.geometry.index)for(const x of node.geometry.index.array)add(x);
+    node.matrixWorld.elements.forEach(add);materials.forEach(m=>{add(m.color?.getHex()??0);add(m.opacity);add(m.side);});
+    result.push([node.name,node.geometry.getAttribute('position').count,hash]);
+   }for(const child of node.children)visit(child);
+  };visit(root);return JSON.stringify(result);
+ };
+ for(const world of (new URLSearchParams(location.search).has("all")?[1,2,3,4,5,6,7,8]:[7,8]))for(let level=1;level<=4;level++)for(let stage=1;stage<=10;stage++){
+  await editor.loadStage(world,level,stage);const data=await new LevelLoader().loadStage(world,level,stage),game=new LevelBuilder().build(structuredClone(data),physics,'pan');
+  editor.editorGroup.updateMatrixWorld(true);game.group.updateMatrixWorld(true);
+  const gameModels=new Map(),editorModels=new Map();game.group.traverse(node=>{if(node.userData.levelObjectId)gameModels.set(node.userData.levelObjectId,node);});editor.editorGroup.traverse(node=>{const index=node.userData.objectIndex;if(index!==undefined&&!editorModels.has(index))editorModels.set(index,node);});
+  let count=0;
+  for(let index=0;index<data.objects.length;index++){
+   const obj=data.objects[index];if(obj.type!=='decoration'&&!(['platform','ramp','cylinder','bumper'].includes(obj.type)&&!obj.properties?.variant&&!obj.properties?.movementType))continue;
+   const a=gameModels.get(obj.id),b=editorModels.get(index);if(!a||!b){errors.push('missing '+obj.id);continue;}
+   const expected=fingerprint(a,index,false),actual=fingerprint(b,index,true);count++;if(actual!==expected)errors.push('mesh '+obj.id+' '+expected.slice(0,120)+' vs '+actual.slice(0,120));
+  }
+  if(world===8&&level===3&&stage===10){
+   const far=new THREE.Vector3(1000,1000,1000),player={getPosition:()=>far,getBody:()=>undefined};
+   for(const time of [0,2.85,8.57]){
+    game.norway.reset();game.norway.update(time,player);editor.editorAnimTime=0;editor.update(time);editor.editorGroup.updateMatrixWorld(true);game.group.updateMatrixWorld(true);
+    for(const suffix of ['fortress-moving-bridge','bridge-gate-hop']){
+     const index=data.objects.findIndex(o=>o.id.endsWith(suffix)),id=data.objects[index].id;
+     if(fingerprint(gameModels.get(id),index,false)!==fingerprint(editorModels.get(index),index,true))errors.push('animated '+id+' t='+time);
+    }
+   }
+  }
+  checks.push({world,level,stage,count,pass:true});game.destroy();
+ }
+ editor.destroy();physics.getWorld()?.free();
+}catch(e){errors.push(e.stack||e.message);}
+const pre=document.createElement('pre');pre.id='runtime-result';pre.textContent=JSON.stringify({errors,checks});document.body.append(pre);
+</script></body></html>

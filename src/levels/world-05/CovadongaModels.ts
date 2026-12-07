@@ -1,3 +1,4 @@
+import {indexCharacterGeometry, characterEllipsoid, characterCylinder, characterBox, preserveModelCollisions} from '../../rendering/CharacterModelDetail';
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import type {LevelObjectData,Vector3Data} from "../LevelTypes";
@@ -18,6 +19,7 @@ export function covadongaCowPatrol(time:number,frequency:number,phase:number,amp
   return {offset,yaw:(forward ? -Math.PI/2:Math.PI/2)+Math.PI*smooth,stride};
 }
 class Parts {
+  constructor(readonly characterDetail = false, readonly characterQuality = "medium") {}
   private groups=new Map<string,THREE.BufferGeometry[]>();
   add(geometry:THREE.BufferGeometry,color:number,position:Vector3Data={x:0,y:0,z:0},rotation:Vector3Data={x:0,y:0,z:0},kind="stone"):void {
     geometry.rotateX(rotation.x).rotateY(rotation.y).rotateZ(rotation.z).translate(position.x,position.y,position.z);
@@ -32,13 +34,13 @@ class Parts {
     if(geo!==geometry) geometry.dispose();
   }
   box(w:number,h:number,d:number,x:number,y:number,z:number,color:number,yaw=0,kind="stone"):void {
-    this.add(new THREE.BoxGeometry(w,h,d),color,{x,y,z},{x:0,y:yaw,z:0},kind);
+    this.add((this.characterDetail ? characterBox(this.characterQuality,w,h,d) : new THREE.BoxGeometry(w,h,d)),color,{x,y,z},{x:0,y:yaw,z:0},kind);
   }
   sphere(rx:number,ry:number,rz:number,x:number,y:number,z:number,color:number,kind="stone"):void {
-    this.add(new THREE.SphereGeometry(1,10,7).scale(rx,ry,rz),color,{x,y,z},undefined,kind);
+    this.add((this.characterDetail ? characterEllipsoid(this.characterQuality,rx,ry,rz) : new THREE.SphereGeometry(1,10,7).scale(rx,ry,rz)),color,{x,y,z},undefined,kind);
   }
   cylinder(r:number,h:number,x:number,y:number,z:number,color:number,kind="stone",segments=12):void {
-    this.add(new THREE.CylinderGeometry(r,r,h,segments),color,{x,y,z},undefined,kind);
+    this.add((this.characterDetail ? characterCylinder(this.characterQuality,r,r,h,segments) : new THREE.CylinderGeometry(r,r,h,segments)),color,{x,y,z},undefined,kind);
   }
   finish(group:THREE.Group):THREE.Mesh[] {
     const meshes:THREE.Mesh[]=[];
@@ -46,7 +48,7 @@ class Parts {
       const geometry=mergeGeometries(geometries);for(const g of geometries) g.dispose();if(!geometry) continue;
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:kind==="water" ? .24:kind==="metal" ? .36:.87,metalness:kind==="metal" ? .55:0,
         side:THREE.DoubleSide,emissive:kind==="glow" ? 0xffad4f:0,emissiveIntensity:kind==="glow" ? .65:0});
-      const mesh=new THREE.Mesh(geometry,material);mesh.name=`cov-${kind}`;group.add(mesh);meshes.push(mesh);
+      const mesh=new THREE.Mesh(this.characterDetail ? indexCharacterGeometry(geometry) : geometry,material);mesh.name=`cov-${kind}`;group.add(mesh);meshes.push(mesh);
     }
     return meshes;
   }
@@ -65,8 +67,8 @@ function cow(parts:Parts,x=0,y=0,z=0,scale=1,sheep=false,breed:CovadongaCowBreed
   }
   if(!sheep) {if(breed==="dairy") parts.sphere(.45*s,.17*s,.75*s,x-.63*s,y+1.77*s,z+.2*s,0x303936);parts.box(.12*s,1.4*s,.12*s,x,y+1.1*s,z+1.8*s,0x69513e);}
 }
-function animatedCow(breed:CovadongaCowBreed):Model {
-  const group=new THREE.Group(),body=new Parts(),coat=cowColours[breed];
+function animatedCow(breed:CovadongaCowBreed,detail:boolean,quality:string):Model {
+  const group=new THREE.Group(),body=new Parts(detail,quality),coat=cowColours[breed];
   body.sphere(.83,.77,1.49,0,1.7,.12,coat);
   body.sphere(.73,.72,.83,0,1.74,-.72,coat);body.sphere(.76,.76,.78,0,1.65,1.05,coat);
   body.add(new THREE.CylinderGeometry(.4,.56,1.08,10),coat,{x:0,y:1.8,z:-1.2},{x:-.55,y:0,z:0});
@@ -81,7 +83,7 @@ function animatedCow(breed:CovadongaCowBreed):Model {
     for(let i=0;i<p.count;i++) if(p.getY(i)>1.15 && Math.sin(p.getZ(i)*3+p.getX(i)*2.2)+Math.cos(p.getY(i)*4-p.getZ(i)*2.3)>.62) color.setXYZ(i,patch.r,patch.g,patch.b);
   }
   const head=new THREE.Group();head.name="cov-cow-head";head.position.set(0,1.98,-1.45);group.add(head);
-  const face=new Parts();face.sphere(.4,.5,.58,0,.04,-.2,coat);
+  const face=new Parts(detail,quality);face.sphere(.4,.5,.58,0,.04,-.2,coat);
   face.sphere(.42,.22,.28,0,-.22,-.71,breed==="black" ? 0x756e63:0xc4a592);
   face.sphere(.12,.32,.035,0,.15,-.71,breed==="brown" ? 0xd5be8a:0xe8dfc9);
   for(const side of [-1,1]) {
@@ -91,17 +93,17 @@ function animatedCow(breed:CovadongaCowBreed):Model {
     const horn=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.3,.4,-.12),new THREE.Vector3(side*.5,.62,-.05),new THREE.Vector3(side*.49,.8,-.2)]);
     face.add(new THREE.TubeGeometry(horn,8,.045,5,false),0xd8caa1);
     const ear=new THREE.Group();ear.name=`cov-cow-ear-${side}`;ear.position.set(side*.43,.32,-.07);
-    const parts=new Parts();parts.sphere(.26,.1,.15,side*.11,0,0,coat);parts.sphere(.18,.035,.1,side*.1,.05,-.015,0xb79585);parts.finish(ear);head.add(ear);
+    const parts=new Parts(detail,quality);parts.sphere(.26,.1,.15,side*.11,0,0,coat);parts.sphere(.18,.035,.1,side*.1,.05,-.015,0xb79585);parts.finish(ear);head.add(ear);
   }
   face.finish(head);
-  const legParts=new Parts(),legHolder=new THREE.Group();
+  const legParts=new Parts(detail,quality),legHolder=new THREE.Group();
   legParts.cylinder(.12,.85,0,-.42,0,breed==="white"||breed==="dairy" ? 0xd0d0bf:0x514837);
   legParts.box(.29,.17,.39,0,-.94,-.025,0x313830);legParts.finish(legHolder);
   const template=legHolder.children[0] as THREE.Mesh;
   const legs=new THREE.InstancedMesh(template.geometry,template.material,4);legs.name="cov-cow-legs";group.add(legs);
   legs.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.5,0),2.5);
   const tail=new THREE.Group();tail.name="cov-cow-tail";tail.position.set(0,1.93,1.54);
-  const tailParts=new Parts(),tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(),new THREE.Vector3(.1,-.55,.22),new THREE.Vector3(.1,-1.25,.15)]);
+  const tailParts=new Parts(detail,quality),tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(),new THREE.Vector3(.1,-.55,.22),new THREE.Vector3(.1,-1.25,.15)]);
   tailParts.add(new THREE.TubeGeometry(tailCurve,9,.035,5,false),coat);tailParts.sphere(.09,.2,.08,.1,-1.27,.15,0x444536);tailParts.finish(tail);group.add(tail);
   group.userData.cowBreed=breed;group.userData.cowRig={head,legs,tail,matrix:new THREE.Matrix4(),quaternion:new THREE.Quaternion(),position:new THREE.Vector3()};
   animateCowRig(group,0,0,0);return {group,meshes};
@@ -297,14 +299,14 @@ function fountain(group:THREE.Group):THREE.Mesh[] {
   solids.push(...parts.finish(group));return solids;
 }
 
-export function createCovadongaModel(obj:LevelObjectData):Model|null {
+export function createCovadongaModel(obj:LevelObjectData,detail = true,quality = "medium"):Model|null {
   const subtype=String(obj.properties?.subType??"");if(!subtype.startsWith("asturias_cov_")) return null;
   const kind=subtype.slice("asturias_cov_".length);let result:Model;
   if(kind==="road") result=road(obj);
   else if(kind==="mine") result=mine(obj);
   else if(kind==="cow") {
     const breed=String(obj.properties?.cowBreed??"brown") as CovadongaCowBreed;
-    result=animatedCow(breed in cowColours ? breed:"brown");
+    result=animatedCow(breed in cowColours ? breed:"brown",detail,quality);
   }
   else {
     const group=new THREE.Group(),parts=new Parts();let solids:THREE.Mesh[]|undefined;
@@ -400,9 +402,11 @@ export function createCovadongaModel(obj:LevelObjectData):Model|null {
     }
     const meshes=parts.finish(group);result={group,meshes:solids??meshes};
   }
-  result.group.position.copy(obj.position);result.group.rotation.set(obj.rotation.x,obj.rotation.y,obj.rotation.z,"YXZ");result.group.scale.copy(obj.scale);
+  result.group.position.copy(obj.position);
+result.group.rotation.set(obj.rotation.x,obj.rotation.y,obj.rotation.z,"YXZ");result.group.scale.copy(obj.scale);
   result.group.traverse(child=>child.userData.covadongaAsset=true);
   if(obj.properties?.covadongaAction==="fountain") previewCovadongaActor(obj,result.group,0);
+  if(detail && kind === "cow") preserveModelCollisions(result.group,createCovadongaModel(obj,false,quality)!.group);
   return result;
 }
 

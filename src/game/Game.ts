@@ -1,3 +1,4 @@
+import {getCharacterById} from '../player/Characters';
 import {FramePacer} from "../core/FramePacer";
 import {scheduleIdleWork} from '../core/IdleWork';
 import {loadLevelStages} from '../levels/StageRegistry';
@@ -319,7 +320,9 @@ export class Game {
           this.state.selectedWorld || 1,
           this.state.selectedLevel || 1,
           this.state.selectedStage || 1,
+          getCharacterById(this.state.selectedCharacter,this.state.selectedSkin).collectibleId,
         );
+        await this.editor.ready;
         await this.scenes.applyLevelEnvironment(
           this.state.selectedWorld || 1,
           this.state.selectedLevel || 1,

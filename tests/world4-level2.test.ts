@@ -517,7 +517,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     expect(appliedVelocity.x).toBeLessThan(-10.0);
   });
 
-  it("should verify M4-N2-E4 ('La Mina') maze walls in LevelEditor use 6-face multi-material preserving red brick side textures", () => {
+  it("should verify M4-N2-E4 ('La Mina') maze walls in LevelEditor use 6-face multi-material preserving red brick side textures", async () => {
     const root = document.createElement("div");
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 1000);
@@ -531,6 +531,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
       4
     );
 
+    await editor.ready;
     expect(editor).toBeDefined();
     expect(editor.getCurrentWorld()).toBe(4);
     expect(editor.getCurrentLevel()).toBe(2);

@@ -1,3 +1,5 @@
+import {preserveModelCollisions} from '../../rendering/CharacterModelDetail';
+import {osloDisc} from './OsloGeometry';
 import {createAuroraModel,previewAuroraModel} from './AuroraModels';
 import * as THREE from "three";
 import type { LevelObjectData } from "../LevelTypes";
@@ -170,6 +172,7 @@ function frozenBowl(b: LondonBatch, radius: number, depth: number) {
 export function createNorwayModel(
   obj: LevelObjectData,
   quality = "medium",
+  detail = true,
 ): { group: THREE.Group; meshes: THREE.Mesh[] } | null {
   const aurora=createAuroraModel(obj,quality);if(aurora)return aurora;
   const oslo = createOsloModel(obj, quality);
@@ -198,11 +201,12 @@ export function createNorwayModel(
     model.group.name = "norway-path";
     model.group.userData.neonSurface = obj.id;
     model.group.userData.neonPath = true;
-    model.group.userData.neonSelfJunctions = obj.id.startsWith('w8n1e7-');
+    model.group.userData.neonEdgeColors = [ice];
+    model.group.userData.neonSelfJunctions = obj.id.startsWith('w8n1e7-') || /^w8n3e(?:4|6|7|8|9|10)-/.test(obj.id) || obj.id==='w8n4e7-road-to-nowhere';
     return model;
   }
   const group = new THREE.Group(),
-    b = new LondonBatch();
+    b = new LondonBatch(detail && kind === "troll",quality);
   switch (kind) {
     case "mountain":
       mountain(b, Number(p.seed ?? 0));
@@ -358,6 +362,8 @@ export function createNorwayModel(
       break;
     }
     case "disc": {
+      if(obj.id.startsWith('w8n3e7-'))osloDisc(b,Number(p.radius ?? 6));
+      else {
       const r = Number(p.radius ?? 6);
       b.cylinder(r, 0.65, 0, -0.325, 0, ice, "solid", 48);
       b.cylinder(r - 0.12, 0.08, 0, 0.04, 0, snow, "solid", 48);
@@ -372,6 +378,7 @@ export function createNorwayModel(
           Math.cos(a) * r * 0.55,
           0xa9cadc,
         );
+      }
       }
       break;
     }
@@ -487,7 +494,15 @@ export function createNorwayModel(
       return null;
   }
   const meshes = b.finish(group);
+
   group.name = `norway-${kind}`;
+  // The stationary hub overlaps the rotating arms at its outer rim. Give both
+  // surfaces distinct depth layers without moving their native collision floors.
+  if(kind==='disc'&&obj.id==='w8n3e8-harbor-goal-island'){
+    group.userData.neonSurface=obj.id;
+    group.userData.neonDepthBias=4;
+  }
+  if(kind==='disc'&&obj.id.startsWith('w8n3e7-')){group.userData.neonPath=true;group.userData.neonSurface=obj.id;group.userData.neonEdgeColors=[ice];}
   group.position.copy(obj.position);
   group.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
   group.scale.copy(obj.scale);
@@ -508,6 +523,7 @@ export function createNorwayModel(
   });
   previewNorwayModel(obj, group, 0);
   group.updateMatrixWorld(true);
+  if(detail && kind === "troll") preserveModelCollisions(group,createNorwayModel(obj,quality,false)!.group);
   return { group, meshes };
 }
 export function previewNorwayModel(

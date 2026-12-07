@@ -1,3 +1,4 @@
+import {preserveModelCollisions} from '../../rendering/CharacterModelDetail';
 import * as THREE from 'three';
 import { LondonBatch } from '../world-06/LondonModels';
 import type { LevelObjectData } from '../LevelTypes';
@@ -35,7 +36,7 @@ function deer(b: LondonBatch, group: THREE.Group) {
     b.ball(Math.sin(a)*.4, 1.65+(i%3)*.08, z, .07,.055,.07,0xe8d8ac);
   }
   b.ball(0,1.6,-.97,.15,.13,.26,cream);
-  const head = new THREE.Group(), h = new LondonBatch(); head.name='nara-deer-head'; head.position.set(0,1.78,.65);
+  const head = new THREE.Group(), h = new LondonBatch(b.characterDetail,b.characterQuality); head.name='nara-deer-head'; head.position.set(0,1.78,.65);
   h.ball(0,.23,.17,.24,.5,.28,0xad8058);
   h.ball(0,.6,.36,.28,.3,.38,0xb78b61);
   h.ball(0,.48,.66,.21,.16,.2,cream); h.ball(0,.5,.81,.09,.07,.06,dark);
@@ -106,11 +107,12 @@ function bowl(b: LondonBatch, radius: number, depth: number) {
   b.ring(radius,.12,0,.02,0,0xb6a476,true);
 }
 
-export function createNaraModel(obj: LevelObjectData, quality: string='medium'): Model | null {
+export function createNaraModel(obj: LevelObjectData, quality: string='medium', detail = true): Model | null {
   const type=String(obj.properties?.subType??''); if(!type.startsWith('nara_'))return null;
   const kind=type.slice(5),p=obj.properties??{};
   if(kind==='path') return createKyotoModel({...obj,properties:{...p,subType:'kyoto_path'}},quality);
-  const group=new THREE.Group(),b=new LondonBatch();
+  const character = detail && ["deer","mochi"].includes(kind);
+  const group=new THREE.Group(),b=new LondonBatch(character,quality);
   switch(kind) {
     case 'deer': deer(b,group); break;
     case 'cracker': {
@@ -143,7 +145,7 @@ export function createNaraModel(obj: LevelObjectData, quality: string='medium'):
         const x=side*1.8;b.ball(x,1.2,0,.5,.85,.4,side===1?0x436b7b:0xc7bfa6);b.ball(x,2.3,0,.35,.4,.34,0xccaa82);b.box(.8,.16,.7,x,2.6,0,cream);
         for(const dx of [-.23,.23])b.box(.25,.7,.3,x+dx,.35,0,dark);
       }
-      const hammer=new THREE.Group(),h=new LondonBatch();hammer.name='nara-mochi-hammer';hammer.position.set(1.3,2.1,0);
+      const hammer=new THREE.Group(),h=new LondonBatch(b.characterDetail,b.characterQuality);hammer.name='nara-mochi-hammer';hammer.position.set(1.3,2.1,0);
       h.cylinder(.065,1.7,0,.1,0,wood);h.add(new THREE.CylinderGeometry(.24,.24,.8,12).rotateZ(Math.PI/2),0xad8b5b,{x:0,y:-.72,z:0});h.finish(hammer);group.add(hammer);break;
     }
     case 'pagoda': {
@@ -220,7 +222,8 @@ export function createNaraModel(obj: LevelObjectData, quality: string='medium'):
   if(kind==='rotor'&&p.neonRotor===true)group.traverse(node=>{if(node instanceof THREE.Mesh&&node.name==='london-glow'){const old=node.material;node.material=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});if(!Array.isArray(old))old.dispose();node.castShadow=false;node.userData.graphicsNoShadow=true;}});
   for(const mesh of meshes){mesh.castShadow=kind!=='pond';mesh.receiveShadow=true;}
   group.name=`nara-${kind}`;group.position.set(obj.position.x,obj.position.y,obj.position.z);group.rotation.set(obj.rotation.x,obj.rotation.y,obj.rotation.z);group.scale.set(obj.scale.x,obj.scale.y,obj.scale.z);
-  previewNaraModel(obj,group,0);group.updateMatrixWorld(true);return {group,meshes};
+  previewNaraModel(obj,group,0);group.updateMatrixWorld(true);if(character) preserveModelCollisions(group,createNaraModel(obj,quality,false)!.group);
+  return {group,meshes};
 }
 
 /** The editor and game use the same animation poses. Dynamic solids get native colliders. */

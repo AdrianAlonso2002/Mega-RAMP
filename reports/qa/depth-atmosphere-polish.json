@@ -1,0 +1,122 @@
+[
+  {
+    "world": 1,
+    "level": 1,
+    "stage": 1,
+    "errors": [],
+    "calls": 153,
+    "triangles": 16818,
+    "fog": 0.0022,
+    "clearDistance": 90,
+    "haze": 0.46,
+    "warnings": []
+  },
+  {
+    "world": 2,
+    "level": 3,
+    "stage": 1,
+    "errors": [],
+    "calls": 118,
+    "triangles": 20540,
+    "fog": 0.002,
+    "clearDistance": 100,
+    "haze": 0.42,
+    "warnings": []
+  },
+  {
+    "world": 3,
+    "level": 4,
+    "stage": 1,
+    "errors": [],
+    "calls": 76,
+    "triangles": 16580,
+    "fog": 0.0026,
+    "clearDistance": 80,
+    "haze": 0.5,
+    "warnings": []
+  },
+  {
+    "world": 4,
+    "level": 3,
+    "stage": 1,
+    "errors": [],
+    "calls": 50,
+    "triangles": 23844,
+    "fog": 0.0024,
+    "clearDistance": 90,
+    "haze": 0.46,
+    "warnings": []
+  },
+  {
+    "world": 5,
+    "level": 3,
+    "stage": 4,
+    "errors": [],
+    "calls": 51,
+    "triangles": 38508,
+    "fog": 0.0034,
+    "clearDistance": 70,
+    "haze": 0.6,
+    "warnings": []
+  },
+  {
+    "world": 6,
+    "level": 1,
+    "stage": 1,
+    "errors": [],
+    "calls": 57,
+    "triangles": 69046,
+    "fog": 0.003,
+    "clearDistance": 85,
+    "haze": 0.54,
+    "warnings": []
+  },
+  {
+    "world": 7,
+    "level": 3,
+    "stage": 1,
+    "errors": [],
+    "calls": 92,
+    "triangles": 153280,
+    "fog": 0.002,
+    "clearDistance": 90,
+    "haze": 0.42,
+    "warnings": []
+  },
+  {
+    "world": 8,
+    "level": 4,
+    "stage": 10,
+    "errors": [],
+    "calls": 49,
+    "triangles": 46066,
+    "fog": 0.0028,
+    "clearDistance": 75,
+    "haze": 0.62,
+    "warnings": []
+  },
+  {
+    "world": 6,
+    "level": 2,
+    "stage": 1,
+    "errors": [],
+    "calls": 33,
+    "triangles": 53280,
+    "fog": 0,
+    "clearDistance": 0,
+    "haze": 0,
+    "warnings": []
+  },
+  {
+    "world": 3,
+    "level": 4,
+    "stage": 9,
+    "errors": [],
+    "calls": 120,
+    "triangles": 14492,
+    "fog": 0,
+    "clearDistance": 0,
+    "haze": 0,
+    "warnings": []
+  }
+]

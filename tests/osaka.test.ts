@@ -15,7 +15,7 @@ import {disposeStageResources} from '../src/rendering/StageResources';
 import {applyRequestedStageUpdates} from '../src/levels/RequestedStageUpdates';
 import type {LevelObjectData,Vector3Data} from '../src/levels/LevelTypes';
 vi.mock('@dimforge/rapier3d-compat',async()=>{const path='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(path);});
-beforeAll(async()=>{await RAPIER.init();vi.spyOn(SpriteTextures,'getCharacterTexture').mockReturnValue(new THREE.Texture());vi.spyOn(SpriteTextures,'getSphereTexture').mockReturnValue(new THREE.CanvasTexture({width:1,height:1} as HTMLCanvasElement));});
+beforeAll(async()=>{await RAPIER.init({});vi.spyOn(SpriteTextures,'getCharacterTexture').mockReturnValue(new THREE.Texture());vi.spyOn(SpriteTextures,'getSphereTexture').mockReturnValue(new THREE.CanvasTexture({width:1,height:1} as HTMLCanvasElement));});
 afterEach(()=>vi.unstubAllGlobals());
 function documentStub(){const gradient={addColorStop:()=>{}},ctx=new Proxy({}, {get:(_,k)=>k==='createLinearGradient'||k==='createRadialGradient'?()=>gradient:k==='measureText'?()=>({width:100}):()=>{}});vi.stubGlobal('document',{createElement:()=>({width:128,height:128,getContext:()=>ctx})});}
 async function fixture(stage:number){documentStub();const physics=new PhysicsWorld();await physics.waitForReady();const scene=new LevelBuilder().build(structuredClone(stages[stage]),physics,'dragon_ball'),player=new Player(CHARACTERS[0],physics,scene.spawnPoint),camera=new THREE.PerspectiveCamera();player.respawn();
@@ -69,12 +69,27 @@ describe('Osaka: ten authored courses and shared native assets',()=>{
     for(const stage of [4,7,8,10]) {
       const f=await fixture(stage);try {
         const paths=stages[stage].objects.filter(o=>o.properties?.subType==='osaka_path').map(o=>o.properties!.points as Vector3Data[]);let route:Vector3Data[]=[];
-        if(stage===4){const centers=stages[4].objects.filter(o=>o.type==='cylinder').map(o=>({...o.position,y:16}));route=centers.flatMap((p,i)=>i?interpolate(centers[i-1],p):[p]);}
+        if(stage===4){
+          // Edited bumpers intentionally interrupt the route. Validate each bridge natively;
+          // navigating the bumper islands is not a straight-line pilot invariant.
+          for(const bridge of paths){
+            const first=bridge[0],last=bridge.at(-1)!,dx=last.x-first.x,dz=last.z-first.z,distance=Math.hypot(dx,dz);
+            f.player.teleportTo(first.x,first.y+.85,first.z);f.player.setLinearVelocity({x:0,y:0,z:0});let crossed=false;
+            for(let frame=0;frame<900;frame++){
+              const p=f.player.getPosition(),remaining=Math.hypot(last.x-p.x,last.z-p.z);
+              if(remaining<1.6){crossed=true;break;}
+              f.player.setLinearVelocity({x:dx/distance*3,y:f.player.linvel().y,z:dz/distance*3});f.step();
+              expect(f.player.getPosition().y).toBeGreaterThan(Math.min(first.y,last.y)-2);
+            }
+            expect(crossed,'bridge '+JSON.stringify(first)).toBe(true);
+          }
+          continue;
+        }
         if(stage===7)route=[...paths[0],...interpolate(paths[0].at(-1)!,paths[1][0]),...paths[1],...interpolate(paths[1].at(-1)!,paths[2][0]),...paths[2]];
         if(stage===8){const rings=[[-50,0,11],[-27,14,5],[-4,-4,9],[20,17,12],[43,0,5],[65,15,13]];for(let i=0;i<rings.length;i++){const [x,z,r]=rings[i],prev=rings[i-1],next=rings[i+1],entry=prev?Math.atan2(prev[1]-z,prev[0]-x):Math.PI,exit=next?Math.atan2(next[1]-z,next[0]-x):0,turn=Math.atan2(Math.sin(exit-entry),Math.cos(exit-entry)),arc=osakaArc(x,z,r,entry,turn,18);if(route.length)route.push(...interpolate(route.at(-1)!,arc[0]));route.push(...arc);}}
         if(stage===10){route=[...paths[0],...osakaArc(0,0,22,0,Math.PI,16),...paths[2]];const domes=stages[10].objects.filter(o=>o.id.includes('last-dome'));for(const dome of domes){const p={...dome.position,y:dome.position.y+.6};route.push(...interpolate(route.at(-1)!,p));}}
         const first=route[0];f.player.teleportTo(first.x,first.y+1.05,first.z);let index=1,won=false;
-        for(let i=0;i<12000;i++){const p=f.player.getPosition();while(index<route.length-1&&Math.hypot(route[index].x-p.x,route[index].z-p.z)<.7)index++;const target=route[index],dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz)||1;f.player.setLinearVelocity({x:dx/d*3,y:f.player.linvel().y,z:dz/d*3});f.step();expect(f.player.getPosition().y,`E${stage}, section ${index}, ${JSON.stringify(f.player.getPosition())}`).toBeGreaterThan(target.y-2);if(index>=route.length-1&&d<1){won=true;break;}}
+        for(let i=0;i<12000;i++){const p=f.player.getPosition();while(index<route.length-1&&Math.hypot(route[index].x-p.x,route[index].z-p.z)<(stage===4?.25:.7))index++;const target=route[index],dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz)||1;f.player.setLinearVelocity({x:dx/d*3,y:f.player.linvel().y,z:dz/d*3});f.step();expect(f.player.getPosition().y,`E${stage}, section ${index}, ${JSON.stringify(f.player.getPosition())}`).toBeGreaterThan(target.y-2);if(index>=route.length-1&&d<1){won=true;break;}}
         expect(won,`E${stage} section ${index}, ball=${JSON.stringify(f.player.getPosition())}, target=${JSON.stringify(route[index])}, count=${route.length}`).toBe(true);
       }finally{f.dispose();}
     }

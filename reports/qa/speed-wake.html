@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#172b3b}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {SpeedTrail} from '/src/rendering/SpeedTrail.ts';
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#172b3b');
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(6,7,17);camera.lookAt(-1,0,0);
+scene.add(new THREE.AmbientLight(0xffffff,2));
+const finishes=['clear','bronze','green','silver','lilac','gold','red','platinum'];
+const colors=[0xffffff,0xcd7f32,0x52d69c,0xc0c0c0,0xb58aff,0xffd24a,0xff5964,0xc8f3ff];
+for(let i=0;i<8;i++){
+ const trail=new SpeedTrail(),position=new THREE.Vector3();trail.setFinish(finishes[i]);scene.add(trail.object);
+ const y=(1.5-Math.floor(i/2))*2,z=(i%2)*8-4;
+ for(let f=0;f<=120;f++){position.set(f*.3-36,y,z);trail.update(1/60,position,18,false,1);}
+ const ball=new THREE.Mesh(new THREE.SphereGeometry(.75,32,24),new THREE.MeshPhongMaterial({color:colors[i],transparent:true,opacity:.35,shininess:80}));ball.position.copy(position);scene.add(ball);
+}
+renderer.render(scene,camera);
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors:[],drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles});document.body.append(result);
+</script></body></html>

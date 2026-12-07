@@ -1,4 +1,6 @@
+import {upgradeOsloPolish} from './OsloPolish';
 import publishedEditorStages from '../editor-saved/world-08-03.json';
+import {upgradeOsloHairpin} from './OsloHairpin';
 import {registerStageSet} from '../StageRegistry';
 import {
   OSLO_NAMES,
@@ -906,5 +908,6 @@ export const WORLD_08_LEVEL_03_STAGES: Record<number, LevelData> =
 for (const [key, saved] of Object.entries(publishedEditorStages)) {
   if (key.startsWith('8_3_')) Object.assign(WORLD_08_LEVEL_03_STAGES[Number(key.split('_')[2])], structuredClone(saved));
 }
+for(const stage of Object.values(WORLD_08_LEVEL_03_STAGES)){upgradeOsloHairpin(stage);upgradeOsloPolish(stage);}
 registerStageSet(8,3,WORLD_08_LEVEL_03_STAGES);
 

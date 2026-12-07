@@ -1,3 +1,4 @@
+import {preserveModelCollisions} from '../../rendering/CharacterModelDetail';
 import * as THREE from "three";
 import {TowerClockPortal} from '../../rendering/TowerClockPortal';
 import type { LevelObjectData, Vector3Data } from "../LevelTypes";
@@ -234,7 +235,7 @@ function horse(g: THREE.Group, b: LondonBatch, index: number) {
   }
   for (let i = 0; i < 4; i++) {
     const leg = new THREE.Group(),
-      part = new LondonBatch();
+      part = new LondonBatch(b.characterDetail,b.characterQuality);
     part.box(0.28, 1.35, 0.3, 0, -0.65, 0, brown);
     part.box(0.4, 0.22, 0.5, 0, -1.35, -0.1, navy);
     part.finish(leg);
@@ -384,7 +385,7 @@ function antiqueTower(g: THREE.Group, b: LondonBatch) {
   b.cylinder(0.16, 5, 0, TOWER_HEIGHT + 16, 0, bronze);
   b.ball(0, TOWER_HEIGHT + 18.6, 0, 0.35, 0.35, 0.35, gold, "metal");
 }
-export function createBigBenModel(obj: LevelObjectData): LondonModel | null {
+export function createBigBenModel(obj: LevelObjectData, detail = true,quality = "medium"): LondonModel | null {
   const type = String(obj.properties?.subType ?? "");
   if (!type.startsWith("bigben_")) return null;
   const kind = type.slice(7),
@@ -465,7 +466,7 @@ export function createBigBenModel(obj: LevelObjectData): LondonModel | null {
     case "guard":
       for (let member = 0; member < 3; member++) {
         const troop = new THREE.Group(),
-          batch = new LondonBatch();
+          batch = new LondonBatch(detail,quality);
         troop.name = `ben-guard-member-${member}`;
         horse(troop, batch, Number(p.index ?? 0) + member);
         extraSolids.push(...batch.finish(troop));
@@ -647,6 +648,7 @@ export function createBigBenModel(obj: LevelObjectData): LondonModel | null {
   g.scale.copy(obj.scale);
   g.userData.bigBenAsset = true;
   previewBigBenActor(obj, g, 0);
+  if(detail && kind === "guard") preserveModelCollisions(g,createBigBenModel(obj,false,quality)!.group);
   return { group: g, meshes: collision ?? [...meshes, ...extraSolids] };
 }
 export function previewBigBenActor(

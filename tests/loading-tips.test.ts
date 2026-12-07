@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {WORLD_CURIOSITIES,LEVEL_CURIOSITIES,SKIN_LOADING_TIP,GENERIC_LOADING_TIP,MEDAL_LOADING_TIPS,getLoadingTips,LoadingTipPicker} from '../src/ui/LoadingTips';
+const MINIGAME_LOADING_TIP="Juega a los minijuegos: Sota, Bombas y Buscados desbloquean colores exclusivos para tu bola.";
 describe('Loading curiosities',()=>{
  it('has five real-place facts for every world and level, including the completed owner-supplied locations',()=>{
   expect(Object.keys(WORLD_CURIOSITIES)).toHaveLength(8);expect(Object.keys(LEVEL_CURIOSITIES)).toHaveLength(32);
@@ -7,7 +8,7 @@ describe('Loading curiosities',()=>{
    expect(WORLD_CURIOSITIES[w]).toHaveLength(5);expect(new Set(WORLD_CURIOSITIES[w]).size).toBe(5);
    const key=`${w}_${l}`,count=5;
    expect(LEVEL_CURIOSITIES[key]).toHaveLength(count);expect(new Set(LEVEL_CURIOSITIES[key]).size).toBe(count);
-   const tips=getLoadingTips(w,l);expect(tips).toHaveLength(7+count+MEDAL_LOADING_TIPS.length);expect(new Set(tips).size).toBe(7+count+MEDAL_LOADING_TIPS.length);expect(tips).toContain(SKIN_LOADING_TIP);expect(tips).toContain(GENERIC_LOADING_TIP);
+   const tips=getLoadingTips(w,l);expect(tips).toHaveLength(8+count+MEDAL_LOADING_TIPS.length);expect(new Set(tips).size).toBe(8+count+MEDAL_LOADING_TIPS.length);expect(tips).toContain(SKIN_LOADING_TIP);expect(tips).toContain(GENERIC_LOADING_TIP);
    for(const tip of tips){expect(tip.length).toBeLessThan(230);expect(tip).not.toMatch(/[<>]/);}
   }
  });
@@ -22,7 +23,7 @@ describe('Loading curiosities',()=>{
    'El Arroyo Grande pasa cerca de Calle Río Tajo.'
   ]);
   expect(LEVEL_CURIOSITIES['3_1']).toHaveLength(5);
-  expect(getLoadingTips(3,1)).toEqual([...WORLD_CURIOSITIES[3],...LEVEL_CURIOSITIES['3_1'],...MEDAL_LOADING_TIPS,SKIN_LOADING_TIP,GENERIC_LOADING_TIP]);
+  expect(getLoadingTips(3,1)).toEqual([...WORLD_CURIOSITIES[3],...LEVEL_CURIOSITIES['3_1'],...MEDAL_LOADING_TIPS,MINIGAME_LOADING_TIP,SKIN_LOADING_TIP,GENERIC_LOADING_TIP]);
  });
  it('uses the supplied local details only for their corresponding places',()=>{
   expect(LEVEL_CURIOSITIES['1_3']).toContain('El polideportivo de Villamanta fue arrasado por la DANA.');
@@ -43,6 +44,6 @@ describe('Loading curiosities',()=>{
  });
  it('keeps an independent bag for each destination and has a safe fallback',()=>{
   const picker=new LoadingTipPicker(()=>0),a=picker.next(6,3);picker.next(1,2);expect(picker.next(6,3)).not.toBe(a);
-  expect(getLoadingTips(99,99)).toEqual([...MEDAL_LOADING_TIPS,SKIN_LOADING_TIP,GENERIC_LOADING_TIP]);
+  expect(getLoadingTips(99,99)).toEqual([...MEDAL_LOADING_TIPS,MINIGAME_LOADING_TIP,SKIN_LOADING_TIP,GENERIC_LOADING_TIP]);
  });
 });

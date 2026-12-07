@@ -1,0 +1,210 @@
+{
+  "externalReferences": [],
+  "files": [
+    {
+      "path": "scripts/apply_complete_assembly.js",
+      "bytes": 32005,
+      "sha256": "d5345685b5f1b10413ef13a38095fda28e4a2225ab93a74f143b3123a04253db",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/build_methods_map.js",
+      "bytes": 1912,
+      "sha256": "5630f9bb1289057098483aa187b88fef51239b55c6efe40b83fc21943fcb0919",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/build_verified_blocks.js",
+      "bytes": 3174,
+      "sha256": "22fe05dfc90ef3355426ac5e3fa29ad522a88b6d4d030edda52bf2257aee7236",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/check_18261.js",
+      "bytes": 757,
+      "sha256": "d2ae36e3e3247f52a4da9ffca35b5820d1ccf3bc6087728dd5ded249f3e9a997",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/check_6990.js",
+      "bytes": 212,
+      "sha256": "24f50dcdf27de4f1ed086b7f5bf3bc81886ff9ba0e6b242e4c06ca40b28b50f2",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/check_7966.js",
+      "bytes": 772,
+      "sha256": "0d05de540fbc31fb0b28d872d2494ec4c8b51e433611266fba1621ffd2849b8e",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/check_chunk_symbols.js",
+      "bytes": 1273,
+      "sha256": "7a22675f51bddc0cf20080f3aa6ee11ad0045557b326db48ff3d07f35d075221",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/check_water.js",
+      "bytes": 787,
+      "sha256": "bfe106accc77ea37ac60ebb258aee0566dd6e52a3e2cb2104b07a1ea83e90a9f",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/extract_all_methods.js",
+      "bytes": 1632,
+      "sha256": "09ab8ef17b68bef19fabd02df3e9205c3e65c09a65ce7f8929f907e622203cef",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/extracted_methods.json",
+      "bytes": 302052,
+      "sha256": "085686e44a4b4363620f6bbd70f2b63894000000c069e2902885cf7986eab176",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/extracted_step_map.json",
+      "bytes": 421231,
+      "sha256": "0b092bb6181afa5ae3424409faaed250dcf0d115793a34f8549fd84c342e9f86",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/find_cluster_def.js",
+      "bytes": 1017,
+      "sha256": "c04f4b01c687c109857a0f510841e5cdb73cbc3b850a5503ca4581b0cb5419f4",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/find_clusters.js",
+      "bytes": 935,
+      "sha256": "6c683c50ddc2802d4561b108a4d11246fa3c250d9a41f6140b516e4dace7dd2d",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/find_method_body.js",
+      "bytes": 1255,
+      "sha256": "95118d23b974050c82d422df33be6e6972d1a1328541eb852012c7a24c25f6e6",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/find_portal.js",
+      "bytes": 922,
+      "sha256": "c4aa43af95bebef83e6188fbe5852e827ef0460c1f2859f2aaafce24b1e7b687",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/find_shared_def.js",
+      "bytes": 867,
+      "sha256": "877d4485118a476d47281644c247035b166fe687b1cd111f9467234b7871a804",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/inspect_13717.js",
+      "bytes": 603,
+      "sha256": "3560b37b070fe61ea0a150bafbe8e4695aaad418799c0cfdacbeabc661a2d8d9",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/inspect_extracted.js",
+      "bytes": 1208,
+      "sha256": "3cdce3c40db734f1e7b5f37eb9d41cd97e57ac6e8eaa3b19f2144160b66814d7",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/inspect_levelbuilder.cjs",
+      "bytes": 371,
+      "sha256": "a924a51e3b1195209aaca55828746a2aea6974aeb4e65cfd2660b6c0fd35a090",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/inspect_step.js",
+      "bytes": 1206,
+      "sha256": "e5c29f05d5ae4e555fd9e05dbeae6ff9045c46ea1f4ad8adcb1d1b699c32bd75",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/list_all_steps_methods.js",
+      "bytes": 1193,
+      "sha256": "fa295bd08214cd93984eee62dcfd540939227b8fe07d19d14ad046184c13423f",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/list_exact_order.js",
+      "bytes": 376,
+      "sha256": "bcbd077e62406c00fffe74cd118d549f9b74916efcd543b89c95a7acd5ffd943",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/methods_found.txt",
+      "bytes": 6474,
+      "sha256": "405ad36e74ee8a17630340b874a89036a79eec2c56f365e6335f4bcbc282a010",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/reassemble_builder.js",
+      "bytes": 4249,
+      "sha256": "89effe6b91fda99b19324aef19e483168c13fc65ca715c70e7bcca0ccfd276dc",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/slice_all_methods.js",
+      "bytes": 6836,
+      "sha256": "b52947a054b2f00fc170168e9d79978372bf5c932d584c10a3e4ed385f969683",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/slice_methods.js",
+      "bytes": 1562,
+      "sha256": "e56abc127348de5a95f8c9e299175c6ad14dd2a7fa7e42fa3ff6e8262526bf7f",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_find_body.js",
+      "bytes": 2498,
+      "sha256": "9e73c3d997f5998d314d07b050c81ad04335a4ff0be9d85dbb250989608a8e1e",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_instanceof.js",
+      "bytes": 1289,
+      "sha256": "5aeff455169dc4b0d549b97994ad193343183313bc849ae96de8c619db749628",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_print.js",
+      "bytes": 634,
+      "sha256": "b6f654e2e5bde7546db7cf71aa911a6f0f7caa09505c507bb1a7b1bf445bb87d",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_proper_steps.js",
+      "bytes": 3276,
+      "sha256": "bfa5594c18652964d2b49fe87d6792b5c9342cb080fc6c98ec8ba12cea6ad75b",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_reassembly.js",
+      "bytes": 29259,
+      "sha256": "b4b1d6956e66d94db427415f5733a66495e2ec90088cef86eb175f7bdc7888fa",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/test_ts_ast.js",
+      "bytes": 1096,
+      "sha256": "aefc9f87a815694e4c996717d800f0e7b9d2033bc6da19ff27205189a1a86311",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "scripts/three_symbol_map.json",
+      "bytes": 1135,
+      "sha256": "e586246c8cf28541d41f53c3b09240a62e0fe121ca0ee296d9102b7e3ca06d4e",
+      "reason": "Historical reconstruction/inspection utility tied to old logs, line numbers or a removed build bundle; no external references."
+    },
+    {
+      "path": "src/levels/StageBudgets.json.tmp",
+      "bytes": 12794,
+      "sha256": "d1bc7e82034d848db17de0438f8c1dcf6196058dcac34aaee81fa4154ac81b5e",
+      "reason": "Orphaned fixed-name temporary file; current sync uses unique atomic temporary files."
+    }
+  ],
+  "totalBytes": 846862
+}

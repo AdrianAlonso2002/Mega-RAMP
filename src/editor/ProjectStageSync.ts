@@ -1,5 +1,14 @@
+import {upgradeOsloPolish} from '../levels/world-08/OsloPolish';
+import {upgradeAuroraStairs} from '../levels/world-08/AuroraStairs';
+import {upgradeAuroraDescent} from '../levels/world-08/AuroraDescent';
+import {upgradeAuroraBypass} from '../levels/world-08/AuroraBypass';
+import {upgradeAuroraGears} from '../levels/world-08/AuroraGears';
+import {upgradeAuroraSpiral} from '../levels/world-08/AuroraSpiral';
 import {stageStorage} from '../storage/StageStorage';
 import {upgradeTokyoPinball} from '../levels/world-07/PinballLayout';
+import {upgradeFjordCrossings} from '../levels/world-08/FjordCrossings';
+import {upgradeFjordMechanics} from '../levels/world-08/FjordMechanics';
+import {upgradeOsloHairpin} from '../levels/world-08/OsloHairpin';
 
 // Injected by Vite only in development. Production never exposes a write endpoint.
 let pending = false;
@@ -11,10 +20,17 @@ async function sync(): Promise<void> {
   try {
     const stages = Object.keys(localStorage).filter(key=>/^custom_stage_\d+_\d+_\d+$/.test(key)).sort().flatMap(key=>{
       const data=JSON.parse(stageStorage.getItem(key) ?? 'null');
-      if(data&&upgradeTokyoPinball(data))stageStorage.setItem(key,JSON.stringify(data));
+      if(data){const pinball=upgradeTokyoPinball(data),fjords=upgradeFjordCrossings(data),motion=upgradeFjordMechanics(data),oslo=upgradeOsloHairpin(data),polish=upgradeOsloPolish(data),stairs=upgradeAuroraStairs(data),descent=upgradeAuroraDescent(data),bypass=upgradeAuroraBypass(data),gears=upgradeAuroraGears(data),spiral=upgradeAuroraSpiral(data);if(pinball||fjords||motion||oslo||polish||stairs||descent||bypass||gears||spiral)stageStorage.setItem(key,JSON.stringify(data));}
       return data && (data.customSaved || data.properties?.userSaved || data.objects?.some((o:{id:string})=>o.id?.startsWith('obj-custom'))) ? [data] : [];
     });
-    const response=await fetch('/__editor-stage-sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stages})});
+    const body=JSON.stringify({stages});
+    let response:Response;
+    for(let attempt=0;;attempt++){
+      response=await fetch('/__editor-stage-sync',{method:'POST',headers:{'Content-Type':'application/json'},body});
+      if(response.status!==503||attempt===2)break;
+      await response.text();
+      await new Promise(resolve=>setTimeout(resolve,1000));
+    }
     if(!response.ok)throw Error(await response.text());
     const result=await response.json();
     document.documentElement.dataset.projectStages=String(result.stages);

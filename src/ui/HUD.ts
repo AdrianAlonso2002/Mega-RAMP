@@ -154,6 +154,7 @@ export class HUD {
   hideTimeout():void {this.timeoutCard.hidden=true;}
 
   setStageInfo(world: number, level: number, stage: number, maxCollectibles = 10, stageName?: string): void {
+    this.setMechanicHint(null);
     const stageCode = `M${world}-N${level}-E${stage}`;
     if (stageName) {
       this.stageEl.innerHTML = `<span class="hud-stage-code">${stageCode}</span><span class="hud-stage-sep">:</span><span class="hud-stage-name">${stageName}</span>`;
@@ -219,10 +220,10 @@ export class HUD {
   /**
    * Activates or deactivates the underwater / submerged fluid camera overlay tint
    */
-  setUnderwater(active: boolean, fluidType: "water" | "honey" | "lava" = "water"): void {
+  setUnderwater(active: boolean, fluidType: "water" | "honey" = "water"): void {
     if (!this.underwaterOverlay) return;
     if (active) {
-      this.underwaterOverlay.classList.remove("fluid-water", "fluid-honey", "fluid-lava");
+      this.underwaterOverlay.classList.remove("fluid-water", "fluid-honey");
       this.underwaterOverlay.classList.add(`fluid-${fluidType}`);
       this.underwaterOverlay.classList.add("active");
     } else {

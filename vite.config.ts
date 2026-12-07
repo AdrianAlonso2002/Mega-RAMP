@@ -5,6 +5,8 @@ import {editorStageFragments} from './scripts/editor-stage-fragments';
 export default defineConfig({
   plugins: [editorStageSync(),editorStageFragments()],
   base: "./",
+  // Compat already ships a self-contained ESM/WASM bundle; use its patched initializer directly.
+  optimizeDeps:{exclude:["@dimforge/rapier3d-compat"]},
   build: {
     target: "es2022",
     sourcemap: false,

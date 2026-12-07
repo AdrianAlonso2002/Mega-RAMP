@@ -1,0 +1,177 @@
+{
+  "quality": "medium",
+  "vertexDefinition": "Sum of position attribute counts per rendered mesh; instanced parts multiplied by their instance count. Includes UV/normal seams, not welded topological points.",
+  "rows": [
+    {
+      "name": "Toro",
+      "beforeVertices": 829,
+      "afterVertices": 2538,
+      "beforeTriangles": 626,
+      "afterTriangles": 2544,
+      "beforeMeshes": 23,
+      "afterMeshes": 23
+    },
+    {
+      "name": "Cojo",
+      "beforeVertices": 419,
+      "afterVertices": 1577,
+      "beforeTriangles": 288,
+      "afterTriangles": 1776,
+      "beforeMeshes": 13,
+      "afterMeshes": 14
+    },
+    {
+      "name": "Socorrista",
+      "beforeVertices": 377,
+      "afterVertices": 1493,
+      "beforeTriangles": 272,
+      "afterTriangles": 1800,
+      "beforeMeshes": 11,
+      "afterMeshes": 12
+    },
+    {
+      "name": "Perro",
+      "beforeVertices": 614,
+      "afterVertices": 1780,
+      "beforeTriangles": 404,
+      "afterTriangles": 2004,
+      "beforeMeshes": 19,
+      "afterMeshes": 19
+    },
+    {
+      "name": "Niña 1",
+      "beforeVertices": 743,
+      "afterVertices": 2097,
+      "beforeTriangles": 800,
+      "afterTriangles": 2624,
+      "beforeMeshes": 15,
+      "afterMeshes": 16
+    },
+    {
+      "name": "Niña 2",
+      "beforeVertices": 743,
+      "afterVertices": 2097,
+      "beforeTriangles": 800,
+      "afterTriangles": 2624,
+      "beforeMeshes": 15,
+      "afterMeshes": 16
+    },
+    {
+      "name": "Turrón",
+      "beforeVertices": 604,
+      "afterVertices": 1995,
+      "beforeTriangles": 396,
+      "afterTriangles": 2236,
+      "beforeMeshes": 19,
+      "afterMeshes": 23
+    },
+    {
+      "name": "Niño 1",
+      "beforeVertices": 470,
+      "afterVertices": 1510,
+      "beforeTriangles": 510,
+      "afterTriangles": 1880,
+      "beforeMeshes": 10,
+      "afterMeshes": 11
+    },
+    {
+      "name": "Niño 2",
+      "beforeVertices": 338,
+      "afterVertices": 1576,
+      "beforeTriangles": 328,
+      "afterTriangles": 2100,
+      "beforeMeshes": 8,
+      "afterMeshes": 9
+    },
+    {
+      "name": "Litos",
+      "beforeVertices": 6636,
+      "afterVertices": 7956,
+      "beforeTriangles": 7504,
+      "afterTriangles": 10384,
+      "beforeMeshes": 96,
+      "afterMeshes": 24
+    },
+    {
+      "name": "Pareja Real Madrid",
+      "beforeVertices": 2565,
+      "afterVertices": 3526,
+      "beforeTriangles": 2924,
+      "afterTriangles": 4732,
+      "beforeMeshes": 36,
+      "afterMeshes": 12
+    },
+    {
+      "name": "Patrullero",
+      "beforeVertices": 860,
+      "afterVertices": 1998,
+      "beforeTriangles": 900,
+      "afterTriangles": 2500,
+      "beforeMeshes": 13,
+      "afterMeshes": 14
+    },
+    {
+      "name": "Mafalda",
+      "beforeVertices": 1288,
+      "afterVertices": 4113,
+      "beforeTriangles": 1784,
+      "afterTriangles": 6832,
+      "beforeMeshes": 3,
+      "afterMeshes": 3
+    },
+    {
+      "name": "Gaviota",
+      "beforeVertices": 315,
+      "afterVertices": 1306,
+      "beforeTriangles": 382,
+      "afterTriangles": 2112,
+      "beforeMeshes": 3,
+      "afterMeshes": 3
+    },
+    {
+      "name": "Vaca",
+      "beforeVertices": 7710,
+      "afterVertices": 3984,
+      "beforeTriangles": 2570,
+      "afterTriangles": 7538,
+      "beforeMeshes": 6,
+      "afterMeshes": 6
+    },
+    {
+      "name": "Guardia",
+      "beforeVertices": 23328,
+      "afterVertices": 9948,
+      "beforeTriangles": 7776,
+      "afterTriangles": 19176,
+      "beforeMeshes": 15,
+      "afterMeshes": 15
+    },
+    {
+      "name": "Ciervo",
+      "beforeVertices": 13416,
+      "afterVertices": 3992,
+      "beforeTriangles": 4472,
+      "afterTriangles": 7404,
+      "beforeMeshes": 2,
+      "afterMeshes": 2
+    },
+    {
+      "name": "Mochi",
+      "beforeVertices": 2988,
+      "afterVertices": 1688,
+      "beforeTriangles": 996,
+      "afterTriangles": 3076,
+      "beforeMeshes": 2,
+      "afterMeshes": 2
+    },
+    {
+      "name": "Trol",
+      "beforeVertices": 4608,
+      "afterVertices": 2406,
+      "beforeTriangles": 1536,
+      "afterTriangles": 4704,
+      "beforeMeshes": 2,
+      "afterMeshes": 2
+    }
+  ]
+}

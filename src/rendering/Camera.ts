@@ -17,6 +17,16 @@ export class Camera {
   private readonly smoothedTarget = new THREE.Vector3();
   private isInitialized = false;
 
+  private readonly baseFov=56;
+  private effectsIntensity=1;
+  setEffectsIntensity(value:number):void{this.effectsIntensity=THREE.MathUtils.clamp(value,0,1);}
+  private updateSpeedFov(velocity:THREE.Vector3,delta:number):void{
+    const fixed=this.sideView||this.busView||this.naraTrainView||this.cannonScene||this.museumChase||this.isCinematicTram||this.canoeCinematic;
+    const factor=this.effectsIntensity<=.3||fixed?0:this.effectsIntensity;
+    const target=this.baseFov+6*THREE.MathUtils.smoothstep(Math.hypot(velocity.x,velocity.y,velocity.z),10,30)*factor;
+    const next=fixed?this.baseFov:this.object.fov+(target-this.object.fov)*(delta===0?1:1-Math.exp(-3*delta));
+    if(Math.abs(next-this.object.fov)>.0001){this.object.fov=next;this.object.updateProjectionMatrix();}
+  }
   private distance = 6.5;
   private height = 3.2;
   private yaw = 0; // Horizontal rotation angle in radians
@@ -365,6 +375,7 @@ export class Camera {
   }
 
   snapTo(target: THREE.Vector3, collidableMeshes?: THREE.Object3D[],preservePose=false): void {
+    this.object.fov=this.baseFov;this.object.updateProjectionMatrix();
     if(this.sideView){this.sideViewInitialized=false;this.followSideView(target,0);return;}
     this.armReleaseDelay=preservePose ? .18 : 0;
     if(this.busView){this.busViewInitialized=false;this.followBus(0);return;}
@@ -419,6 +430,7 @@ export class Camera {
     collidableMeshes?: THREE.Object3D[],
     horizontalInput=0
   ): void {
+    this.updateSpeedFov(velocity,delta);
     if(this.sideView){this.followSideView(target,delta);return;}
     if(this.busView){this.followBus(delta);return;}
     if(this.naraTrainView) {

@@ -1,3 +1,4 @@
+import {attachNorwayPreviewAnchors} from '../levels/world-08/NorwayPreviewAnchors';
 import {trimCachopoSurfaces} from '../levels/world-05/CachopoSurfaces';
 import {isCachopoStage,cachopoPivot,poseCachopo} from '../levels/world-05/CachopoMotion';
 import {decorationHasCollision} from "../levels/DecorationCollision";
@@ -19,7 +20,7 @@ import {bikeWheelPose} from '../levels/BikeCourse';
 import {sellaGoalWidth} from '../levels/world-05/SellaCanoeTuning';
 import type { LevelData, LevelObjectData,Vector3Data } from "../levels/LevelTypes";
 import { LevelGenerator } from "../levels/LevelGenerator";
-import { getBakedStage } from "../levels/BakedStages";
+import {getRegisteredStage,loadLevelStages,stageMetadata} from "../levels/StageRegistry";
 import {preferPublishedStage,publishedStageVersion} from '../levels/PublishedStageVersion';
 import { WORLDS, getWorldById, getWorldBGMTrack } from "../levels/WorldDefinitions";
 import { SpriteTextures, type WorldBlockSet } from "../rendering/SpriteTextures";
@@ -47,7 +48,7 @@ import {previewTokyoModel} from '../levels/world-07/TokyoModels';
 import {OSAKA_DECORATIONS} from '../levels/world-07/OsakaRoutes';
 import {previewBigBenActor} from '../levels/world-06/BigBenModels';
 import {previewOxfordActor,createOxfordSkyGoal} from "../levels/world-06/OxfordModels";
-import {LONDON_DECORATIONS,CHRISTMAS_DECORATIONS} from "../levels/world-06/level-01-stages";
+import {LONDON_DECORATIONS,CHRISTMAS_DECORATIONS} from "../levels/world-06/LondonCatalog";
 import {buildRiverFrames,sampleSellaRiver,type RiverFrame} from "../levels/world-05/SellaRiver";
 import { AudioManager } from "../audio/AudioManager";
 
@@ -66,6 +67,9 @@ export interface StageSnapshot {
 }
 
 export class LevelEditor {
+  readonly ready:Promise<void>;
+  private disposed=false;
+  private stageLoadVersion=0;
   private cachopoPreviewPivot?: THREE.Vector3;
   private readonly container: HTMLElement;
   private readonly scene: THREE.Scene;
@@ -75,7 +79,7 @@ export class LevelEditor {
   private covadongaPreviewRoad?:{points:Vector3Data[];frames:RiverFrame[];width:number};
   private readonly audio = AudioManager.getInstance();
 
-  private levelData: LevelData;
+  private levelData!: LevelData;
   private currentWorld = 1;
   private currentLevel = 1;
   private currentStage = 1;
@@ -113,7 +117,8 @@ export class LevelEditor {
     private readonly callbacks: EditorCallbacks,
     initialWorld = 1,
     initialLevel = 1,
-    initialStage = 1
+    initialStage = 1,
+    private readonly collectibleId = "pan"
   ) {
     this.scene = scene;
     this.camera = camera;
@@ -123,6 +128,17 @@ export class LevelEditor {
     this.currentLevel = initialLevel;
     this.currentStage = initialStage;
 
+    // Create editor UI overlay
+    this.container = document.createElement("div");
+    this.container.className = "editor-ui";
+    root.appendChild(this.container);
+
+    this.scene.add(this.editorGroup);
+
+    this.setupOrbitControls();
+    this.setupKeyboardShortcuts();
+    this.ready=loadLevelStages(initialWorld,initialLevel).then(()=>{
+      if(this.disposed)return;
     LevelEditor.syncOfficialStagesIfNeeded();
     this.levelData = applyRequestedStageUpdates(
       this.getOrUpdateStageData(this.currentWorld, this.currentLevel, this.currentStage),
@@ -138,17 +154,9 @@ export class LevelEditor {
       this.levelData.level || this.currentLevel
     );
 
-    // Create editor UI overlay
-    this.container = document.createElement("div");
-    this.container.className = "editor-ui";
-    root.appendChild(this.container);
 
-    this.scene.add(this.editorGroup);
-
-    this.setupOrbitControls();
-    this.setupKeyboardShortcuts();
-    this.render3DObjects();
-    this.renderUI();
+      this.render3DObjects();this.renderUI();
+    });
   }
 
   getCurrentWorld(): number {
@@ -1612,7 +1620,7 @@ export class LevelEditor {
       return LevelBuilder.createBoyMesh("medium", Boolean(obj.properties?.isBoy2)).group;
     }
     if (v === "turron_cat" || mov === "turron_cat") {
-      return LevelBuilder.createDogMesh("medium", 1, "#ff9800").group;
+      return LevelBuilder.createDogMesh("medium", 1, "#ff9800", true).group;
     }
     if (v === "emt_bus_35" || mov === "emt_bus_35" || v === "emt_bus_34" || mov === "emt_bus_34") {
       const isB34 = v === "emt_bus_34" || mov === "emt_bus_34";
@@ -1805,18 +1813,7 @@ export class LevelEditor {
       return group;
     }
     if (v === "lifeguard_sweeper" || mov === "lifeguard_sweeper") {
-      const group = new THREE.Group();
-      const redMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 });
-      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
-      const broomMat = new THREE.MeshStandardMaterial({ color: 0xfbc02d, roughness: 0.8 });
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.8), whiteMat);
-      torso.position.y = 1.8;
-      const shorts = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.8, 0.82), redMat);
-      shorts.position.y = 0.8;
-      const broom = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.35, 0.5), broomMat);
-      broom.position.set(0, 0.4, 1.2);
-      group.add(torso, shorts, broom);
-      return group;
+      return LevelBuilder.createLifeguardSweeperMesh("medium").group;
     }
     if (v === "sea_urchin" || mov === "sea_urchin") {
       const group = new THREE.Group();
@@ -1990,12 +1987,7 @@ export class LevelEditor {
     this.cachopoPreviewPivot=isCachopoStage(this.levelData)?cachopoPivot(this.levelData):undefined;
     this.movingObjects = [];
 
-    // Editor lighting to ensure materials look vibrant
-    const ambient = new THREE.AmbientLight(0xffffff, 0.7);
-    this.editorGroup.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    dirLight.position.set(20, 40, 20);
-    this.editorGroup.add(dirLight);
+    // The host scene supplies the same world lighting as gameplay.
 
     const isLargeStage = (this.currentWorld === 4 && this.currentLevel === 4);
     const gridSize = isLargeStage ? 160 : 80;
@@ -2199,7 +2191,7 @@ export class LevelEditor {
         mesh = bMesh;
       } else if (obj.type === "collectible") {
         const group = new THREE.Group();
-        const sprite = new CollectibleVisual('pan','medium');
+        const sprite = new CollectibleVisual(this.collectibleId,'medium');
         sprite.renderOrder = 1;
         group.add(sprite);
 
@@ -2318,21 +2310,6 @@ export class LevelEditor {
           );
         }
         mesh = boxMesh;
-      } else if (obj.type === "lava") {
-        const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-        const lavaMat = new THREE.MeshStandardMaterial({
-          color: 0xff3300,
-          emissive: isSelected ? new THREE.Color(0xff9900) : new THREE.Color(0xff2200),
-          emissiveIntensity: 0.85,
-          roughness: 0.35,
-          metalness: 0.2
-        });
-        const boxMesh = new THREE.Mesh(geo, lavaMat);
-        if (isSelected) {
-          const edges = new THREE.EdgesGeometry(geo);
-          boxMesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffd700, linewidth: 2 })));
-        }
-        mesh = boxMesh;
       } else if (obj.type === "decoration") {
         const decRes = LevelBuilder.createDecorationMesh(obj, "medium", {world:this.currentWorld,level:this.currentLevel});
         mesh = decRes.group;
@@ -2447,8 +2424,11 @@ export class LevelEditor {
         : obj.position.y;
       const posZ = obj.position.z;
 
-      mesh.position.set(posX, posY, posZ);
-      mesh.rotation.set(Number(obj.properties?.pitch ?? obj.rotation.x), obj.rotation.y, obj.rotation.z, "YXZ");
+      // Shared decoration factories own their transforms and Euler order, including phase-zero poses.
+      if(obj.type!=="decoration"){
+        mesh.position.set(posX, posY, posZ);
+        mesh.rotation.set(Number(obj.properties?.pitch ?? obj.rotation.x), obj.rotation.y, obj.rotation.z, "YXZ");
+      }
 
       if(obj.properties?.covadongaAction==="cannonGoal") mesh.scale.copy(obj.scale);
       mesh.userData = { ...mesh.userData,objectIndex: idx };
@@ -2554,6 +2534,11 @@ export class LevelEditor {
       if(this.currentWorld===7&&(this.currentLevel===3||this.currentLevel===4)&&['platform','ramp','cylinder','moving-platform','rotating-platform'].includes(obj.type)){mesh.userData.neonSurface=obj.id;if(['platform','ramp','cylinder'].includes(obj.type))mesh.userData.neonPath=true;}
       this.editorGroup.add(mesh);
     });
+    if(this.currentWorld===8){
+      const models=new Map<string,THREE.Object3D>();
+      for(const child of this.editorGroup.children){const object=this.levelData.objects[child.userData.objectIndex];if(object)models.set(object.id,child);}
+      attachNorwayPreviewAnchors(this.levelData.objects,id=>models.get(id),true);
+    }
     if(this.currentWorld===5&&this.currentLevel===1) {
       if(this.currentStage===10)trimCachopoSurfaces(this.editorGroup.children.filter(child=>child instanceof THREE.Mesh&&this.levelData.objects[child.userData.objectIndex]?.properties?.asturiasFinish) as THREE.Mesh[]);
       stabilizeNeonSurfaces(this.editorGroup);
@@ -2567,696 +2552,14 @@ export class LevelEditor {
   }
 
   static syncOfficialStagesIfNeeded(): void {
+    // Legacy histories are retired without eagerly loading or rewriting other worlds.
     retireStageHistory();
-    if (typeof localStorage === "undefined") return;
-    const SYNC_KEY = "megaramp_w1_l1_sync_restored_v1";
-    if (localStorage.getItem(SYNC_KEY) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        const baked = getBakedStage(1, 1, s);
-        if (baked) {
-          localStorage.setItem(`custom_stage_1_1_${s}`, JSON.stringify(baked));
-        }
-      }
-      const busBaked = getBakedStage(1, 2, 1);
-      if (busBaked) {
-        localStorage.setItem("custom_stage_1_2_1", JSON.stringify(busBaked));
-      }
-      localStorage.setItem(SYNC_KEY, "true");
-    }
-
-    const SYNC_KEY_W1L2 = "megaramp_w1_l2_sync_stages_v2";
-    if (localStorage.getItem(SYNC_KEY_W1L2) !== "true") {
-      for (let s = 2; s <= 10; s++) {
-        const baked = getBakedStage(1, 2, s);
-        if (baked) {
-          localStorage.setItem(`custom_stage_1_2_${s}`, JSON.stringify(baked));
-          const snapshotsKey = `stage_snapshots_1_2_${s}`;
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}`,
-            timestamp: Date.now(),
-            dateStr: "Oficial",
-            name: baked.name,
-            data: baked
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W1L2, "true");
-    }
-
-    const SYNC_KEY_W1L3 = "megaramp_w1_l3_restore_user_stages_v3";
-    if (localStorage.getItem(SYNC_KEY_W1L3) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        const baked = getBakedStage(1, 3, s);
-        if (baked) {
-          localStorage.setItem(`custom_stage_1_3_${s}`, JSON.stringify(baked));
-          const snapshotsKey = `stage_snapshots_1_3_${s}`;
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}`,
-            timestamp: Date.now(),
-            dateStr: s === 9 ? "Pala Nueva" : "Restaurado",
-            name: baked.name,
-            data: baked
-          };
-          const raw = localStorage.getItem(snapshotsKey);
-          let list: StageSnapshot[] = [];
-          if (raw) {
-            try { list = JSON.parse(raw); } catch {}
-          }
-          list.unshift(snap);
-          if (list.length > 4) list = list.slice(0, 4);
-          localStorage.setItem(snapshotsKey, JSON.stringify(list));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W1L3, "true");
-    }
-
-    const SYNC_KEY_W1L4 = "megaramp_w1_l4_init_stages_v1";
-    if (localStorage.getItem(SYNC_KEY_W1L4) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        // Safe sync: Only set if user hasn't created custom edits for this stage!
-        if (!localStorage.getItem(`custom_stage_1_4_${s}`)) {
-          const baked = getBakedStage(1, 4, s);
-          if (baked) {
-            localStorage.setItem(`custom_stage_1_4_${s}`, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_1_4_${s}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}`,
-              timestamp: Date.now(),
-              dateStr: "Oficial",
-              name: baked.name,
-              data: baked
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W1L4, "true");
-    }
-
-    const SYNC_KEY_W1L4_POLISH = "megaramp_w1_l4_polish_stages_v2";
-    if (localStorage.getItem(SYNC_KEY_W1L4_POLISH) !== "true") {
-      const polishStages = [4, 6, 8, 10];
-      for (const s of polishStages) {
-        const baked = getBakedStage(1, 4, s);
-        if (baked) {
-          localStorage.setItem(`custom_stage_1_4_${s}`, JSON.stringify(baked));
-          const snapshotsKey = `stage_snapshots_1_4_${s}`;
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}`,
-            timestamp: Date.now(),
-            dateStr: "Mejora Oficial",
-            name: baked.name,
-            data: baked
-          };
-          const raw = localStorage.getItem(snapshotsKey);
-          let list: StageSnapshot[] = [];
-          if (raw) {
-            try { list = JSON.parse(raw); } catch {}
-          }
-          list.unshift(snap);
-          if (list.length > 4) list = list.slice(0, 4);
-          localStorage.setItem(snapshotsKey, JSON.stringify(list));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W1L4_POLISH, "true");
-    }
-
-    const SYNC_KEY_W2L1 = "megaramp_w2_l1_init_stages_v1";
-    if (localStorage.getItem(SYNC_KEY_W2L1) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        if (!localStorage.getItem(`custom_stage_2_1_${s}`)) {
-          const baked = getBakedStage(2, 1, s);
-          if (baked) {
-            localStorage.setItem(`custom_stage_2_1_${s}`, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_2_1_${s}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}`,
-              timestamp: Date.now(),
-              dateStr: "Oficial",
-              name: baked.name,
-              data: baked
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W2L1, "true");
-    }
-
-    const SYNC_KEY_W2L1_V4 = "megaramp_w2_l1_master_arpon_lagoon_v4";
-    if (localStorage.getItem(SYNC_KEY_W2L1_V4) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        const baked = getBakedStage(2, 1, s);
-        if (baked) {
-          const customKey = `custom_stage_2_1_${s}`;
-          const currentCustom = localStorage.getItem(customKey);
-          let shouldUpdate = !currentCustom || s === 2;
-          if (currentCustom && s === 2) {
-            try {
-              const p = JSON.parse(currentCustom);
-              if (!p.objects?.some((o: any) => o.id === "w2s2-lagoon-water")) {
-                shouldUpdate = true;
-              }
-            } catch {
-              shouldUpdate = true;
-            }
-          }
-          if (shouldUpdate) {
-            localStorage.setItem(customKey, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_2_1_${s}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}`,
-              timestamp: Date.now(),
-              dateStr: "Oficial",
-              name: baked.name,
-              data: baked
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W2L1_V4, "true");
-    }
-
-    const SYNC_KEY_W3L4_S8 = "megaramp_w3_l4_s8_tilting_ramp_v2";
-    if (localStorage.getItem(SYNC_KEY_W3L4_S8) !== "true") {
-      const baked = getBakedStage(3, 4, 8);
-      if (baked) {
-        localStorage.setItem("custom_stage_3_4_8", JSON.stringify(baked));
-        const snapshotsKey = "stage_snapshots_3_4_8";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}`,
-          timestamp: Date.now(),
-          dateStr: "Rampa Basculante",
-          name: baked.name,
-          data: baked
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W3L4_S8, "true");
-    }
-
-    const SYNC_KEY_W3L4_S9 = "megaramp_w3_l4_s9_pitch_black_v2";
-    if (localStorage.getItem(SYNC_KEY_W3L4_S9) !== "true") {
-      const baked = getBakedStage(3, 4, 9);
-      if (baked) {
-        localStorage.setItem("custom_stage_3_4_9", JSON.stringify(baked));
-        const snapshotsKey = "stage_snapshots_3_4_9";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}`,
-          timestamp: Date.now(),
-          dateStr: "Ruta Nocturna",
-          name: baked.name,
-          data: baked
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W3L4_S9, "true");
-    }
-
-    const SYNC_KEY_W4L1 = "megaramp_w4_l1_piqueñas_carabanchel_v1";
-    if (localStorage.getItem(SYNC_KEY_W4L1) !== "true") {
-      for (let s = 1; s <= 10; s++) {
-        const customKey = `custom_stage_4_1_${s}`;
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldSet = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldSet = false;
-            }
-          } catch {
-            shouldSet = true;
-          }
-        }
-        if (shouldSet) {
-          const baked = getBakedStage(4, 1, s);
-          if (baked) {
-            localStorage.setItem(customKey, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_4_1_${s}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}_init_w4_l1_s${s}`,
-              timestamp: Date.now(),
-              dateStr: "Oficial Carabanchel",
-              name: baked.name,
-              data: JSON.parse(JSON.stringify(baked))
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1, "true");
-    }
-
-    const SYNC_KEY_W4L1_V2 = "megaramp_w4_l1_stage10_id_fix_v2";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V2) !== "true") {
-      const baked10 = getBakedStage(4, 1, 10);
-      if (baked10) {
-        const customKey = "custom_stage_4_1_10";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked10));
-          const snapshotsKey = "stage_snapshots_4_1_10";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_fix_w4_l1_s10`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked10.name,
-            data: JSON.parse(JSON.stringify(baked10))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V2, "true");
-    }
-
-    const SYNC_KEY_W4L1_V3 = "megaramp_w4_l1_bus35_emt_piquenas_v3";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V3) !== "true") {
-      const baked2 = getBakedStage(4, 1, 2);
-      if (baked2) {
-        const customKey = "custom_stage_4_1_2";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked2));
-          const snapshotsKey = "stage_snapshots_4_1_2";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_emt_bus_35`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked2.name,
-            data: JSON.parse(JSON.stringify(baked2))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V3, "true");
-    }
-
-    const SYNC_KEY_W4L1_V4 = "megaramp_w4_l1_s8_litos_pair_door_v4";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V4) !== "true") {
-      const baked8 = getBakedStage(4, 1, 8);
-      if (baked8) {
-        const customKey = "custom_stage_4_1_8";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked8));
-          const snapshotsKey = "stage_snapshots_4_1_8";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_litos_duo_v4`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked8.name,
-            data: JSON.parse(JSON.stringify(baked8))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V4, "true");
-    }
-
-    const SYNC_KEY_W4L1_V5 = "megaramp_w4_l1_s2_bus35_cinematic_colors_v5";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V5) !== "true") {
-      const baked2 = getBakedStage(4, 1, 2);
-      if (baked2) {
-        const customKey = "custom_stage_4_1_2";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked2));
-          const snapshotsKey = "stage_snapshots_4_1_2";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_bus35_v5`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked2.name,
-            data: JSON.parse(JSON.stringify(baked2))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V5, "true");
-    }
-
-    const SYNC_KEY_W4L1_V6 = "megaramp_w4_l1_s9_kamehameha_goku_v6";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V6) !== "true") {
-      const baked9 = getBakedStage(4, 1, 9);
-      if (baked9) {
-        const customKey = "custom_stage_4_1_9";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked9));
-          const snapshotsKey = "stage_snapshots_4_1_9";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_kamehameha_goku_v6`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked9.name,
-            data: JSON.parse(JSON.stringify(baked9))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V6, "true");
-    }
-
-    const SYNC_KEY_W4L1_V7 = "megaramp_w4_l1_s9_connected_kamehameha_goku_v7";
-    if (localStorage.getItem(SYNC_KEY_W4L1_V7) !== "true") {
-      const baked9 = getBakedStage(4, 1, 9);
-      if (baked9) {
-        const customKey = "custom_stage_4_1_9";
-        const currentCustom = localStorage.getItem(customKey);
-        let shouldUpdate = true;
-        if (currentCustom) {
-          try {
-            const parsed = JSON.parse(currentCustom);
-            if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-              shouldUpdate = false;
-            }
-          } catch {
-            shouldUpdate = true;
-          }
-        }
-        if (shouldUpdate) {
-          localStorage.setItem(customKey, JSON.stringify(baked9));
-          const snapshotsKey = "stage_snapshots_4_1_9";
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_connected_kamehameha_goku_v7`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Carabanchel",
-            name: baked9.name,
-            data: JSON.parse(JSON.stringify(baked9))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L1_V7, "true");
-    }
-
-    const SYNC_KEY_W4L2_V1 = "megaramp_w4_l2_san_meliton_stages_v1";
-    if (localStorage.getItem(SYNC_KEY_W4L2_V1) !== "true") {
-      for (let st = 1; st <= 10; st++) {
-        const baked = getBakedStage(4, 2, st);
-        if (baked) {
-          const customKey = `custom_stage_4_2_${st}`;
-          const currentCustom = localStorage.getItem(customKey);
-          let shouldUpdate = true;
-          if (currentCustom) {
-            try {
-              const parsed = JSON.parse(currentCustom);
-              if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-                shouldUpdate = false;
-              }
-            } catch {
-              shouldUpdate = true;
-            }
-          }
-          if (shouldUpdate) {
-            localStorage.setItem(customKey, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_4_2_${st}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}_san_meliton_s${st}_v1`,
-              timestamp: Date.now(),
-              dateStr: "Oficial San Melitón",
-              name: baked.name,
-              data: JSON.parse(JSON.stringify(baked))
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L2_V1, "true");
-    }
-
-    const SYNC_KEY_W4L2_V5 = "megaramp_w4_l2_s8_smooth_physics_no_static_v5";
-    if (localStorage.getItem(SYNC_KEY_W4L2_V5) !== "true") {
-      for (const st of [8, 9]) {
-        const baked = getBakedStage(4, 2, st);
-        if (baked) {
-          const customKey = `custom_stage_4_2_${st}`;
-          localStorage.setItem(customKey, JSON.stringify(baked));
-          const snapshotsKey = `stage_snapshots_4_2_${st}`;
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_san_meliton_s${st}_v5`,
-            timestamp: Date.now(),
-            dateStr: "Oficial San Melitón V5",
-            name: baked.name,
-            data: JSON.parse(JSON.stringify(baked))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L2_V5, "true");
-    }
-
-    const SYNC_KEY_W4L2_V6 = "megaramp_w4_l2_s8_natural_jump_no_curbs_v6";
-    if (localStorage.getItem(SYNC_KEY_W4L2_V6) !== "true") {
-      const baked = getBakedStage(4, 2, 8);
-      if (baked) {
-        const customKey = `custom_stage_4_2_8`;
-        localStorage.setItem(customKey, JSON.stringify(baked));
-        const snapshotsKey = `stage_snapshots_4_2_8`;
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_san_meliton_s8_v6`,
-          timestamp: Date.now(),
-          dateStr: "Oficial San Melitón V6",
-          name: baked.name,
-          data: JSON.parse(JSON.stringify(baked))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L2_V6, "true");
-    }
-
-    const SYNC_KEY_W4L3_V2 = "megaramp_w4_l3_las_cruces_stages_v2";
-    if (localStorage.getItem(SYNC_KEY_W4L3_V2) !== "true") {
-      for (let st = 1; st <= 10; st++) {
-        const baked = getBakedStage(4, 3, st);
-        if (baked) {
-          const customKey = `custom_stage_4_3_${st}`;
-          const currentCustom = localStorage.getItem(customKey);
-          let shouldUpdate = true;
-          if (currentCustom) {
-            try {
-              const parsed = JSON.parse(currentCustom);
-              if (parsed.customSaved || parsed.properties?.userSaved || parsed.objects?.some((o: any) => o.id?.startsWith("obj-custom"))) {
-                shouldUpdate = false;
-              }
-            } catch {
-              shouldUpdate = true;
-            }
-          }
-          if (shouldUpdate) {
-            localStorage.setItem(customKey, JSON.stringify(baked));
-            const snapshotsKey = `stage_snapshots_4_3_${st}`;
-            const snap: StageSnapshot = {
-              id: `snap_${Date.now()}_las_cruces_s${st}_v2`,
-              timestamp: Date.now(),
-              dateStr: "Oficial Las Cruces",
-              name: baked.name,
-              data: JSON.parse(JSON.stringify(baked))
-            };
-            localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-          }
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L3_V2, "true");
-    }
-
-    const SYNC_KEY_W4L3_V4 = "megaramp_w4_l3_parque_aluche_restored_user_68_5_v4";
-    if (localStorage.getItem(SYNC_KEY_W4L3_V4) !== "true") {
-      const baked9 = getBakedStage(4, 3, 9);
-      if (baked9) {
-        const customKey = "custom_stage_4_3_9";
-        localStorage.setItem(customKey, JSON.stringify(baked9));
-        const snapshotsKey = "stage_snapshots_4_3_9";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_aluche_restored_68_v4`,
-          timestamp: Date.now(),
-          dateStr: "Guardado Recuperado +20m",
-          name: baked9.name,
-          data: JSON.parse(JSON.stringify(baked9))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L3_V4, "true");
-    }
-
-    const SYNC_KEY_W4L3_V5 = "megaramp_w4_l3_escaleras_republicanas_24_steps_v5";
-    if (localStorage.getItem(SYNC_KEY_W4L3_V5) !== "true") {
-      const baked8 = getBakedStage(4, 3, 8);
-      if (baked8) {
-        const customKey = "custom_stage_4_3_8";
-        localStorage.setItem(customKey, JSON.stringify(baked8));
-        const snapshotsKey = "stage_snapshots_4_3_8";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_escaleras_24_v5`,
-          timestamp: Date.now(),
-          dateStr: "24 Escalones Republicanos",
-          name: baked8.name,
-          data: JSON.parse(JSON.stringify(baked8))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L3_V5, "true");
-    }
-
-    const SYNC_KEY_W4L3_V6 = "megaramp_w4_l3_lago_circular_stepping_stones_v6";
-    if (localStorage.getItem(SYNC_KEY_W4L3_V6) !== "true") {
-      const baked10 = getBakedStage(4, 3, 10);
-      if (baked10) {
-        const customKey = "custom_stage_4_3_10";
-        localStorage.setItem(customKey, JSON.stringify(baked10));
-        const snapshotsKey = "stage_snapshots_4_3_10";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_lago_circular_v6`,
-          timestamp: Date.now(),
-          dateStr: "Plataformas Circulares Móviles",
-          name: baked10.name,
-          data: JSON.parse(JSON.stringify(baked10))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L3_V6, "true");
-    }
-
-    const SYNC_KEY_W4L3_V7 = "megaramp_w4_l3_escaleras_republicanas_amphitheater_photo_replica_v7";
-    if (localStorage.getItem(SYNC_KEY_W4L3_V7) !== "true") {
-      const baked8 = getBakedStage(4, 3, 8);
-      if (baked8) {
-        const customKey = "custom_stage_4_3_8";
-        localStorage.setItem(customKey, JSON.stringify(baked8));
-        const snapshotsKey = "stage_snapshots_4_3_8";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_amphitheater_photo_replica_v7`,
-          timestamp: Date.now(),
-          dateStr: "Anfiteatro Las Cruces Foto Réplica V7",
-          name: baked8.name,
-          data: JSON.parse(JSON.stringify(baked8))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L3_V7, "true");
-    }
-
-    const SYNC_KEY_W4L4_V2 = "megaramp_w4_l4_islazul_stages_v2";
-    if (localStorage.getItem(SYNC_KEY_W4L4_V2) !== "true") {
-      for (let st = 1; st <= 10; st++) {
-        const baked = getBakedStage(4, 4, st);
-        if (baked) {
-          const customKey = `custom_stage_4_4_${st}`;
-          localStorage.setItem(customKey, JSON.stringify(baked));
-          const snapshotsKey = `stage_snapshots_4_4_${st}`;
-          const snap: StageSnapshot = {
-            id: `snap_${Date.now()}_islazul_s${st}_v2`,
-            timestamp: Date.now(),
-            dateStr: "Oficial Islazul V2",
-            name: baked.name,
-            data: JSON.parse(JSON.stringify(baked))
-          };
-          localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-        }
-      }
-      localStorage.setItem(SYNC_KEY_W4L4_V2, "true");
-    }
-
-    const SYNC_KEY_W4L4_S4 = "megaramp_w4_l4_s4_muro4_moving_walls_v3";
-    if (localStorage.getItem(SYNC_KEY_W4L4_S4) !== "true") {
-      const baked4 = getBakedStage(4, 4, 4);
-      if (baked4) {
-        const customKey = "custom_stage_4_4_4";
-        localStorage.setItem(customKey, JSON.stringify(baked4));
-        const snapshotsKey = "stage_snapshots_4_4_4";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_muro4_moving_walls_v3`,
-          timestamp: Date.now(),
-          dateStr: "Muro4 Murallas Móviles V3",
-          name: baked4.name,
-          data: JSON.parse(JSON.stringify(baked4))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L4_S4, "true");
-    }
-
-    const SYNC_KEY_W4L4_S6 = "megaramp_w4_l4_s6_rodilla_15h50z_v7";
-    if (localStorage.getItem(SYNC_KEY_W4L4_S6) !== "true") {
-      const baked6 = getBakedStage(4, 4, 6);
-      if (baked6) {
-        const customKey = "custom_stage_4_4_6";
-        localStorage.setItem(customKey, JSON.stringify(baked6));
-        const snapshotsKey = "stage_snapshots_4_4_6";
-        const snap: StageSnapshot = {
-          id: `snap_${Date.now()}_rodilla_3sandwiches_bumpers_v5`,
-          timestamp: Date.now(),
-          dateStr: "Rodilla 3 Sándwiches Pirámide + Parachoques V5",
-          name: baked6.name,
-          data: JSON.parse(JSON.stringify(baked6))
-        };
-        localStorage.setItem(snapshotsKey, JSON.stringify([snap]));
-      }
-      localStorage.setItem(SYNC_KEY_W4L4_S6, "true");
-    }
   }
 
   getStageDisplayName(world: number, level: number, stage: number): string {
-    const baked = getBakedStage(world, level, stage);
+    const baked = getRegisteredStage(world, level, stage);
     if (baked?.name) return baked.name;
+    const name=stageMetadata(world,level,stage)?.name;if(name)return name;
     try {
       const generated = LevelGenerator.generateStage(world, level, stage);
       return generated.name || `Etapa ${stage}`;
@@ -3267,7 +2570,7 @@ export class LevelEditor {
 
   private getOrUpdateStageData(world: number, level: number, stage: number,forceSaved=false): LevelData {
     LevelEditor.syncOfficialStagesIfNeeded();
-    const baked = getBakedStage(world, level, stage);
+    const baked = getRegisteredStage(world, level, stage);
     const customKey = `custom_stage_${world}_${level}_${stage}`;
     const customJson = localStorage.getItem(customKey);
 
@@ -3515,13 +2818,17 @@ export class LevelEditor {
     return baked ? JSON.parse(JSON.stringify(baked)) : LevelGenerator.generateStage(world, level, stage);
   }
 
-  loadStage(world: number, level: number, stage: number,version:'saved'|'original'|'current'='current'): void {
+  async loadStage(world: number, level: number, stage: number,version:'saved'|'original'|'current'='current'): Promise<void> {
+    const request=++this.stageLoadVersion;
+    await this.ready;await loadLevelStages(world,level);
+    if(this.disposed||request!==this.stageLoadVersion)return;
+    this.editorAnimTime=0;
     this.currentWorld = world;
     this.currentLevel = level;
     this.currentStage = stage;
 
     this.originalPreview=version==='original';
-    this.levelData = applyRequestedStageUpdates(this.originalPreview ? structuredClone(getBakedStage(world,level,stage)??LevelGenerator.generateStage(world,level,stage)):this.getOrUpdateStageData(world, level, stage,version==='saved'), world, level, stage);
+    this.levelData = applyRequestedStageUpdates(this.originalPreview ? structuredClone(getRegisteredStage(world,level,stage)??LevelGenerator.generateStage(world,level,stage)):this.getOrUpdateStageData(world, level, stage,version==='saved'), world, level, stage);
     if(this.originalPreview){delete this.levelData.customSaved;if(this.levelData.properties)delete this.levelData.properties.userSaved;}
 
     // Apply level sky/panorama background
@@ -3619,7 +2926,7 @@ export class LevelEditor {
     this.levelData.customSaved = true;
     this.levelData.lastModified = Date.now();
     this.levelData.properties = {...this.levelData.properties,userSaved:true};
-    const official=getBakedStage(this.currentWorld,this.currentLevel,this.currentStage);
+    const official=getRegisteredStage(this.currentWorld,this.currentLevel,this.currentStage);
     if(official?.properties?.editorPublished)this.levelData.properties.publishedBase=publishedStageVersion(official);
     const customKey = `custom_stage_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`;
     try {
@@ -3639,7 +2946,7 @@ export class LevelEditor {
     localStorage.removeItem(customKey);
     localStorage.removeItem(snapshotsKey);
 
-    const baked = getBakedStage(this.currentWorld, this.currentLevel, this.currentStage);
+    const baked = getRegisteredStage(this.currentWorld, this.currentLevel, this.currentStage);
     this.levelData = baked ? JSON.parse(JSON.stringify(baked)) : LevelGenerator.generateStage(this.currentWorld, this.currentLevel, this.currentStage);
     this.levelData = applyRequestedStageUpdates(this.levelData, this.currentWorld, this.currentLevel, this.currentStage);
     this.showToast("🔄 Nivel restablecido al diseño oficial del juego.", "#00e5ff");
@@ -4226,7 +3533,6 @@ export class LevelEditor {
           <button class="btn-tool" data-add="bumper">🔴 Parachoques</button>
           <button class="btn-tool" data-add="water">🌊 Bloque de Agua</button>
           <button class="btn-tool" data-add="honey">🍯 Bloque de Miel</button>
-          <button class="btn-tool" data-add="lava">🌋 Bloque de Lava</button>
           <button class="btn-tool" data-add="decoration">🌸 Decoración</button>
           <button class="btn-tool" data-add="collectible"><span data-editor-collectible></span> Coleccionable</button>
           <button class="btn-tool" data-add="goal">🏁 Meta (Goal)</button>
@@ -4876,8 +4182,6 @@ export class LevelEditor {
             ? { x: 1.5, y: 1.5, z: 1.5 }
             : type === "water" || (type as string) === "honey"
             ? { x: 8, y: 0.8, z: 8 }
-            : type === "lava"
-            ? { x: 8, y: 0.8, z: 8 }
             : type === "decoration"
             ? { x: 1, y: 1, z: 1 }
             : type === "collectible"
@@ -5365,6 +4669,7 @@ export class LevelEditor {
     if(previewCanoe) previewCanoe.updateWorldMatrix(true,false);
     for (const item of this.movingObjects) {
       const { obj, group } = item;
+      if(group.userData.norwayPreviewAnchored)continue;
       if(obj.properties?.movementType==='bike_wheel_vertical' && obj.properties.continuousRoll) {
         group.position.copy(item.basePosition);group.quaternion.setFromEuler(new THREE.Euler(obj.rotation.x,obj.rotation.y,obj.rotation.z,'YXZ'));group.rotateX(this.editorAnimTime*Number(obj.properties.speed??-.4));continue;
       }
@@ -5626,6 +4931,7 @@ export class LevelEditor {
   }
 
   destroy(): void {
+    this.disposed=true;this.stageLoadVersion++;
     this.camera.far=this.originalCameraFar;this.camera.updateProjectionMatrix();
     if (document?.body?.style) {
       document.body.style.cursor = "default";

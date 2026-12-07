@@ -1,3 +1,5 @@
+import {modelCollisionGeometry} from '../../rendering/CharacterModelDetail';
+import {attachNorwayPreviewAnchors} from './NorwayPreviewAnchors';
 import * as THREE from "three";
 import {AudioManager} from '../../audio/AudioManager';
 import type RAPIER from "@dimforge/rapier3d-compat";
@@ -30,6 +32,7 @@ export class NorwayLevel {
   private readonly position = new THREE.Vector3();
   private readonly quaternion = new THREE.Quaternion();
   private readonly velocity = new THREE.Vector3();
+  private readonly jumpTarget = new THREE.Vector3();
   constructor(
     private readonly physics: PhysicsWorld,
     private readonly data: LevelData,
@@ -37,46 +40,7 @@ export class NorwayLevel {
   get elapsed() {
     return this.time;
   }
-  get mechanicHint() {
-    if(this.data.level===4)return ({
-      1:'Sube los cuatro escalones con velocidad controlada.',
-      2:'Sigue la hélice y centra los impulsores antes de cada hueco.',
-      3:'Desciende por cada torre y apunta al impulsor estrecho para saltar a la siguiente.',
-      4:'Muro8: cada pareja de muros tiene un ritmo distinto. Espera una abertura.',
-      5:'Recoge los cinco brazos del cristal de nieve.',
-      6:'Espera a que los fondos de los aros coincidan para pasar al siguiente.',
-      7:'Frena antes de los giros: el camino se cierra cada vez más.',
-      8:'Cambia de pasarela cuando ambas estén abajo; evita los soportes centrales.',
-      9:'Los engranajes contiguos giran en sentidos alternos. Busca el contacto entre sus dientes.',
-      10:'Cruza la recta elevada y desciende por la espiral hasta la última meta.',
-    } as Record<number,string>)[this.data.stage]??null;
-    if (this.data.level === 3)
-      return (
-        (
-          {
-            1: "Cruza los puentes suspendidos y usa sus impulsores para saltar al siguiente.",
-            3: "Correr8: controla la velocidad en los pasos del ancho de la bola.",
-            4: "Centra cada paso antes de pasar a las baldosas diagonales.",
-            6: "Los tambores giran en sentidos alternos. Corrige la deriva lateral.",
-            7: "Busca los descansillos y los impulsores entre las baldosas puntiagudas.",
-            8: "Espera a que una pasarela radial llegue al anillo y avanza hacia el centro.",
-            9: "Cambia de brazo cuando las plataformas se junten. La última plataforma te lleva a la meta.",
-            10: "Los impulsores permiten saltar por los huecos. Espera la alineación del puente móvil.",
-          } as Record<number, string>
-        )[this.data.stage] ?? null
-      );
-    if (this.data.level === 2)
-      return (
-        (
-          {
-            2: "Los impulsores saltan automáticamente. Centra la bola antes de despegar.",
-            4: "Las columnas se hunden al pisarlas y se recuperan al dejarlas.",
-            6: "Entra centrado en el impulsor para completar el rizo vertical.",
-            9: "Espera al fondo de los tubos y cruza antes de que llegue la abertura.",
-            10: "Cruza la espiral y mide el ritmo de las pasarelas basculantes.",
-          } as Record<number, string>
-        )[this.data.stage] ?? null
-      );
+  get mechanicHint():string|null {
     return null;
   }
   attach(
@@ -102,7 +66,7 @@ export class NorwayLevel {
         );
       for (const mesh of meshes) {
         mesh.updateWorldMatrix(true, false);
-        const geometry = mesh.geometry
+        const geometry = modelCollisionGeometry(mesh)
             .clone()
             .applyMatrix4(
               action
@@ -137,6 +101,7 @@ export class NorwayLevel {
             indices,
             Number(obj.properties?.restitution ?? 0.015),
             friction,
+            mesh.userData.fixInternalEdges===true,
           );
         geometry.dispose();
       }
@@ -155,12 +120,7 @@ export class NorwayLevel {
     this.attach(obj, goal.mesh, meshes);
   }
   attachCoins(coins: ActiveCollectible[]) {
-    for (const actor of this.actors) {
-      const owner = this.actors.find(
-        (a) => a.obj.id === actor.obj.properties?.osloAnchor,
-      );
-      if (owner && owner !== actor) owner.group.attach(actor.group);
-    }
+    attachNorwayPreviewAnchors(this.data.objects,id=>this.actors.find(actor=>actor.obj.id===id)?.group);
     for (const coin of coins) {
       const object = this.data.objects.find((o) => o.id === coin.id),
         owner = this.actors.find(
@@ -249,8 +209,12 @@ export class NorwayLevel {
           this.position.y < 1.8 &&
           player.linvel().y < 3
         ) {
-          const target = p.target as
+          let target = p.target as
             { x: number; y: number; z: number } | undefined;
+          if(p.osloLocalTarget && p.osloAnchor && actor.group.parent){
+            this.jumpTarget.copy(p.osloLocalTarget as Vector3Data);
+            target=actor.group.parent.localToWorld(this.jumpTarget);
+          }
           if (target) {
             const origin = player.getPosition(),
               vy = Number(p.launchY ?? 11),
