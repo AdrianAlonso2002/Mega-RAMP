@@ -477,7 +477,6 @@ export class CharacterPreview {
       c.sprite.position.copy(c.pos);
     });
 
-    AudioManager.getInstance().playClick();
   }
 
   private bindEvents(): void {

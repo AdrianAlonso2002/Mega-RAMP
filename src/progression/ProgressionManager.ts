@@ -101,6 +101,16 @@ export class ProgressionManager {
     this.resetSeenNodes();
   }
   importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();this.initializeMinigameRewards();this.initializeSkinNotices();}
+  getFinalSummary(){
+    let completedLevels=0,recordedLevels=0,bestTime=0,collectibles=0,clears=0;
+    for(let world=1;world<=8;world++)for(let level=1;level<=4;level++){
+      const record=this.getLevelRecord(world,level),saved=this.data.levelRecords?.[`${world}-${level}`];
+      if(record.completed){completedLevels++;collectibles+=Math.min(100,record.totalCollectibles);clears+=record.clearCount;}
+      if(saved&&saved.bestTime!==null&&Number.isFinite(saved.bestTime)&&saved.bestTime>=0){bestTime+=saved.bestTime;recordedLevels++;}
+    }
+    const medals=Object.fromEntries(MEDALS.map(medal=>[medal,this.getMedalCount(medal)])) as Record<Medal,number>;
+    return {completedLevels,recordedLevels,bestTime,collectibles,clears,medals,stages:this.getSummary().completed};
+  }
   getSummary(){let completed=0,collectibles=0,time=0;for(const levels of Object.values(this.data.worlds))for(const stages of Object.values(levels))for(const stage of Object.values(stages)){if(stage.completed)completed++;collectibles+=stage.collectibles;time+=stage.bestTime??0;}return {completed,collectibles,time,characters:new Set(Object.values(this.data.levelRecords??{}).flatMap(r=>r.completedCharacters)).size};}
   getLevelMedals(world:number,level:number):Medal[] {
     const record=this.data.levelRecords?.[`${world}-${level}`];

@@ -85,7 +85,6 @@ export class MinigameHub {
       .forEach((button) =>
         button.addEventListener("click", () => {
           this.selected = button.dataset.mini as MinigameId;
-          AudioManager.getInstance().playClick();
           this.root
             .querySelectorAll<HTMLButtonElement>("[data-mini]")
             .forEach((b) =>
@@ -162,7 +161,7 @@ export class MinigameHub {
           this.session?.destroy();
           this.session = null;
           if (this.destroyed) return;
-          AudioManager.getInstance().startMenuBGM();
+          await AudioManager.getInstance().prepareMenuMusic('minigames');
           this.render();
           await this.ready;
           await new Promise<void>((resolve) =>

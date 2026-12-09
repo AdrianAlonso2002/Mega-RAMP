@@ -104,6 +104,7 @@ export class Game {
       onRestartLevel: () => void this.restartLevel(),
       onNextStage: () => void this.nextStage(),
       onReturnToMenu: () => this.returnToTitle(),
+      onFinale:()=>this.scenes.cleanupCurrentStage(),
       onChangeBGM: (trackId) => {
         this.state.selectedBGM = trackId;
         AudioManager.getInstance().setBGMTrack(trackId);
@@ -451,6 +452,7 @@ export class Game {
 
       this.hud.setVisible(false);
       this.touchControls.setVisible(false);
+      AudioManager.getInstance().playResult('win');
       this.state.screen = "level-clear";
       this.ui.showScreen("level-clear");
       const nextLevel=l<4?l+1:1,nextWorld=l<4?w:w+1;
@@ -462,6 +464,7 @@ export class Game {
   }
 
   private onGameOver(): void {
+    AudioManager.getInstance().playResult('lose');
     this.state.selectedStage = 1;
     this.state.resetLevelRun();
     this.state.screen = "gameover";

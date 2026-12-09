@@ -42,26 +42,23 @@ it('reuses the fixed particle buffer and texture for rain, wind, snow and petals
   const geometry=particles.geometry,buffer=geometry.attributes.position.array,map=particles.material.map,children=atmosphere.group.children.length;
   for(const [w,l]of [[5,2],[5,3],[3,1],[6,1],[7,1]]){
     atmosphere.configure(artDirection(w,l));atmosphere.setQuality('medium');atmosphere.update(.02,new THREE.Vector3());
-    expect(geometry.drawRange.count).toBe(32);expect(particles.material.map).toBe(map);expect(geometry.attributes.position.array).toBe(buffer);
+    expect(geometry.drawRange.count).toBe(w===5?0:32);expect(particles.material.map).toBe(map);expect(geometry.attributes.position.array).toBe(buffer);
     expect(buffer.every(Number.isFinite)).toBe(true);expect(atmosphere.group.children).toHaveLength(children);
   }
-  atmosphere.configure(artDirection(5,3));
-  const shader={uniforms:{},vertexShader:THREE.ShaderLib.points.vertexShader,fragmentShader:THREE.ShaderLib.points.fragmentShader} as Parameters<THREE.Material['onBeforeCompile']>[0];
-  particles.material.onBeforeCompile(shader,{} as THREE.WebGLRenderer);expect(shader.uniforms.weatherRain.value).toBe(1);expect(shader.fragmentShader).toContain('rainStreak');
   atmosphere.setQuality('low');atmosphere.update(.02,new THREE.Vector3());expect(particles.visible).toBe(false);expect(geometry.drawRange.count).toBe(0);
   atmosphere.dispose();
 });
 
-it('keeps weather around the player on both sides of their height and freezes reduced motion',()=>{
+it('keeps ambient particles in world space and freezes reduced motion',()=>{
   const atmosphere=new WorldAtmosphere(),focus=new THREE.Vector3(100,50,-100);
   const particles=atmosphere.group.children[0] as THREE.Points<THREE.BufferGeometry,THREE.PointsMaterial>;
-  atmosphere.configure(artDirection(5,2));atmosphere.setQuality('medium');atmosphere.update(.02,focus);
+  atmosphere.configure(artDirection(6,1));atmosphere.setQuality('medium');atmosphere.update(.02,focus);
   const positions=particles.geometry.attributes.position.array;
   let below=false,above=false;
   for(let i=0;i<particles.geometry.drawRange.count;i++){
-    below ||= positions[i*3+1]<focus.y;above ||= positions[i*3+1]>focus.y;
-    expect(Math.abs(positions[i*3]-focus.x)).toBeLessThan(15);
-    expect(Math.abs(positions[i*3+2]-focus.z)).toBeLessThan(15);
+    below ||= positions[i*3+1]<0;above ||= positions[i*3+1]>0;
+    expect(Math.abs(positions[i*3])).toBeLessThan(33);
+    expect(Math.abs(positions[i*3+2])).toBeLessThan(33);
   }
   expect(below&&above).toBe(true);
   atmosphere.setIntensity(.3);atmosphere.update(0,focus);

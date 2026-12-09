@@ -45,7 +45,7 @@ describe('Unlocked character forms',()=>{
     for(const c of CHARACTERS) for(const state of states) {
       const normal=SpriteTextures.getCharacterTexture(c.id,state);
       for(const skin of getCharacterSkins(c.id)) {
-        expect(characterSpritePath(c.id,skin.id,state)).toBe(`/assets/characters/${skin.spriteBase}_${state}.${state==='sleep'?'webp':'png'}?art=ink2`);
+        expect(characterSpritePath(c.id,skin.id,state)).toBe(`/assets/characters/${skin.spriteBase}_${state}.${state==='sleep'?'webp':'png'}?art=${skin.spriteBase==='adri_ssj'?'ssj-curly2':'ink2'}`);
         const texture=SpriteTextures.getCharacterTexture(c.id,state,skin.id);
         expect(SpriteTextures.getCharacterTexture(c.id,state,skin.id)).toBe(texture);
         if(skin.id==='normal')expect(texture).toBe(normal);else expect(texture).not.toBe(normal);

@@ -152,7 +152,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a0edeb;outline-offset:4p
 .save-reset-actions .btn{flex:1 1 90px;min-height:44px;}
 .save-reset-dialog [hidden]{display:none}
 .save-reset-dialog #save-reset-error{color:#ffbcb9;}
-.game-clear-screen{overflow:auto;background:radial-gradient(ellipse at 20% 10%,#238b8070,transparent 55%),radial-gradient(ellipse at 80% 35%,#8052bd60,transparent 60%),#10243b}.finale-card{max-width:760px!important;margin:auto;text-align:center;border:1px solid #80e8cc!important;box-shadow:0 0 70px #42bca329!important}.finale-card h1{font-size:clamp(2.5rem,8vw,4.8rem);color:#a6ffe0;letter-spacing:.06em;margin:8px 0}.finale-eyebrow{letter-spacing:.2em;color:#b9cde7}.finale-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;margin:24px 0}.finale-stats div{padding:16px;border:1px solid #729fbc70;border-radius:18px;background:#12253d80}.finale-stats strong,.finale-stats span{display:block}.finale-stats strong{font-size:1.5rem;color:#c8f5ff}.finale-stats span{margin-top:7px;font-size:.9rem}.finale-credits{margin:24px 0;color:#bdd1e0;font-size:.9rem}.finale-card .btn{margin:6px}@media(max-width:480px){.finale-stats{grid-template-columns:1fr 1fr;gap:8px}.finale-stats div{padding:10px}.finale-stats strong{font-size:1.1rem}}
-.backup-options .btn{flex:1 1 180px;text-align:center}.game-clear-screen{justify-content:flex-start;align-items:center;padding:24px 16px;background:linear-gradient(#101d36b8,#10243be8),url('/assets/maps/world8level4.jpg') center/cover}.finale-card{flex-shrink:0;margin:auto!important;width:min(100%,760px)}
+
+.backup-options .btn{flex:1 1 180px;text-align:center}
 
 @media(prefers-reduced-motion:no-preference){.title-screen-refined button:is(:hover,:focus-visible) .icon-mini-float{transform-box:view-box;transform-origin:32px 32px;animation:mini-icon-float 3s ease-in-out infinite}@keyframes mini-icon-float{50%{transform:translateY(-3px) rotate(5deg)}}}

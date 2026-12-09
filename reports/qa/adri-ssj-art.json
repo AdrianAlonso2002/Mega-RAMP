@@ -1,0 +1,174 @@
+{
+  "frames": [
+    {
+      "state": "normal",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 689485,
+      "headBefore": {
+        "left": 266,
+        "right": 758,
+        "top": 64,
+        "neck": 601,
+        "width": 493,
+        "center": 512
+      },
+      "headAfter": {
+        "left": 266,
+        "right": 758,
+        "top": 64,
+        "neck": 601,
+        "width": 493,
+        "center": 512
+      }
+    },
+    {
+      "state": "move1",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 698909,
+      "headBefore": {
+        "left": 264,
+        "right": 759,
+        "top": 64,
+        "neck": 595,
+        "width": 496,
+        "center": 511.5
+      },
+      "headAfter": {
+        "left": 266,
+        "right": 758,
+        "top": 64,
+        "neck": 601,
+        "width": 493,
+        "center": 512
+      }
+    },
+    {
+      "state": "move2",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 675526,
+      "headBefore": {
+        "left": 264,
+        "right": 760,
+        "top": 64,
+        "neck": 599,
+        "width": 497,
+        "center": 512
+      },
+      "headAfter": {
+        "left": 266,
+        "right": 758,
+        "top": 64,
+        "neck": 602,
+        "width": 493,
+        "center": 512
+      }
+    },
+    {
+      "state": "scary1",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 738299,
+      "headBefore": {
+        "left": 263,
+        "right": 759,
+        "top": 64,
+        "neck": 594,
+        "width": 497,
+        "center": 511
+      },
+      "headAfter": {
+        "left": 267,
+        "right": 759,
+        "top": 65,
+        "neck": 602,
+        "width": 493,
+        "center": 513
+      }
+    },
+    {
+      "state": "scary2",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 730212,
+      "headBefore": {
+        "left": 275,
+        "right": 748,
+        "top": 64,
+        "neck": 577,
+        "width": 474,
+        "center": 511.5
+      },
+      "headAfter": {
+        "left": 267,
+        "right": 759,
+        "top": 64,
+        "neck": 602,
+        "width": 493,
+        "center": 513
+      }
+    },
+    {
+      "state": "happy",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 707518,
+      "headBefore": {
+        "left": 267,
+        "right": 756,
+        "top": 65,
+        "neck": 598,
+        "width": 490,
+        "center": 511.5
+      },
+      "headAfter": {
+        "left": 266,
+        "right": 758,
+        "top": 65,
+        "neck": 603,
+        "width": 493,
+        "center": 512
+      }
+    },
+    {
+      "state": "sleep",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 429870,
+      "headBefore": {
+        "left": 260,
+        "right": 764,
+        "top": 65,
+        "neck": 594,
+        "width": 505,
+        "center": 512
+      },
+      "headAfter": {
+        "left": 266,
+        "right": 759,
+        "top": 64,
+        "neck": 602,
+        "width": 494,
+        "center": 512.5
+      }
+    }
+  ],
+  "publicBytes": 4669819,
+  "crop": {
+    "avatar": [
+      0.345,
+      0.24,
+      0.31
+    ],
+    "eyes": [
+      0.37,
+      0.35,
+      0.26,
+      0.07
+    ]
+  },
+  "registrationPassed": true,
+  "walkingHeadsIdentical": true
+}

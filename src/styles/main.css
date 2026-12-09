@@ -2513,3 +2513,15 @@ button:active {
   color: #ffcdd2;
   text-align: center;
 }
+
+/* Editor dialogs stay usable on short landscape screens. */
+.editor-modal-backdrop{padding:10px;}
+.editor-modal-card{scrollbar-width:thin;touch-action:pan-y;overscroll-behavior:contain;}
+.editor-modal-card select,.editor-modal-card input{min-width:0;}
+@media(max-height:500px){
+ .editor-modal-card{padding:14px 18px;border-radius:14px;}
+ .editor-modal-card h2{font-size:1.2rem;margin-bottom:6px;}
+ .editor-modal-card p{font-size:.76rem!important;}
+ .editor-modal-card .form-select{padding:6px 8px!important;font-size:.8rem;}
+ .editor-modal-card .btn{padding:7px 12px;font-size:.8rem;}
+}

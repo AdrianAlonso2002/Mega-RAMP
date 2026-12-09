@@ -395,7 +395,7 @@ export class SceneManager {
     this.player.onLand=position=>this.atmosphere.burst(position,'land');
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
-    if(!options.preserveMusic){if(data.musicTrack&&!this.audio.hasLevelMusic(data.world||1,data.level||1))this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
+    if(!options.preserveMusic){if(data.musicTrack&&(data.properties?.musicOverride===true||data.musicTrack.startsWith('file:')||!this.audio.hasLevelMusic(data.world||1,data.level||1)))this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
 
     // Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(data.world || 1, data.level || 1, data.stage || 1, data);
@@ -1509,7 +1509,11 @@ export class SceneManager {
    * applying atmospheric depth blur and world-matched lighting.
    */
   async applyLevelEnvironment(world: number, level: number): Promise<void> {
-    const key = `w${world}_l${level}`;
+    const candidate=(this.scene.userData.artPreviewData as LevelData|undefined)??this.currentLevelData;
+    const data=candidate?.world===world&&candidate.level===level?candidate:undefined;
+    const selectedSky=Number(data?.skyTheme);
+    const skyWorld=Number.isInteger(selectedSky)&&selectedSky>=1&&selectedSky<=8?selectedSky:world;
+    const key = `w${skyWorld}_l${level}`;
     this.activeEnvironmentKey = key;
 
     // Harmonize ambient, sun, and fill lighting with the world
@@ -1525,20 +1529,20 @@ export class SceneManager {
     const pending=this.environmentLoads.get(key);if(pending)return pending;
 
     // Set immediate atmospheric color/gradient while image is loading
-    const worldDef = getWorldById(world);
+    const worldDef = getWorldById(skyWorld);
     const placeholderTexture = this.createFallbackSkyTexture(
-      world===7&&level===3?'#0b1832':worldDef.skyColor,
-      world===7&&level===3?'#293d5c':worldDef.horizonColor
+      skyWorld===7&&level===3?'#0b1832':worldDef.skyColor,
+      skyWorld===7&&level===3?'#293d5c':worldDef.horizonColor
     );
     this.applyTextureToScene(placeholderTexture);
 
     // Load level background image from assets
-    const primarySrc = assetUrl(`/assets/maps/world${world}level${level}.jpg`);
-    const fallbackSrc = assetUrl(`/assets/maps/world${world}.jpg`);
+    const primarySrc = assetUrl(`/assets/maps/world${skyWorld}level${level}.jpg`);
+    const fallbackSrc = assetUrl(`/assets/maps/world${skyWorld}.jpg`);
     const load=loadFirstUIImage([primarySrc,fallbackSrc]).then(img=>{
       if(!this.context){this.releaseTemporarySkyTexture(placeholderTexture);return;}
       if(img) {
-        const processedTexture=this.generatePanoramicTexture(img,world,level);
+        const processedTexture=this.generatePanoramicTexture(img,skyWorld,level);
         this.skyboxTextureCache.set(key,processedTexture);
         while(this.skyboxTextureCache.size>4){const oldest=[...this.skyboxTextureCache.keys()].find(k=>k!==key&&k!==this.activeEnvironmentKey);if(!oldest)break;this.skyboxTextureCache.get(oldest)?.dispose();this.skyboxTextureCache.delete(oldest);}
         if(this.activeEnvironmentKey===key)this.applyTextureToScene(processedTexture);
@@ -1675,7 +1679,7 @@ export class SceneManager {
     this.ambientLight.color.setHex(art.sky);this.ambientLight.groundColor.setHex(art.ground);this.ambientLight.intensity=art.ambient;
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
-    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world);this.backdropEffects.configure(art);this.backdropEffects.setQuality(this.currentQuality);
+    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world,data,preview?this.scene.userData.artPreviewRoot:this.currentLevel?.group);this.backdropEffects.configure(art);this.backdropEffects.setQuality(this.currentQuality);
     this.updateBackdropStrength();
     this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.fogDensity;
   }

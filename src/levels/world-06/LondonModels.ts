@@ -1,3 +1,4 @@
+import {indexMeshRaycast} from '../../rendering/MeshRaycastIndex';
 import {indexCharacterGeometry, characterEllipsoid, characterCylinder, characterBox} from '../../rendering/CharacterModelDetail';
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
@@ -289,6 +290,7 @@ export function createLondonModel(obj:LevelObjectData):LondonModel|null {
     default:return null;
   }
   const meshes=b.finish(group);
+  if(kind==='maze')for(const mesh of meshes)indexMeshRaycast(mesh);
   group.position.copy(obj.position);group.rotation.set(obj.rotation.x,obj.rotation.y,obj.rotation.z,"YXZ");group.scale.copy(obj.scale);
   group.traverse(child=>child.userData.londonAsset=true);
   if(obj.properties?.londonAction) previewLondonActor(obj,group,0);

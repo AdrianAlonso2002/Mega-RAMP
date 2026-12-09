@@ -99,25 +99,3 @@ console.log(
     savedMB: ((report.before - report.after) / 1048576).toFixed(2),
   }),
 );
-// Opus is selected only when the browser supports it; MP3 remains the fallback.
-const opus = path.join(root, "public/audio/menu1.webm");
-const opusResult = spawnSync(
-  ffmpeg.path,
-  [
-    "-y",
-    "-i",
-    saved,
-    "-map_metadata",
-    "-1",
-    "-codec:a",
-    "libopus",
-    "-b:a",
-    "80k",
-    opus,
-  ],
-  { windowsHide: true, encoding: "utf8" },
-);
-if (opusResult.status !== 0) throw new Error(opusResult.stderr);
-console.log(
-  JSON.stringify({ opusMB: ((await fs.stat(opus)).size / 1048576).toFixed(2) }),
-);

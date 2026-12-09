@@ -1,0 +1,33 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "hub music playing",
+        "pass": true
+      },
+      {
+        "name": "win still playing",
+        "pass": true
+      },
+      {
+        "name": "ending music playing",
+        "pass": true
+      },
+      {
+        "name": "result survives finale",
+        "pass": true
+      },
+      {
+        "name": "main menu restored",
+        "pass": true
+      },
+      {
+        "name": "win and lose both ended naturally",
+        "pass": true
+      }
+    ],
+    "ended": 2,
+    "warnings": []
+  }
+]

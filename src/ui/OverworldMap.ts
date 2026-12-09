@@ -580,6 +580,7 @@ export class OverworldMap {
 
   private renderWorldLevels(): void {
     this.levelNodesLayer.innerHTML = "";
+    const pending = pendingMapLevel(this.progression);
     const isAllUnlocked = this.progression.isAllUnlocked();
     const seenNodes = this.progression.getSeenNodes();
 
@@ -600,6 +601,7 @@ export class OverworldMap {
 
         const el = document.createElement("div");
         el.className = `map-node level-pin unlocked ${isCompleted ? "completed" : ""}`;
+        el.classList.toggle('is-next-level', pending?.world === wDef.id && pending.level === lvl.level);
         el.id = `node-${lvl.id}`;
         el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
         el.setAttribute("role", "button");
@@ -1148,7 +1150,6 @@ export class OverworldMap {
 
     // Play Level Click -> Starts stage 1 (first uncompleted or stage 1)
     content.querySelector("#btn-start-level")?.addEventListener("click", () => {
-      AudioManager.getInstance().playGoal();
       this.state.selectedWorld = node.world;
       this.state.selectedLevel = node.level;
 

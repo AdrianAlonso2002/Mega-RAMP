@@ -1,3 +1,4 @@
+import {isStageEnvironmentEffect} from './EnvironmentEffect';
 import type {LevelData} from '../levels/LevelTypes';
 export type EnvironmentEffect='sunrays'|'wind'|'rain'|'snow'|'petals'|'neon'|'aurora'|'interior'|'none';
 const ENVIRONMENT_EFFECTS:readonly (readonly EnvironmentEffect[])[]=[
@@ -58,6 +59,10 @@ export function artDirection(world:number,level:number,data?:LevelData|null):Art
  if(result.dark)result.environmentEffect='none';
  else if(result.interior)result.environmentEffect='interior';
  else if(result.environmentEffect==='rain')result.weather='rain';
+ if(isStageEnvironmentEffect(data?.environmentEffect)&&!result.dark){
+   result.environmentEffect=data.environmentEffect;
+   result.weather=data.environmentEffect==='rain'?'rain':data.environmentEffect==='snow'||data.environmentEffect==='aurora'?'snow':data.environmentEffect==='petals'?'petals':data.environmentEffect==='wind'||data.environmentEffect==='sunrays'?'motes':'none';
+ }
  return result;
 }
 /** Applied once to the panorama, never to the character or playable surfaces. */

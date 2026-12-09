@@ -1,0 +1,114 @@
+[
+  {
+    "errors": [],
+    "viewport": [
+      1920,
+      1080
+    ],
+    "imageLoaded": true,
+    "card": [
+      976,
+      598
+    ],
+    "contentHeight": 598,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      1366,
+      726
+    ],
+    "imageLoaded": true,
+    "card": [
+      976,
+      487
+    ],
+    "contentHeight": 487,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      1366,
+      603
+    ],
+    "imageLoaded": true,
+    "card": [
+      976,
+      487
+    ],
+    "contentHeight": 487,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      1024,
+      600
+    ],
+    "imageLoaded": true,
+    "card": [
+      976,
+      487
+    ],
+    "contentHeight": 487,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      844,
+      390
+    ],
+    "imageLoaded": true,
+    "card": [
+      824,
+      299
+    ],
+    "contentHeight": 299,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      667,
+      320
+    ],
+    "imageLoaded": true,
+    "card": [
+      647,
+      299
+    ],
+    "contentHeight": 299,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      568,
+      320
+    ],
+    "imageLoaded": true,
+    "card": [
+      548,
+      264
+    ],
+    "contentHeight": 264,
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "viewport": [
+      568,
+      280
+    ],
+    "imageLoaded": true,
+    "card": [
+      548,
+      246
+    ],
+    "contentHeight": 246,
+    "warnings": []
+  }
+]

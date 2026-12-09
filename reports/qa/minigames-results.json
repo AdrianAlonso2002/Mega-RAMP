@@ -1228,5 +1228,26 @@
     "height": 320,
     "horizontalOverflow": false,
     "errors": []
+  },
+  {
+    "screen": "mini-hub-sota",
+    "width": 844,
+    "height": 390,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-bombas",
+    "width": 844,
+    "height": 390,
+    "horizontalOverflow": false,
+    "errors": []
+  },
+  {
+    "screen": "mini-hub-buscados",
+    "width": 844,
+    "height": 390,
+    "horizontalOverflow": false,
+    "errors": []
   }
 ]

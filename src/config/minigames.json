@@ -31,8 +31,8 @@
     "hard": {
       "drawMin": 0.3,
       "drawMax": 0.5,
-      "reactionMin": 0.23,
-      "reactionMax": 0.42,
+      "reactionMin": 0.35,
+      "reactionMax": 0.6,
       "slapChance": 0.91,
       "falseSlapChance": 0.012,
       "hesitationChance": 0.025,

@@ -72,7 +72,7 @@ export class MinigameArt {
       ...new Set(catalog.map((f) => getCharacterSkin(f.id, f.skin).spriteBase)),
     ].map((base) => async () => {
       const image = await loadUIImage(
-        assetUrl(`/assets/minigames/faces-${base}.webp`),
+        assetUrl(`/assets/minigames/faces-${base}.webp${base === 'adri_ssj' ? '?art=ssj-curly2' : ''}`),
       );
       if (image && !this.disposed) this.faces.set(base, image);
     });

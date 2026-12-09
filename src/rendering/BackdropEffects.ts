@@ -9,7 +9,7 @@ export class BackdropEffects {
   };
   private quality='medium';private intensity=1;private enabled=false;private elapsed=0;
   configure(art:ArtDirection):void {
-    this.elapsed=0;this.enabled=!art.interior&&!art.dark;
+    this.elapsed=0;this.enabled=art.environmentEffect!=='interior'&&art.environmentEffect!=='none'&&!art.dark;
     this.uniforms.ambientSkyMode.value=art.environmentEffect==='sunrays'?1:art.environmentEffect==='aurora'?2:art.environmentEffect==='neon'?3:0;
     this.uniforms.ambientSunDirection.value.set(...art.sunOffset).normalize();this.uniforms.ambientSunColor.value.setHex(art.sun);
     this.update(0);

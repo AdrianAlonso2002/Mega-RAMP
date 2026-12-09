@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><script>const realFetch=window.fetch;window.fetch=(url,options)=>String(url).startsWith('/__editor-stage-sync')?Promise.resolve(new Response(JSON.stringify({stages:0,changed:0}),{headers:{'Content-Type':'application/json'}})):realFetch(url,options);</script></head><body style="margin:0"><div id="app"></div><script type="module">
+import '/src/styles/main.css';import * as THREE from 'three';import {LevelEditor} from '/src/editor/LevelEditor.ts';import {stageStorage} from '/src/storage/StageStorage.ts';import {availableMusicFiles,musicFileForId} from '/src/audio/MusicLibrary.ts';
+const errors=[],checks=[];window.addEventListener('error',event=>errors.push(event.message));
+const check=(name,pass)=>{checks.push({name,pass});if(!pass)errors.push(name);};const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+try{
+ const editor=new LevelEditor(document.querySelector('#app'),new THREE.Scene(),new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,1400),{onExit(){},onPlaytest(){},onEnvironmentChange(){}},6,1,4);await editor.ready;
+ const spawn=JSON.stringify(editor.getLevelData().spawn),objects=JSON.stringify(editor.getLevelData().objects);
+ document.querySelector('#btn-level-settings').click();
+ const effectOptions=Array.from(document.querySelector('#setting-environment-effect').options);check('real default first, without automatic label or duplicate effects',effectOptions[0].textContent==='Ninguno (predeterminado)'&&!effectOptions.some(option=>option.textContent.includes('Automático'))&&new Set(effectOptions.map(option=>option.value)).size===effectOptions.length);
+ const music=document.querySelector('#setting-music-track');check('public audio available',availableMusicFiles().every(path=>Array.from(music.options).some(option=>option.value==='file:'+path)));
+ music.value='file:/audio/menu1.mp3';document.querySelector('#setting-environment-effect').value='none';document.querySelector('#setting-world-theme').value='7';
+ document.querySelector('#btn-settings-save').click();
+ check('settings preserve stage world and spawn',editor.getCurrentWorld()===6&&JSON.stringify(editor.getLevelData().spawn)===spawn);
+ check('settings preserve all objects',JSON.stringify(editor.getLevelData().objects)===objects);
+ check('custom music resolves',musicFileForId(editor.getLevelData().musicTrack)==='/audio/menu1.mp3');
+ check('effect applied',editor.getLevelData().environmentEffect==='none');editor.saveCurrentLevel();
+ const saved=stageStorage.getItem('custom_stage_6_1_4');editor.getLevelData().name='Unsaved';editor.getLevelData().environmentEffect='rain';editor.revertCurrentLevel();
+ check('restore latest save without deleting it',editor.getLevelData().name!=='Unsaved'&&editor.getLevelData().environmentEffect==='none'&&stageStorage.getItem('custom_stage_6_1_4')===saved);
+ document.querySelector('#btn-load-modal').click();await frame();await frame();
+ check('one date card and no retired controls',!!document.querySelector('#modal-stage-saved-date')&&!document.querySelector('#modal-stage-status,#modal-copy-w,#btn-load-official-stage,#btn-load-saved-stage'));
+ check('saved date shown',/\d{2}:\d{2}/.test(document.querySelector('#modal-stage-saved-date').textContent));
+ if(new URLSearchParams(location.search).get('view')==='settings'){document.querySelector('#btn-modal-cancel').click();document.querySelector('#btn-level-settings').click();check('no spawn fields',!document.querySelector('#setting-spawn-x'));}
+ await frame();const card=document.querySelector('.modal-card').getBoundingClientRect();check('modal fits viewport',card.x>=0&&card.y>=0&&card.right<=innerWidth+1&&card.bottom<=innerHeight+1);
+ window.qaEditor=editor;window.qaMusicFiles=availableMusicFiles;
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({errors,checks,musicFiles:availableMusicFiles().length,viewport:[innerWidth,innerHeight]})+'</pre>');
+}catch(error){document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({errors:[error.stack||error.message]})+'</pre>');}
+</script></body></html>

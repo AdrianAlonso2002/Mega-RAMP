@@ -1,15 +1,16 @@
+import { AUDIO_MIX } from "../src/audio/AudioMix";
 import {afterEach,describe,expect,it,vi} from 'vitest';
 
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
 async function setup(suspended=false) {
   vi.resetModules();
   const handlers=new Map<string,(event:{isTrusted:boolean})=>void>(),add=vi.fn((name:string,handler:(event:{isTrusted:boolean})=>void)=>handlers.set(name,handler));
-  const gain=()=>({gain:{setValueAtTime:vi.fn(),setTargetAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn()},connect:vi.fn()});
+  const gain=()=>({gain:{setValueAtTime:vi.fn(),setTargetAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn()},connect:vi.fn(),disconnect:vi.fn()});
   const instances:FakeContext[]=[];
   class FakeContext {
     state='running';currentTime=0;destination={};
     createGain=vi.fn(gain);
-    createOscillator=vi.fn(()=>({frequency:{setValueAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn(),setTargetAtTime:vi.fn()},connect:vi.fn(),start:vi.fn(),stop:vi.fn()}));
+    createOscillator=vi.fn(()=>({frequency:{setValueAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn(),setTargetAtTime:vi.fn()},connect:vi.fn(),disconnect:vi.fn(),start:vi.fn(),stop:vi.fn()}));
     resume=vi.fn(()=>Promise.resolve());suspend=vi.fn(()=>Promise.resolve());
     constructor(){this.state=suspended?'suspended':'running';instances.push(this);}
   }
@@ -46,7 +47,7 @@ describe('Audio activation in the browser gesture',()=>{
     await Promise.resolve();await Promise.resolve();
     media[0].currentTime=12;audio.startMenuBGM();
     expect(media[0].play).toHaveBeenCalledTimes(1);expect(media[0].currentTime).toBe(12);
-    audio.setBGMVolume(.35);expect(media[0].volume).toBe(.35);
+    audio.setBGMVolume(.35);expect(media[0].volume).toBeCloseTo(.35*AUDIO_MIX.menuMusic);
     audio.setMuted(true);expect(media[0].paused).toBe(true);
     audio.setMuted(false);expect(media[0].paused).toBe(false);
     audio.startBGM('arcade_rush');expect(media[0].paused).toBe(true);expect(media[0].currentTime).toBe(0);expect(interval.mock.calls.filter(call=>(call as unknown[])[1]===25)).toHaveLength(1);
@@ -118,4 +119,15 @@ describe('menu music recovery',()=>{
     audio.stopBGM();const plays=media[0].play.mock.calls.length;recover();media[0].events.get('ended')!();
     expect(media[0].play).toHaveBeenCalledTimes(plays);
   });
+});
+
+describe('menu button feedback',()=>{
+ it('coalesces duplicate clicks, releases audio nodes and respects blocked effects',async()=>{
+  const {audio,handlers,instances}=await setup();handlers.get('pointerdown')!({isTrusted:true});const ctx=instances[0],before=ctx.createOscillator.mock.calls.length;
+  audio.playClick();audio.playClick();expect(ctx.createOscillator).toHaveBeenCalledTimes(before+1);
+  const oscillator=ctx.createOscillator.mock.results.at(-1)!.value as any,gain=ctx.createGain.mock.results.at(-1)!.value;
+  oscillator.onended();expect(oscillator.disconnect).toHaveBeenCalledOnce();expect(gain.disconnect).toHaveBeenCalledOnce();
+  ctx.currentTime=.1;audio.playClick();expect(ctx.createOscillator).toHaveBeenCalledTimes(before+2);
+  Object.assign(audio,{effectsBlocked:true});ctx.currentTime=.2;audio.playClick();expect(ctx.createOscillator).toHaveBeenCalledTimes(before+2);
+ });
 });

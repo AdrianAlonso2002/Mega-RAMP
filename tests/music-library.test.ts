@@ -1,3 +1,5 @@
+import { AUDIO_MIX } from "../src/audio/AudioMix";
+vi.mock('virtual:music-files',()=>({default:['/audio/menu1.mp3','/audio/levels/Nueva%20canci%C3%B3n.mp3']}));
 import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("../src/config/music.json", () => ({
   default: {
@@ -9,7 +11,7 @@ vi.mock("../src/config/music.json", () => ({
     },
   },
 }));
-import { musicFileForId } from "../src/audio/MusicLibrary";
+import { availableMusicFiles,musicFileForId } from "../src/audio/MusicLibrary";
 import { soundFromId } from "../src/audio/LevelSound";
 import { AudioManager } from "../src/audio/AudioManager";
 afterEach(() => vi.unstubAllGlobals());
@@ -18,6 +20,9 @@ describe("Assigned music", () => {
     expect(musicFileForId("level_1_1")).toBe("/audio/levels/example.mp3");
     expect(musicFileForId("mini_sota")).toBe("/audio/minigames/sota.mp3");
     expect(musicFileForId("level_8_4")).toBeNull();
+    expect(availableMusicFiles()).toContain('/audio/levels/Nueva%20canci%C3%B3n.mp3');
+    expect(musicFileForId('file:/audio/levels/Nueva%20canci%C3%B3n.mp3')).toBe('/audio/levels/Nueva%20canci%C3%B3n.mp3');
+    expect(musicFileForId('file:https://other.example/music.mp3')).toBeNull();
     const profiles = ["sota", "bombas", "buscados"].map((id) =>
       soundFromId("mini_" + id)!,
     );
@@ -68,13 +73,13 @@ describe("Assigned music", () => {
     a.startMinigame("sota");
     expect(instances).toHaveLength(1);
     a.setBGMVolume(0.3);
-    expect(instances[0].volume).toBeCloseTo(0.3*.32);
+    expect(instances[0].volume).toBeCloseTo(0.3*AUDIO_MIX.minigameMusic);
     a.startMenuBGM(true);
     expect(instances[0].pause).toHaveBeenCalled();
     expect(instances[0].removeAttribute).toHaveBeenCalledWith("src");
     expect(instances[0].load).toHaveBeenCalled();
     expect(instances[1].src).toContain("audio/menu1.mp3");
-    expect(instances[1].volume).toBe(0.3);
+    expect(instances[1].volume).toBeCloseTo(0.3*AUDIO_MIX.menuMusic);
     a.stopBGM();
   });
 });

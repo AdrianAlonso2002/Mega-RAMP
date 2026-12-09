@@ -1,3 +1,4 @@
+import {indexMeshRaycast} from '../../rendering/MeshRaycastIndex';
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { LevelObjectData, Vector3Data } from "../LevelTypes";
@@ -340,6 +341,7 @@ export function createCangasModel(obj: LevelObjectData): Model | null {
     if(geometry) mesh(geometry,new THREE.MeshLambertMaterial({vertexColors:true}));
     for(const source of parts) source.dispose();
   }
+  if(kind==='asturias_cangas_fabada')for(const item of meshes)indexMeshRaycast(item);
   group.position.copy(obj.position);
   group.rotation.set(Number(obj.properties?.pitch ?? obj.rotation.x),obj.rotation.y,obj.rotation.z,"YXZ");
   group.scale.set(kind==="asturias_cangas_jump_pad" ? 1 : obj.scale.x,obj.scale.y,obj.scale.z);

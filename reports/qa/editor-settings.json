@@ -1,0 +1,218 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "real default first, without automatic label or duplicate effects",
+        "pass": true
+      },
+      {
+        "name": "public audio available",
+        "pass": true
+      },
+      {
+        "name": "settings preserve stage world and spawn",
+        "pass": true
+      },
+      {
+        "name": "settings preserve all objects",
+        "pass": true
+      },
+      {
+        "name": "custom music resolves",
+        "pass": true
+      },
+      {
+        "name": "effect applied",
+        "pass": true
+      },
+      {
+        "name": "restore latest save without deleting it",
+        "pass": true
+      },
+      {
+        "name": "one date card and no retired controls",
+        "pass": true
+      },
+      {
+        "name": "saved date shown",
+        "pass": true
+      },
+      {
+        "name": "no spawn fields",
+        "pass": true
+      },
+      {
+        "name": "modal fits viewport",
+        "pass": true
+      },
+      {
+        "name": "new audio appears without reloading the editor",
+        "pass": true
+      }
+    ],
+    "musicFiles": 5,
+    "viewport": [
+      1366,
+      726
+    ],
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "real default first, without automatic label or duplicate effects",
+        "pass": true
+      },
+      {
+        "name": "public audio available",
+        "pass": true
+      },
+      {
+        "name": "settings preserve stage world and spawn",
+        "pass": true
+      },
+      {
+        "name": "settings preserve all objects",
+        "pass": true
+      },
+      {
+        "name": "custom music resolves",
+        "pass": true
+      },
+      {
+        "name": "effect applied",
+        "pass": true
+      },
+      {
+        "name": "restore latest save without deleting it",
+        "pass": true
+      },
+      {
+        "name": "one date card and no retired controls",
+        "pass": true
+      },
+      {
+        "name": "saved date shown",
+        "pass": true
+      },
+      {
+        "name": "modal fits viewport",
+        "pass": true
+      }
+    ],
+    "musicFiles": 5,
+    "viewport": [
+      1366,
+      726
+    ],
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "real default first, without automatic label or duplicate effects",
+        "pass": true
+      },
+      {
+        "name": "public audio available",
+        "pass": true
+      },
+      {
+        "name": "settings preserve stage world and spawn",
+        "pass": true
+      },
+      {
+        "name": "settings preserve all objects",
+        "pass": true
+      },
+      {
+        "name": "custom music resolves",
+        "pass": true
+      },
+      {
+        "name": "effect applied",
+        "pass": true
+      },
+      {
+        "name": "restore latest save without deleting it",
+        "pass": true
+      },
+      {
+        "name": "one date card and no retired controls",
+        "pass": true
+      },
+      {
+        "name": "saved date shown",
+        "pass": true
+      },
+      {
+        "name": "no spawn fields",
+        "pass": true
+      },
+      {
+        "name": "modal fits viewport",
+        "pass": true
+      }
+    ],
+    "musicFiles": 5,
+    "viewport": [
+      844,
+      390
+    ],
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "real default first, without automatic label or duplicate effects",
+        "pass": true
+      },
+      {
+        "name": "public audio available",
+        "pass": true
+      },
+      {
+        "name": "settings preserve stage world and spawn",
+        "pass": true
+      },
+      {
+        "name": "settings preserve all objects",
+        "pass": true
+      },
+      {
+        "name": "custom music resolves",
+        "pass": true
+      },
+      {
+        "name": "effect applied",
+        "pass": true
+      },
+      {
+        "name": "restore latest save without deleting it",
+        "pass": true
+      },
+      {
+        "name": "one date card and no retired controls",
+        "pass": true
+      },
+      {
+        "name": "saved date shown",
+        "pass": true
+      },
+      {
+        "name": "modal fits viewport",
+        "pass": true
+      }
+    ],
+    "musicFiles": 5,
+    "viewport": [
+      667,
+      320
+    ],
+    "warnings": []
+  }
+]

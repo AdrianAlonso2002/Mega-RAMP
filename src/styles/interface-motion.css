@@ -1,0 +1,56 @@
+/* Interaction polish only: no dimensions, layout changes, timers or JS frame loop. */
+@media (prefers-reduced-motion: no-preference) {
+  .ui-root .btn {
+    transition: scale .14s ease-out;
+    transition-property: scale, transform, background-color, border-color;
+  }
+  .ui-root .btn:not(:disabled):active { scale: .975; }
+
+  /* Exactly one pending level, and paused while panning/zooming or in low quality. */
+  .overworld-container .is-next-level .node-pin-body::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border: 2px solid #fff0b2;
+    border-radius: 13px;
+    pointer-events: none;
+    animation: interface-next-level 3.2s ease-out infinite;
+  }
+  .overworld-container.map-ambient-paused .is-next-level .node-pin-body::after {
+    animation-play-state: paused;
+  }
+
+  .char-skin[aria-pressed="true"] .char-skin-eyes,
+  .ball-finish-option[aria-pressed="true"] > span {
+    animation: interface-selection .28s ease-out;
+  }
+  /* These medals exist only for rewards newly earned on this completion. */
+  .reward-medals .medal-art {
+    animation: interface-medal .7s ease-out backwards;
+    transform-origin: center;
+  }
+  .reward-medals .medal-silver { animation-delay: .08s; }
+  .reward-medals .medal-gold { animation-delay: .16s; }
+  .reward-medals .medal-platinum { animation-delay: .24s; }
+
+  .options-screen input[type="checkbox"] { transition: scale .14s ease-out; }
+  .options-screen input[type="checkbox"]:active { scale: .88; }
+  .options-screen .options-volume-heading span,
+  .options-screen .options-toggle > span { transition: color .16s ease-out; }
+  .options-screen .options-volume:focus-within .options-volume-heading span,
+  .options-screen .options-toggle:focus-within > span { color: #ffdc7f; }
+}
+@keyframes interface-selection {
+  0%, 100% { scale: 1; }
+  45% { scale: 1.09; }
+}
+@keyframes interface-next-level {
+  0% { opacity: 0; transform: scale(.98); }
+  20% { opacity: .7; }
+  85%, 100% { opacity: 0; transform: scale(1.2); }
+}
+@keyframes interface-medal {
+  0% { opacity: .4; scale: .86; }
+  45% { opacity: 1; scale: 1.12; }
+  100% { opacity: 1; scale: 1; }
+}

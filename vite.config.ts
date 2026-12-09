@@ -1,9 +1,10 @@
+import {musicCatalog} from './scripts/music-catalog';
 import { defineConfig } from "vite";
 import { editorStageSync } from './scripts/editor-stage-sync';
 import {editorStageFragments} from './scripts/editor-stage-fragments';
 
 export default defineConfig({
-  plugins: [editorStageSync(),editorStageFragments()],
+  plugins: [editorStageSync(),editorStageFragments(),musicCatalog()],
   base: "./",
   // Compat already ships a self-contained ESM/WASM bundle; use its patched initializer directly.
   optimizeDeps:{exclude:["@dimforge/rapier3d-compat"]},

@@ -1,3 +1,4 @@
+import type {StageEnvironmentEffect} from '../rendering/EnvironmentEffect';
 export type LevelObjectType =
   | "platform"
   | "ramp"
@@ -63,6 +64,7 @@ export interface LevelData {
   name: string;
   theme?: string;
   musicTrack?: string;
+  environmentEffect?:StageEnvironmentEffect;
   skyTheme?: string;
   timeLimit: number;
   spawn: Vector3Data;

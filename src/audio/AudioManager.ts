@@ -1,3 +1,5 @@
+import {ResultAudio,type ResultSound} from './ResultAudio';
+import { AUDIO_MIX } from './AudioMix';
 import { assetUrl } from "../core/AssetUrl";
 import { musicFileForId } from "./MusicLibrary";
 import {levelSound,soundFromId,type LevelSound} from './LevelSound';
@@ -17,6 +19,25 @@ export class AudioManager {
   private static instance?: AudioManager;
   private ctx?: AudioContext;
   private isMuted = false;
+  private resultAudio?:ResultAudio;
+  playResult(kind:ResultSound):void {
+    if(this.isMuted||typeof Audio==='undefined')return;
+    this.resultAudio??=new ResultAudio();this.resultAudio.setVolume(this.sfxVolume*AUDIO_MIX.result);
+    this.resultAudio.play(kind,this.ctx,this.masterGain);
+  }
+  private menuTrack:'main'|'minigames'='main';
+  private menuSource?:MediaElementAudioSourceNode;private menuGain?:GainNode;
+  private menuPlayback?:Promise<void>;
+  private menuLevel=1;
+  private applyMenuVolume():void{
+    const volume=this.bgmVolume*AUDIO_MIX.menuMusic*(this.menuLevel??1);
+    if(this.menuAudio)this.menuAudio.volume=this.menuGain?1:volume;
+    if(this.menuGain&&this.ctx)this.menuGain.gain.setValueAtTime(volume,this.ctx.currentTime);
+  }
+  private connectMenuAudio():void{
+    if(!this.menuAudio||this.menuSource||!this.ctx?.createMediaElementSource||!this.masterGain)return;
+    this.menuSource=this.ctx.createMediaElementSource(this.menuAudio);this.menuGain=this.ctx.createGain();this.menuSource.connect(this.menuGain);this.menuGain.connect(this.masterGain);this.applyMenuVolume();
+  }
   private rollOsc?: OscillatorNode;
   private rollGain?: GainNode;
   private snoreOsc?:OscillatorNode;
@@ -45,15 +66,15 @@ export class AudioManager {
   private minigameMix = false;
   private assignedSource?: MediaElementAudioSourceNode;
   private assignedGain?: GainNode;
-  private effectsLevel():number{return this.sfxVolume*(this.minigameMix ? .9 : .35);}
-  private assignedMusicLevel():number{return this.bgmVolume*(this.minigameMix ? .32 : 1);}
+  private effectsLevel():number{return this.sfxVolume*(this.minigameMix ? AUDIO_MIX.minigameEffects : AUDIO_MIX.gameEffects);}
+  private assignedMusicLevel():number{return this.bgmVolume*(this.minigameMix ? AUDIO_MIX.minigameMusic : AUDIO_MIX.levelMusic);}
   private applyAssignedVolume():void {
     if(!this.assignedAudio)return;
     this.assignedAudio.volume=this.assignedGain?1:this.assignedMusicLevel();
     if(this.assignedGain&&this.ctx)this.assignedGain.gain.setValueAtTime(this.assignedMusicLevel(),this.ctx.currentTime);
   }
   private connectAssignedAudio():void {
-    if(!this.minigameMix||!this.assignedAudio||this.assignedSource||!this.ctx?.createMediaElementSource||!this.masterGain)return;
+    if(!this.assignedAudio||this.assignedSource||!this.ctx?.createMediaElementSource||!this.masterGain)return;
     // Web Audio gain also works on iOS, where HTML media volume can be ignored.
     this.assignedGain=this.ctx.createGain();
     this.assignedSource=this.ctx.createMediaElementSource(this.assignedAudio);
@@ -180,12 +201,12 @@ export class AudioManager {
       this.audioUnlocked = true;
       this.unlockContext();
       this.playMenuAudio();
-      this.playAssignedAudio();
+      this.playAssignedAudio();this.resultAudio?.connect(this.ctx,this.masterGain);this.resultAudio?.resume();
     };
 
     if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
-      if(document.hidden){this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
-      else if(this.audioUnlocked){this.playMenuAudio();this.playAssignedAudio();}
+      if(document.hidden){this.resultAudio?.setHidden(true);this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
+      else if(this.audioUnlocked){this.resultAudio?.setHidden(false);this.playMenuAudio();this.playAssignedAudio();}
     });
     // Capture creates/resumes audio inside the gesture, before button handlers and async scene loads.
     window.addEventListener("pointerdown", unlock, { passive: true, capture: true });
@@ -238,7 +259,7 @@ export class AudioManager {
 
   setBGMVolume(volume: number): void {
     this.bgmVolume = Math.max(0, Math.min(1, volume));
-    if(this.menuAudio)this.menuAudio.volume=this.bgmVolume;
+    this.applyMenuVolume();
     this.applyAssignedVolume();
     try {
       localStorage.setItem("megaramp_bgm_vol", this.bgmVolume.toString());
@@ -256,6 +277,7 @@ export class AudioManager {
 
   setSFXVolume(volume: number): void {
     this.sfxVolume = Math.max(0, Math.min(1, volume));
+    this.resultAudio?.setVolume(this.sfxVolume*AUDIO_MIX.result);
     try {
       localStorage.setItem("megaramp_sfx_vol", this.sfxVolume.toString());
     } catch {
@@ -271,7 +293,7 @@ export class AudioManager {
   }
 
   setMuted(muted: boolean): void {
-    this.isMuted = muted;
+    this.isMuted = muted;this.resultAudio?.setMuted(muted);
     if(!muted&&typeof navigator!=='undefined'&&navigator.userActivation?.isActive)this.unlockContext();
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 1.0, this.ctx.currentTime);
@@ -479,26 +501,23 @@ export class AudioManager {
     osc.stop(now + 0.55);
   }
 
+  private uiClickAt=-Infinity;
   playClick(): void {
-    const ctx = this.initContext();
-    if (!ctx) return;
-
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(800, now);
-    osc.frequency.exponentialRampToValueAtTime(400, now + 0.04);
-
-    gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-    osc.connect(gain);
-    gain.connect(this.sfxGain ?? ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + 0.04);
+    const ctx=this.initContext();
+    if(!ctx||!this.sfxGain||this.effectsBlocked)return;
+    const now=ctx.currentTime;
+    if(now-(this.uiClickAt??-Infinity)<.045)return;
+    this.uiClickAt=now;
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type='triangle';
+    osc.frequency.setValueAtTime(1320,now);
+    osc.frequency.exponentialRampToValueAtTime(880,now+.055);
+    gain.gain.setValueAtTime(.0001,now);
+    gain.gain.exponentialRampToValueAtTime(AUDIO_MIX.clickPeak,now+.004);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.075);
+    osc.connect(gain);gain.connect(this.sfxGain);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    osc.start(now);osc.stop(now+.08);
   }
 
   playWaterSplash(): void {
@@ -574,7 +593,9 @@ export class AudioManager {
   // BGM: Background Music Sequencer
   // -------------------------------------------------------------
 
-  startMenuBGM(fromGesture = false): void {
+  startMenuBGM(fromGesture = false,track:'main'|'minigames'='main'): void {
+    const changed=this.menuTrack!==track;this.menuTrack=track;
+    if(changed&&this.menuAudio){this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
     if(this.menuRequested){if(this.audioUnlocked)this.playMenuAudio();return;}
     this.stopBGM();
     this.menuRequested=true;
@@ -586,34 +607,65 @@ export class AudioManager {
     if(!this.menuRequested||this.isMuted||this.menuPlayPending)return;
     if(typeof document!=='undefined'&&document.hidden)return;
     if(!this.menuAudio){
-      this.menuAudio=new Audio(assetUrl('/audio/menu1.mp3'));
-      if(this.menuAudio.canPlayType?.('audio/webm; codecs=opus'))this.menuAudio.src=assetUrl('/audio/menu1.webm');
+      this.menuAudio=new Audio(assetUrl(this.menuTrack==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3'));
       this.menuAudio.loop=true;
       this.menuAudio.preload='auto';
-      this.menuAudio.volume=this.bgmVolume;
+      this.applyMenuVolume();
       this.menuAudio.addEventListener?.('ended',()=>{
         if(!this.menuRequested)return;
         this.menuAudio!.currentTime=0;
         this.playMenuAudio();
       });
-      this.menuAudio.addEventListener?.('error',()=>{
-        if(!this.menuAudio?.src.endsWith('.webm'))return;
-        this.menuAudio.src=assetUrl('/audio/menu1.mp3');
-        if(this.audioUnlocked)this.playMenuAudio();
-      });
     }
     if(this.menuRecoveryTimer===undefined&&this.audioUnlocked){
       this.menuRecoveryTimer=window.setInterval(()=>{if(this.audioUnlocked)this.playMenuAudio();},2500);
     }
+    this.connectMenuAudio();
     this.menuAudio.loop=true;
     if(this.menuAudio.ended)this.menuAudio.currentTime=0;
     if(!this.menuAudio.paused)return;
     this.menuPlayPending=true;
-    void this.menuAudio.play().catch(()=>{
+    const playback=this.menuAudio.play();this.menuPlayback=playback;
+    void playback.catch(()=>{
       // Autoplay denial or an interrupted play can be retried on the next gesture.
-    }).finally(()=>{this.menuPlayPending=false;});
+    }).finally(()=>{if(this.menuPlayback===playback){this.menuPlayPending=false;this.menuPlayback=undefined;}});
   }
 
+  private async fadeBackground(out:boolean,signal?:AbortSignal):Promise<void>{
+    const audio=this.menuRequested?this.menuAudio:this.assignedAudio;
+    const gain=this.menuRequested?this.menuGain:this.assignedGain;
+    if(!audio||signal?.aborted)return;
+    const target=out?0:(this.menuRequested?this.bgmVolume*AUDIO_MIX.menuMusic:this.assignedMusicLevel());
+    const context=this.ctx;
+    if(gain&&context){gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setValueAtTime(gain.gain.value,context.currentTime);gain.gain.linearRampToValueAtTime(target,context.currentTime+.25);}
+    const initial=audio.volume,start=performance.now();
+    await new Promise<void>(resolve=>{
+      const finish=()=>{clearInterval(timer);signal?.removeEventListener('abort',finish);resolve();};
+      const timer=setInterval(()=>{const fraction=Math.min(1,(performance.now()-start)/250);if(!gain)audio.volume=initial+(target-initial)*fraction;if(fraction===1)finish();},25);
+      signal?.addEventListener('abort',finish,{once:true});
+    });
+  }
+  private async waitForMusic(playback:Promise<void>|undefined,signal?:AbortSignal):Promise<void>{
+    if(!playback||signal?.aborted)return;
+    await new Promise<void>(resolve=>{
+      const finish=()=>{clearTimeout(timer);signal?.removeEventListener('abort',finish);resolve();};
+      const timer=setTimeout(finish,10000);signal?.addEventListener('abort',finish,{once:true});void playback.then(finish,finish);
+    });
+  }
+  async prepareMenuMusic(track:'main'|'minigames',signal?:AbortSignal):Promise<void>{
+    if(signal?.aborted)return;
+    if(this.menuRequested&&this.menuTrack===track){this.playMenuAudio();await this.waitForMusic(this.menuPlayback,signal);return;}
+    if(!this.audioUnlocked||this.isMuted){this.startMenuBGM(false,track);return;}
+    await this.fadeBackground(true,signal);if(signal?.aborted)return;
+    this.menuLevel=0;this.startMenuBGM(false,track);this.applyMenuVolume();
+    await this.waitForMusic(this.menuPlayback,signal);if(signal?.aborted){this.menuLevel=1;this.applyMenuVolume();return;}
+    await this.fadeBackground(false,signal);this.menuLevel=1;this.applyMenuVolume();
+  }
+  async prepareFinaleMusic(signal?:AbortSignal):Promise<void>{
+    await this.fadeBackground(true,signal);if(signal?.aborted)return;
+    this.startBGM('file:/audio/end.mp3');if(this.assignedAudio)this.assignedAudio.loop=false;
+    await this.waitForMusic(this.assignedPlayback,signal);
+  }
   stopMenuBGM(): void {
     this.menuRequested=false;
     if(this.menuRecoveryTimer!==undefined){window.clearInterval(this.menuRecoveryTimer);this.menuRecoveryTimer=undefined;}

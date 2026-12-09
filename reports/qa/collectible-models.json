@@ -1,0 +1,48 @@
+[
+  {
+    "errors": [],
+    "counts": [
+      {
+        "id": "pan",
+        "quality": "high",
+        "vertices": 3312
+      },
+      {
+        "id": "dragon_ball",
+        "quality": "high",
+        "vertices": 3744
+      },
+      {
+        "id": "lonchas_pavo",
+        "quality": "high",
+        "vertices": 10728
+      },
+      {
+        "id": "varitas_estrella",
+        "quality": "high",
+        "vertices": 1716
+      },
+      {
+        "id": "pan",
+        "quality": "medium",
+        "vertices": 1908
+      },
+      {
+        "id": "dragon_ball",
+        "quality": "medium",
+        "vertices": 1284
+      },
+      {
+        "id": "lonchas_pavo",
+        "quality": "medium",
+        "vertices": 4824
+      },
+      {
+        "id": "varitas_estrella",
+        "quality": "medium",
+        "vertices": 984
+      }
+    ],
+    "warnings": []
+  }
+]

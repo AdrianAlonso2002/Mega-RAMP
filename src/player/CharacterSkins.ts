@@ -50,5 +50,7 @@ export function getCharacterSkin(characterId: string, skinId = 'normal'): Charac
 }
 
 export function characterSpritePath(characterId: string, skinId = 'normal', state = 'normal'): string {
-  return assetUrl(`/assets/characters/${getCharacterSkin(characterId, skinId).spriteBase}_${state}.${state==='sleep'?'webp':'png'}?art=ink2`);
+  const base = getCharacterSkin(characterId, skinId).spriteBase;
+  const revision = base === 'adri_ssj' ? 'ssj-curly2' : 'ink2';
+  return assetUrl(`/assets/characters/${base}_${state}.${state==='sleep'?'webp':'png'}?art=${revision}`);
 }

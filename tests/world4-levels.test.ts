@@ -724,12 +724,13 @@ const stage=WORLD_04_LEVEL_01_STAGES[6];expect(stage.name).toBe('Misina2');
     expect(parsedSaved.name).toBe("Pinar Con Cambios del Usuario");
     expect(parsedSaved.timeLimit).toBe(150);
 
-    // Previewing the original must not delete or overwrite the one saved version.
-    await editor.loadStage(4,1,10,'original');
-    expect(editor.getLevelData().name).toBe(getBakedStage(4,1,10)!.name);
-    expect(JSON.parse(decodeStagePayload(localStorage.getItem('custom_stage_4_1_10')!)).name).toBe('Pinar Con Cambios del Usuario');
-    await editor.loadStage(4,1,10);
+    // Restoring discards only unsaved edits; it keeps and reloads the latest save.
+    editor.getLevelData().name='Cambio sin guardar';
+    editor.getLevelData().timeLimit=42;
+    editor.revertCurrentLevel();
     expect(editor.getLevelData().name).toBe('Pinar Con Cambios del Usuario');
+    expect(editor.getLevelData().timeLimit).toBe(150);
+    expect(JSON.parse(decodeStagePayload(localStorage.getItem('custom_stage_4_1_10')!)).name).toBe('Pinar Con Cambios del Usuario');
 
     // Switch to Stage 9
     await editor.loadStage(4, 1, 9);

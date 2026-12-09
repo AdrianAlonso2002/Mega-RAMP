@@ -1,3 +1,4 @@
+import {AudioManager} from '../src/audio/AudioManager';
 import {afterEach,beforeEach,describe,expect,it,vi} from 'vitest';
 import {Game} from '../src/game/Game';
 import {GameState} from '../src/game/GameState';
@@ -7,6 +8,7 @@ vi.mock('../src/physics/PhysicsWorld',()=>({PhysicsWorld:class {}}));
 vi.mock('../src/game/SceneManager',()=>({SceneManager:class {}}));
 vi.mock('../src/editor/LevelEditor',()=>({LevelEditor:class {}}));
 beforeEach(()=>{
+  vi.spyOn(AudioManager,'getInstance').mockReturnValue({playResult:vi.fn(),stopBGM:vi.fn()} as unknown as AudioManager);
   vi.useFakeTimers();
   vi.stubGlobal('requestAnimationFrame',(callback:FrameRequestCallback)=>setTimeout(()=>callback(0),0));
   vi.spyOn(SpriteTextures,'waitForCharacterSkin').mockResolvedValue();

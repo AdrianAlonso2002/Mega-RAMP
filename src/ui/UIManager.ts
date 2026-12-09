@@ -1,3 +1,4 @@
+import {bindMenuSounds} from './MenuSounds';
 import type {MinigameHub} from '../features/minigames/MinigameHub';
 import {miniBallHint} from '../features/minigames/MinigameData';
 import { assetUrl } from "../core/AssetUrl";
@@ -30,6 +31,7 @@ export interface UICallbacks {
   onRestartLevel?: () => void;
   onNextStage: () => void;
   onReturnToMenu: () => void;
+  onFinale?:()=>void;
   onChangeBGM?: (trackId: string) => void;
   onChangeBackground?: (skyThemeId: string) => void;
   onQualityChange?: (quality: "low" | "medium" | "high") => void;
@@ -51,6 +53,7 @@ export class UIManager {
   private displayedScreen?:GameScreen;
   private screenReadiness:Promise<unknown>[]=[];
   private destroyed=false;
+  private readonly cleanupMenuSounds:()=>void;
 
   constructor(
     container: HTMLElement,
@@ -61,6 +64,7 @@ export class UIManager {
     this.root = document.createElement("div");
     this.root.className = "ui-root";
     container.appendChild(this.root);
+    this.cleanupMenuSounds=bindMenuSounds(this.root,()=>this.audio.playClick());
     this.clouds=new CloudTransition(container);
     window.addEventListener('mega-ramp-save-error',this.saveWarning);
     const warning=this.progression.getStorageWarning();if(warning)queueMicrotask(()=>{if(!this.destroyed)this.notice(warning);});
@@ -73,7 +77,7 @@ export class UIManager {
     if(this.destroyed)return;
     // Test/render-only consumers can keep using the synchronous screen renderer.
     if(!this.clouds){this.renderScreen(screen);return;}
-    const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options','minigames'];
+    const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options','minigames','game-clear'];
     const initial=this.displayedScreen===undefined;
     const characterReturn=screen==='pause'&&this.displayedScreen==='character-select';
     if(initial||menus.includes(screen)||characterReturn){
@@ -82,6 +86,9 @@ export class UIManager {
       const back=characterReturn||screen==='title'||(ranks[screen]??0)<(ranks[this.displayedScreen!]??0);
       this.root.inert=true;this.root.setAttribute('aria-busy','true');
       void this.clouds.run(back?'back':'forward',async signal=>{
+        if(screen==='minigames'||this.displayedScreen==='minigames'||this.displayedScreen==='game-clear')await this.audio.prepareMenuMusic(screen==='minigames'?'minigames':'main',signal);
+        if(screen==='game-clear')await this.audio.prepareFinaleMusic(signal);
+        if(signal.aborted||this.destroyed)return;
         this.renderScreen(screen);
         this.root.inert=true;this.root.setAttribute('aria-busy','true');
         await this.waitForScreenAssets(screen,signal);
@@ -125,7 +132,8 @@ export class UIManager {
     this.displayedScreen=screen;this.screenReadiness=[];
     if(this.titleEntryFocusTimer!==undefined){clearTimeout(this.titleEntryFocusTimer);this.titleEntryFocusTimer=undefined;}
     if(screen==='title'&&!this.titleEntered)this.audio.stopMenuBGM();
-    else if(['title','world-select','level-select','stage-select','options','minigames'].includes(screen)||(screen==='character-select'&&this.charSelectOrigin==='title'))this.audio.startMenuBGM();
+    else if(screen==='minigames')this.audio.startMenuBGM(false,'minigames');
+    else if(['title','world-select','level-select','stage-select','options'].includes(screen)||(screen==='character-select'&&this.charSelectOrigin==='title'))this.audio.startMenuBGM();
     else if(['gameplay','loading','editor'].includes(screen))this.audio.stopMenuBGM();
     if (this.overworldMap) {
       this.overworldMap.destroy();
@@ -139,7 +147,6 @@ export class UIManager {
     this.state.screen = screen;
     this.root.removeAttribute('aria-busy');
     if(screen!=='gameplay')this.audio.updateRoll(0);
-    this.audio.playClick();
     this.root.innerHTML = "";
 
     switch (screen) {
@@ -179,7 +186,7 @@ export class UIManager {
         this.renderLevelClearScreen();
         break;
       case 'game-clear':
-        this.renderGameClearScreen();break;
+        this.callbacks.onFinale?.();this.renderGameClearScreen();break;
       case "gameover":
         this.renderGameOverScreen();
         break;
@@ -423,7 +430,7 @@ export class UIManager {
                           <button type="button" class="char-skin" data-skin="${skin.id}" data-skin-char="${c.id}"
                             ${this.progression.isSkinUnlocked(c.id,skin.id)?'':'disabled aria-disabled="true"'}
                             aria-label="${c.name}: ${skin.name}${this.progression.isSkinUnlocked(c.id,skin.id)?'':' · Bloqueada'}" title="${skin.unlock&&!this.progression.isSkinUnlocked(c.id,skin.id)?`${skin.name} · Consigue el 80 % en ${getWorldById(skin.unlock.world).name} (${this.progression.getWorldCollectionProgress(skin.unlock.world).collected}/320)`:skin.name}"
-                            aria-pressed="${skin.id === this.progression.getSelectedSkin(c.id)}">
+                            aria-pressed="${isSelected && skin.id === this.progression.getSelectedSkin(c.id)}">
                             <span class="char-skin-eyes" aria-hidden="true" data-eyes-char="${c.id}" data-eyes-skin="${skin.id}"></span>
                           </button>`).join('')}
                       </div>
@@ -444,6 +451,14 @@ export class UIManager {
       </section>
     `;
 
+    // Prepare the exact header size for every selectable form while clouds cover
+    // the screen. A later selection then reuses a fully painted portrait.
+    this.screenReadiness.push(Promise.all(CHARACTERS.flatMap(character =>
+      getCharacterSkins(character.id)
+        .filter(skin => this.progression.isSkinUnlocked(character.id, skin.id))
+        .map(skin => SpriteTextures.prepareCharacterAvatar(character.id, 140, skin.id)),
+    )));
+
     this.root.querySelectorAll<HTMLElement>('[data-eyes-char]').forEach(slot => {
       slot.appendChild(SpriteTextures.getCharacterEyesCanvas(slot.dataset.eyesChar!, slot.dataset.eyesSkin!));
     });
@@ -455,8 +470,9 @@ export class UIManager {
         slot.innerHTML = "";
         const cvs = SpriteTextures.getCharacterAvatarCanvas(c.id, 140, this.progression.getSelectedSkin(c.id));
         cvs.style.cssText =
-          "width: 48px; height: 48px; max-width: 48px; max-height: 48px; border-radius: 50%; display: block; position: static !important; pointer-events: none; background: rgba(255, 255, 255, 0.28); border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 4px 10px rgba(0,0,0,0.35);";
+          "width:48px;height:48px;max-width:48px;max-height:48px;";
         slot.appendChild(cvs);
+        slot.setAttribute('data-current-skin', this.progression.getSelectedSkin(c.id));
       }
 
       const itemSlot = this.root.querySelector<HTMLElement>(`[data-item-slot="${c.collectibleId}"]`);
@@ -485,7 +501,6 @@ export class UIManager {
       this.characterPreview?.setBallFinish(this.progression.getBallFinish());
       this.callbacks.onSelectCharacter(this.state.selectedCharacter);
       this.root.querySelectorAll<HTMLButtonElement>('[data-ball-finish]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
-      this.audio.playClick();
     }));
 
     this.root.querySelector("#btn-back")?.addEventListener("click", () => {
@@ -503,7 +518,6 @@ export class UIManager {
         this.applyCharacterSelection(charId);
         this.characterPreview?.setCharacter(charId, this.progression.getSelectedSkin(charId));
         this.updateCardSelectionVisuals(charId);
-        this.audio.playClick();
       });
     });
     this.root.querySelectorAll<HTMLButtonElement>('.char-skin').forEach(button => {
@@ -515,7 +529,6 @@ export class UIManager {
         this.applyCharacterSelection(charId);
         this.characterPreview?.setCharacter(charId, this.state.selectedSkin);
         this.updateCardSelectionVisuals(charId);
-        this.audio.playClick();
       });
     });
   }
@@ -534,13 +547,13 @@ export class UIManager {
       card.classList.toggle("selected", isSelected);
       if (id) {
         const skin = getCharacterSkin(id, this.progression.getSelectedSkin(id));
-        card.querySelectorAll<HTMLButtonElement>('.char-skin').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.skin === skin.id)));
+        card.querySelectorAll<HTMLButtonElement>('.char-skin').forEach(button => button.setAttribute('aria-pressed', String(isSelected && button.dataset.skin === skin.id)));
         const skinName = card.querySelector('.char-skin-name');
         if (skinName) skinName.textContent = skin.name;
         const avatar = card.querySelector('[data-slot]');
         if (avatar && avatar.getAttribute('data-current-skin') !== skin.id) {
           const canvas = SpriteTextures.getCharacterAvatarCanvas(id, 140, skin.id);
-          canvas.style.cssText = 'width:48px;height:48px;border-radius:50%;pointer-events:none';
+          canvas.style.cssText = 'width:48px;height:48px;max-width:48px;max-height:48px;';
           avatar.replaceChildren(canvas);
           avatar.setAttribute('data-current-skin', skin.id);
         }
@@ -707,6 +720,7 @@ export class UIManager {
 
   // 6.5. Level Clear Celebration Screen (When beating Stage 10!)
   private renderLevelClearScreen(): void {
+    const finalLevel=this.state.selectedWorld===8&&this.state.selectedLevel===4;
     const skinRewards=this.progression.getUnannouncedSkinRewards(this.state.selectedWorld);
     const rewards=this.state.levelRewards;
     if (this.confettiAnimationId !== null) {
@@ -782,7 +796,7 @@ export class UIManager {
 
             <div class="victory-buttons">
               <button class="btn btn-main btn-glow" id="btn-return-levels">
-                🏆 Volver a Selección de Niveles (¡Siguiente Nivel Desbloqueado!)
+                ${finalLevel?'✨ Ver final y créditos':'🏆 Volver a Selección de Niveles (¡Siguiente Nivel Desbloqueado!)'}
               </button>
             </div>
           </div>
@@ -842,7 +856,7 @@ export class UIManager {
         cancelAnimationFrame(this.confettiAnimationId);
         this.confettiAnimationId = null;
       }
-      this.showScreen("level-select");
+      this.showScreen(finalLevel?"game-clear":"level-select");
     });
   }
 
@@ -982,12 +996,13 @@ export class UIManager {
 
   // 9. Options Screen (Volume controls, CRT filter, test unlock)
   private renderGameClearScreen():void {
-    const summary=this.progression.getSummary(),hours=Math.floor(summary.time/3600),minutes=Math.floor(summary.time%3600/60),seconds=Math.floor(summary.time%60);
-    this.root.innerHTML=`<section class="screen game-clear-screen"><div class="modal-card finale-card"><p class="finale-eyebrow">EL VIAJE COMPLETO</p><h1>MEGA RAMP</h1><h2>¡Has llegado al final!</h2><p>Ocho mundos. Un viaje desde Villamanta hasta las auroras de Noruega.</p><div class="finale-stats"><div><strong>${summary.completed}/320</strong><span>Etapas superadas</span></div><div><strong>${summary.collectibles}</strong><span>Coleccionables registrados</span></div><div><strong>${hours}h ${minutes}m ${seconds}s</strong><span>Suma de tus mejores tiempos</span></div><div><strong>${summary.characters}/4</strong><span>Personajes con niveles completados</span></div></div><p>Siempre queda una nueva ruta, un récord que superar o un personaje con el que volver.</p><div class="finale-credits"><h3>Créditos</h3><p>MEGA RAMP · Una aventura creada con cariño.</p><p>Motor gráfico: Three.js · Física: Rapier<br>Inspiración jugable: Super Monkey Ball</p><p>Gracias por jugar.</p></div><button class="btn btn-primary" id="finale-worlds">Seguir explorando</button><button class="btn btn-secondary" id="finale-menu">Volver al menú</button></div></section>`;
-    this.root.querySelector('#finale-worlds')?.addEventListener('click',()=>this.showScreen('world-select'));
-    this.root.querySelector('#finale-menu')?.addEventListener('click',()=>this.callbacks.onReturnToMenu());
-    this.audio.playLifeUp();
+    const ready=import('./GameFinale').then(({renderGameFinale})=>{
+      if(this.destroyed||this.state.screen!=='game-clear')return;
+      renderGameFinale(this.root,this.state,this.progression,()=>this.showScreen('world-select'),()=>this.callbacks.onReturnToMenu());
+    });
+    this.screenReadiness.push(ready);
   }
+
   private renderOptionsScreen(): void {
     const allUnlocked = this.progression.isAdmin() && this.progression.isAllUnlocked();
 
@@ -1196,6 +1211,7 @@ export class UIManager {
   }
 
   destroy(): void {
+    this.cleanupMenuSounds?.();
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.minigameHub?.destroy();this.minigameHub=null;
     this.destroyed=true;this.clouds?.destroy();

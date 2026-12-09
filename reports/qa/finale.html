@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';import {renderGameFinale}from'/src/ui/GameFinale.ts';import{GameState}from'/src/game/GameState.ts';
+const errors=[];window.addEventListener('error',event=>errors.push(event.message));
+try{
+ const state=new GameState();state.selectedCharacter='adri';state.selectedSkin='ssj';state.selectedWorld=8;state.selectedLevel=4;
+ const progress={getFinalSummary:()=>({bestTime:12345.67,recordedLevels:32,completedLevels:32,collectibles:3200,clears:128,stages:320,medals:{bronze:32,silver:32,gold:32,platinum:32}})};
+ renderGameFinale(document.querySelector('#app'),state,progress,()=>{},()=>{});
+ const image=document.querySelector('.finale-character img');await image.decode();await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ if(document.querySelectorAll('.finale-stats>div').length!==5)errors.push('Wrong stat count');if(document.querySelector('.finale-time strong').textContent!=='03:25:45')errors.push('Wrong time format');if(document.querySelector('.finale-time small'))errors.push('Retired time note');if(!document.querySelector('.finale-credits').textContent.includes('Creado por Adrián Alonso Sánchez.'))errors.push('Missing author');
+ const card=document.querySelector('.finale-card'),box=card.getBoundingClientRect(),buttons=Array.from(document.querySelectorAll('.finale-actions button')).map(button=>button.getBoundingClientRect());
+ if(box.left<0||box.top<0||box.right>innerWidth+1||box.bottom>innerHeight+1)errors.push('Card outside viewport');
+ if(card.scrollWidth>card.clientWidth+1)errors.push('Horizontal overflow');if(buttons.some(button=>button.bottom>innerHeight||button.top<0))errors.push('Final actions clipped');
+ if(card.scrollHeight>card.clientHeight+1)errors.push('Finale needs vertical scrolling');
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({errors,viewport:[innerWidth,innerHeight],imageLoaded:image.naturalWidth>0,card:[card.clientWidth,card.clientHeight],contentHeight:card.scrollHeight})+'</pre>');
+}catch(error){document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({errors:[error.stack||error.message]})+'</pre>');}
+</script></body></html>

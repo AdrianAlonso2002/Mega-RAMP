@@ -1,3 +1,7 @@
+import {artDirection} from '../rendering/ArtDirection';
+import {latestStageSave,savedStageDate} from './EditorStageSave';
+import {availableMusicFiles} from '../audio/MusicLibrary';
+import {ENVIRONMENT_EFFECT_OPTIONS,isStageEnvironmentEffect} from '../rendering/EnvironmentEffect';
 import {attachNorwayPreviewAnchors} from '../levels/world-08/NorwayPreviewAnchors';
 import {trimCachopoSurfaces} from '../levels/world-05/CachopoSurfaces';
 import {isCachopoStage,cachopoPivot,poseCachopo} from '../levels/world-05/CachopoMotion';
@@ -22,7 +26,7 @@ import type { LevelData, LevelObjectData,Vector3Data } from "../levels/LevelType
 import { LevelGenerator } from "../levels/LevelGenerator";
 import {getRegisteredStage,loadLevelStages,stageMetadata} from "../levels/StageRegistry";
 import {preferPublishedStage,publishedStageVersion} from '../levels/PublishedStageVersion';
-import { WORLDS, getWorldById, getWorldBGMTrack } from "../levels/WorldDefinitions";
+import { WORLDS } from "../levels/WorldDefinitions";
 import { SpriteTextures, type WorldBlockSet } from "../rendering/SpriteTextures";
 import {CollectibleVisual} from '../rendering/CollectibleVisual';
 import { LevelBuilder } from "../levels/LevelBuilder";
@@ -86,7 +90,7 @@ export class LevelEditor {
 
   private selectedObjectIndex = -1;
   private spawnHeading=0;
-  private originalPreview=false;
+
   private isOrbiting = false;
   private previousMouseX = 0;
   private previousMouseY = 0;
@@ -247,6 +251,7 @@ export class LevelEditor {
   }
 
   private applyEditorBackground(world: number, level: number): void {
+    this.scene.userData.artPreviewData={...this.levelData};this.scene.userData.artPreviewRoot=this.editorGroup;
     // Notify Game and SceneManager to wrap the 3D world with the matching panorama skydome & lighting
     this.callbacks.onEnvironmentChange?.(world, level);
     this.scene.background = null;
@@ -1976,7 +1981,7 @@ export class LevelEditor {
   }
 
   private render3DObjects(): void {
-    this.scene.userData.artPreviewData=this.levelData;
+    this.scene.userData.artPreviewData={...this.levelData};this.scene.userData.artPreviewRoot=this.editorGroup;
     const road=this.levelData.objects.find(o=>o.properties?.subType==="asturias_cov_road");
     const roadPoints=road?.properties?.points as Vector3Data[]|undefined;
     this.covadongaPreviewRoad=roadPoints ? {points:roadPoints,frames:buildRiverFrames(roadPoints),width:Number(road?.properties?.width??8)}:undefined;
@@ -2572,6 +2577,7 @@ export class LevelEditor {
     LevelEditor.syncOfficialStagesIfNeeded();
     const baked = getRegisteredStage(world, level, stage);
     const customKey = `custom_stage_${world}_${level}_${stage}`;
+    if(forceSaved){const saved=latestStageSave(localStorage,world,level,stage,baked);if(saved)return structuredClone(saved);}
     const customJson = localStorage.getItem(customKey);
 
     if (customJson) {
@@ -2818,7 +2824,7 @@ export class LevelEditor {
     return baked ? JSON.parse(JSON.stringify(baked)) : LevelGenerator.generateStage(world, level, stage);
   }
 
-  async loadStage(world: number, level: number, stage: number,version:'saved'|'original'|'current'='current'): Promise<void> {
+  async loadStage(world: number, level: number, stage: number,version:'saved'|'current'='current'): Promise<void> {
     const request=++this.stageLoadVersion;
     await this.ready;await loadLevelStages(world,level);
     if(this.disposed||request!==this.stageLoadVersion)return;
@@ -2827,9 +2833,7 @@ export class LevelEditor {
     this.currentLevel = level;
     this.currentStage = stage;
 
-    this.originalPreview=version==='original';
-    this.levelData = applyRequestedStageUpdates(this.originalPreview ? structuredClone(getRegisteredStage(world,level,stage)??LevelGenerator.generateStage(world,level,stage)):this.getOrUpdateStageData(world, level, stage,version==='saved'), world, level, stage);
-    if(this.originalPreview){delete this.levelData.customSaved;if(this.levelData.properties)delete this.levelData.properties.userSaved;}
+    this.levelData = applyRequestedStageUpdates(this.getOrUpdateStageData(world,level,stage,version==='saved'),world,level,stage);
 
     // Apply level sky/panorama background
     this.applyEditorBackground(world, level);
@@ -2931,7 +2935,7 @@ export class LevelEditor {
     const customKey = `custom_stage_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`;
     try {
       localStorage.setItem(customKey,JSON.stringify(this.levelData));
-      this.originalPreview=false;
+
       localStorage.removeItem(`stage_snapshots_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`);
       this.renderUI();
       this.showToast(`💾 Versión guardada actualizada (M${this.currentWorld}-N${this.currentLevel}-E${this.currentStage})`,"#00e676");
@@ -2941,15 +2945,9 @@ export class LevelEditor {
   }
 
   revertCurrentLevel(): void {
-    const customKey = `custom_stage_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`;
-    const snapshotsKey = `stage_snapshots_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`;
-    localStorage.removeItem(customKey);
-    localStorage.removeItem(snapshotsKey);
-
-    const baked = getRegisteredStage(this.currentWorld, this.currentLevel, this.currentStage);
-    this.levelData = baked ? JSON.parse(JSON.stringify(baked)) : LevelGenerator.generateStage(this.currentWorld, this.currentLevel, this.currentStage);
-    this.levelData = applyRequestedStageUpdates(this.levelData, this.currentWorld, this.currentLevel, this.currentStage);
-    this.showToast("🔄 Nivel restablecido al diseño oficial del juego.", "#00e5ff");
+    const baked=getRegisteredStage(this.currentWorld,this.currentLevel,this.currentStage);
+    const saved=latestStageSave(localStorage,this.currentWorld,this.currentLevel,this.currentStage,baked);
+    this.levelData=applyRequestedStageUpdates(structuredClone(saved??baked??LevelGenerator.generateStage(this.currentWorld,this.currentLevel,this.currentStage)),this.currentWorld,this.currentLevel,this.currentStage);
 
     this.selectedObjectIndex = -1;
     if (this.currentWorld === 4 && this.currentLevel === 3 && this.currentStage === 4) {
@@ -3028,6 +3026,8 @@ export class LevelEditor {
     this.updateCameraTransform();
     this.render3DObjects();
     this.renderUI();
+    this.applyEditorBackground(this.currentWorld,this.currentLevel);
+    this.showToast(saved?'🔄 Recuperado el último guardado.':'🔄 Recuperado el diseño base: no hay guardados.','#00e5ff');
   }
 
   private deleteSelectedObject(): void {
@@ -3110,33 +3110,30 @@ export class LevelEditor {
     const modal = document.createElement("div");
     modal.className = "modal-backdrop";
 
-    const currentMusic = this.levelData.musicTrack || getWorldBGMTrack(this.currentWorld);
-    const spawnPos = this.levelData.spawn || { x: 0, y: 1.5, z: 0 };
+    const currentMusic = this.levelData.musicTrack ?? "";
+    const defaultEffect=artDirection(this.currentWorld,this.currentLevel,{...this.levelData,environmentEffect:undefined}).environmentEffect;
+    const defaultId=isStageEnvironmentEffect(defaultEffect)?defaultEffect:'none';
+    const activeEffect=artDirection(this.currentWorld,this.currentLevel,this.levelData).environmentEffect;
+    const activeId=isStageEnvironmentEffect(activeEffect)?activeEffect:'none';
+    const effectOptions=[[defaultId,ENVIRONMENT_EFFECT_OPTIONS[defaultId]+' (predeterminado)'],...Object.entries(ENVIRONMENT_EFFECT_OPTIONS).filter(([id])=>id!==defaultId)];
 
     modal.innerHTML = `
-      <div class="modal-card" style="max-width: 580px; width: 95%;">
-        <h2>⚙️ Ajustes y Música del Nivel</h2>
+      <div class="modal-card editor-modal-card" style="max-width:580px;width:95%;max-height:calc(100dvh - 24px);overflow-y:auto;">
+        <h2>⚙️ Ajustes de la etapa</h2>
         <p style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 14px;">
-          Personaliza la música de fondo, el bioma visual del cielo y el punto de inicio del jugador.
+          Personaliza la música, el cielo y el efecto ambiental de esta etapa. Guarda después para conservar los ajustes.
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
           <div>
             <label style="display:block; font-size:0.8rem; margin-bottom:4px;"><strong>🏷️ Nombre del Nivel / Etapa:</strong></label>
-            <input type="text" id="setting-level-name" class="form-select" style="padding: 8px 12px;" value="${this.levelData.name || "Nivel Personalizado"}" />
+            <input type="text" id="setting-level-name" class="form-select" style="padding: 8px 12px;"  />
           </div>
 
           <div>
             <label style="display:block; font-size:0.8rem; margin-bottom:4px;"><strong>🎵 Música de Fondo (BGM Track):</strong></label>
             <div style="display: flex; gap: 8px; align-items: center;">
-              <select id="setting-music-track" class="form-select" style="flex: 1;">
-                ${AudioManager.TRACKS.map(
-                  t => `
-                  <option value="${t.id}" ${t.id === currentMusic ? "selected" : ""}>
-                    ${t.name} (${t.bpm} BPM)
-                  </option>
-                `
-                ).join("")}
+              <select id="setting-music-track" class="form-select" style="flex:1;min-width:0;">
               </select>
               <button class="btn btn-secondary" id="btn-preview-bgm" style="white-space: nowrap; padding: 8px 12px;">
                 ▶️ Escuchar
@@ -3149,7 +3146,7 @@ export class LevelEditor {
             <select id="setting-world-theme" class="form-select" style="padding: 8px 12px;">
               ${WORLDS.map(
                 w => `
-                <option value="${w.id}" ${w.id === (this.levelData.world || this.currentWorld) ? "selected" : ""}>
+                <option value="${w.id}" ${w.id === (Number(this.levelData.skyTheme)||this.currentWorld) ? "selected" : ""}>
                   ${w.icon} ${w.name}
                 </option>
               `
@@ -3157,22 +3154,11 @@ export class LevelEditor {
             </select>
           </div>
 
-          <div style="background: rgba(0, 0, 0, 0.28); padding: 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1);">
-            <label style="display:block; font-size:0.8rem; margin-bottom:6px; color: #00e5ff;"><strong>📍 Coordenadas de Spawn Inicial (Jugador):</strong></label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
-              <div>
-                <span style="font-size: 0.72rem; opacity: 0.7;">X</span>
-                <input type="number" step="0.5" id="setting-spawn-x" class="form-select" style="padding: 6px;" value="${spawnPos.x}" />
-              </div>
-              <div>
-                <span style="font-size: 0.72rem; opacity: 0.7;">Y</span>
-                <input type="number" step="0.5" id="setting-spawn-y" class="form-select" style="padding: 6px;" value="${spawnPos.y}" />
-              </div>
-              <div>
-                <span style="font-size: 0.72rem; opacity: 0.7;">Z</span>
-                <input type="number" step="0.5" id="setting-spawn-z" class="form-select" style="padding: 6px;" value="${spawnPos.z}" />
-              </div>
-            </div>
+          <div>
+            <label for="setting-environment-effect" style="display:block;font-size:.8rem;margin-bottom:6px"><strong>🌦️ Efecto ambiental:</strong></label>
+            <select id="setting-environment-effect" class="form-select">
+              ${effectOptions.map(([id,label])=>`<option value="${id}" ${activeId===id?'selected':''}>${label}</option>`).join('')}
+            </select>
           </div>
         </div>
 
@@ -3185,11 +3171,18 @@ export class LevelEditor {
 
     document.body.appendChild(modal);
 
+    modal.querySelector<HTMLInputElement>("#setting-level-name")!.value=this.levelData.name;
     const musicSel = modal.querySelector<HTMLSelectElement>("#setting-music-track")!;
     const btnPreview = modal.querySelector<HTMLButtonElement>("#btn-preview-bgm")!;
+    musicSel.add(new Option('Automática del nivel',''));
+    for(const track of AudioManager.TRACKS)musicSel.add(new Option(track.name+' ('+track.bpm+' BPM)',track.id));
+    for(const path of availableMusicFiles())musicSel.add(new Option(decodeURIComponent(path.replace('/audio/','')),'file:'+path));
+    if(currentMusic&&!Array.from(musicSel.options).some(option=>option.value===currentMusic))musicSel.add(new Option(currentMusic,currentMusic));
+    musicSel.value=currentMusic;
+
 
     btnPreview.addEventListener("click", () => {
-      const selectedTrack = musicSel.value;
+      const selectedTrack = musicSel.value||`level_${this.currentWorld}_${this.currentLevel}`;
       if (this.previewingBGM === selectedTrack) {
         this.audio.stopBGM();
         this.previewingBGM = null;
@@ -3217,24 +3210,17 @@ export class LevelEditor {
       cleanupModalAudio();
       const nameInp = modal.querySelector<HTMLInputElement>("#setting-level-name");
       const worldInp = modal.querySelector<HTMLSelectElement>("#setting-world-theme");
-      const sxInp = modal.querySelector<HTMLInputElement>("#setting-spawn-x");
-      const syInp = modal.querySelector<HTMLInputElement>("#setting-spawn-y");
-      const szInp = modal.querySelector<HTMLInputElement>("#setting-spawn-z");
+      const effect=modal.querySelector<HTMLSelectElement>("#setting-environment-effect")!.value;
 
       if (nameInp) this.levelData.name = nameInp.value.trim() || this.levelData.name;
       this.levelData.musicTrack = musicSel.value;
+      this.levelData.properties={...this.levelData.properties,musicOverride:!!musicSel.value};
+      if(isStageEnvironmentEffect(effect))this.levelData.environmentEffect=effect;else delete this.levelData.environmentEffect;
 
       if (worldInp) {
         const wId = Number(worldInp.value);
-        this.levelData.world = wId;
-        this.currentWorld = wId;
+        this.levelData.skyTheme=String(wId);
       }
-
-      this.levelData.spawn = {
-        x: parseFloat(sxInp?.value || "0") || 0,
-        y: parseFloat(syInp?.value || "1.5") || 1.5,
-        z: parseFloat(szInp?.value || "0") || 0
-      };
 
       modal.remove();
       this.applyEditorBackground(
@@ -3252,10 +3238,10 @@ export class LevelEditor {
     modal.className = "modal-backdrop";
 
     modal.innerHTML = `
-      <div class="modal-card" style="max-width: 580px; width: 95%;">
+      <div class="modal-card editor-modal-card" style="max-width:580px;width:95%;max-height:calc(100dvh - 24px);overflow-y:auto;">
         <h2>📂 Seleccionar y Cargar Nivel</h2>
         <p style="font-size: 0.85rem; opacity: 0.85; margin-bottom: 12px;">
-          Elige el Mundo, Nivel y Etapa. Cada etapa tiene una versión original y una única versión guardada:
+          Elige el mundo, nivel y etapa que quieres cargar.
         </p>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px;">
@@ -3302,39 +3288,9 @@ export class LevelEditor {
           </div>
         </div>
 
-        <div id="modal-stage-status" style="padding: 10px; background: rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.85rem; margin-bottom: 14px;">
-        </div>
-
-        <div id="modal-stage-saved-container"></div>
-
-        <!-- Copiar Etapa a otra Etapa -->
-        <div style="margin-top: 14px; padding: 12px; background: rgba(0, 229, 255, 0.08); border: 1px solid rgba(0, 229, 255, 0.28); border-radius: 8px;">
-          <label style="display: block; font-size: 0.82rem; font-weight: bold; color: #00e5ff; margin-bottom: 8px;">
-            📋 Copiar diseño actual a otra etapa:
-          </label>
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-            <div>
-              <span style="font-size:0.72rem; opacity:0.75; display:block; margin-bottom:2px;">Mundo Destino:</span>
-              <select id="modal-copy-w" class="form-select" style="padding: 5px 8px; font-size: 0.8rem;">
-                ${WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.id}. ${w.name}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <span style="font-size:0.72rem; opacity:0.75; display:block; margin-bottom:2px;">Nivel Destino:</span>
-              <select id="modal-copy-l" class="form-select" style="padding: 5px 8px; font-size: 0.8rem;">
-                ${[1, 2, 3, 4].map(lvl => `<option value="${lvl}">Nivel ${lvl}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <span style="font-size:0.72rem; opacity:0.75; display:block; margin-bottom:2px;">Etapa Destino:</span>
-              <select id="modal-copy-s" class="form-select" style="padding: 5px 8px; font-size: 0.8rem;">
-                ${Array.from({ length: 10 }, (_, i) => i + 1).map(stg => `<option value="${stg}">Etapa ${stg}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-          <button class="btn btn-secondary" id="btn-modal-copy-exec" style="width: 100%; font-size: 0.8rem; background: rgba(0, 229, 255, 0.22); border-color: #00e5ff; font-weight: bold;">
-            📋 Copiar y Pegar en Destino
-          </button>
+        <div style="padding:12px;background:rgba(0,229,255,.05);border:1px solid #00e5ff40;border-radius:8px;margin-bottom:14px">
+          <strong>💾 Última versión guardada:</strong>
+          <p id="modal-stage-saved-date" style="font-size:.85rem;margin:8px 0 0"></p>
         </div>
 
         <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
@@ -3349,65 +3305,14 @@ export class LevelEditor {
     const worldSel = modal.querySelector<HTMLSelectElement>("#modal-sel-world")!;
     const levelSel = modal.querySelector<HTMLSelectElement>("#modal-sel-level")!;
     const stageSel = modal.querySelector<HTMLSelectElement>("#modal-sel-stage")!;
-    const statusBox = modal.querySelector<HTMLElement>("#modal-stage-status")!;
-    const savedContainer = modal.querySelector<HTMLElement>("#modal-stage-saved-container")!;
-
-    const renderStageVersions = () => {
-      const w=Number(worldSel.value),l=Number(levelSel.value),s=Number(stageSel.value);
-      const customKey=`custom_stage_${w}_${l}_${s}`;
-      let saved:LevelData|undefined;
-      try {
-        const raw=localStorage.getItem(customKey);
-        if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.objects))saved=parsed;}
-      } catch { /* A damaged saved entry does not hide the original version. */ }
-      savedContainer.innerHTML=`
-        <div style="display:grid;gap:12px;margin-bottom:14px">
-          <div style="padding:12px;background:rgba(76,175,80,.08);border:1px solid #4caf5060;border-radius:8px">
-            <strong>🌱 Versión original (sin guardar)</strong>
-            <p style="font-size:.8rem;opacity:.8">Diseño base del juego. Cargarlo conserva tu versión guardada.</p>
-            <button class="btn btn-secondary" id="btn-load-official-stage">Cargar versión original</button>
-          </div>
-          <div style="padding:12px;background:rgba(0,229,255,.05);border:1px solid #00e5ff40;border-radius:8px">
-            <strong>💾 Versión guardada</strong>
-            <p data-saved-version-info style="font-size:.8rem;opacity:.8"></p>
-            <button class="btn btn-primary" id="btn-load-saved-stage" ${saved?'':'disabled'}>Cargar versión guardada</button>
-            ${saved?'<button class="btn btn-secondary" id="btn-delete-saved-stage" style="margin-left:6px">Eliminar guardado</button>':''}
-          </div>
-        </div>`;
-      savedContainer.querySelector('[data-saved-version-info]')!.textContent=saved
-        ? `${saved.name} · ${saved.objects.length} elementos${saved.lastModified?' · '+new Date(saved.lastModified).toLocaleString('es-ES'):''}`
-        : 'No hay una versión guardada de esta etapa.';
-      savedContainer.querySelector('#btn-load-official-stage')?.addEventListener('click',()=>{
-        modal.remove();this.loadStage(w,l,s,'original');
-        this.showToast(`🌱 Versión original cargada: M${w}-N${l}-E${s}`,'#69f0ae');
-      });
-      savedContainer.querySelector('#btn-load-saved-stage')?.addEventListener('click',()=>{
-        modal.remove();this.loadStage(w,l,s,'saved');
-        this.showToast(`💾 Versión guardada cargada: M${w}-N${l}-E${s}`,'#00e5ff');
-      });
-      savedContainer.querySelector('#btn-delete-saved-stage')?.addEventListener('click',()=>{
-        localStorage.removeItem(customKey);updateStatus();
-        this.showToast('🗑️ Versión guardada eliminada. El diseño original sigue disponible.','#ff5252');
-      });
-    };
-
-    const updateStatus = () => {
-      const w = Number(worldSel.value);
-      const l = Number(levelSel.value);
-      const s = Number(stageSel.value);
-      const isSaved = !!localStorage.getItem(`custom_stage_${w}_${l}_${s}`);
-      const worldDef = getWorldById(w);
-
-      statusBox.innerHTML = `
-        <strong>${worldDef.icon} ${worldDef.name} - Nivel ${l} - Etapa ${s}</strong><br/>
-        Estado: ${
-          isSaved
-            ? `<span style="color:#00e5ff; font-weight:bold;">✨ Guardado personalizado para el juego final</span>`
-            : `<span style="color:#a5d6a7;">🌱 Diseño original del juego</span>`
-        }
-      `;
-
-      renderStageVersions();
+    const savedDate=modal.querySelector<HTMLElement>('#modal-stage-saved-date')!;
+    let selectionRequest=0;
+    const updateStatus=async()=>{
+      const request=++selectionRequest,w=Number(worldSel.value),l=Number(levelSel.value),stage=Number(stageSel.value);
+      savedDate.textContent='Consultando guardado…';
+      try{await loadLevelStages(w,l);if(!modal.isConnected||request!==selectionRequest)return;
+        savedDate.textContent=savedStageDate(latestStageSave(localStorage,w,l,stage,getRegisteredStage(w,l,stage)));
+      }catch{if(request===selectionRequest)savedDate.textContent='No se ha podido consultar el guardado.';}
     };
 
     const updateModalStageOptions = () => {
@@ -3433,44 +3338,6 @@ export class LevelEditor {
     stageSel.addEventListener("change", updateStatus);
     updateStatus();
 
-    // Copy stage to another stage listener
-    modal.querySelector("#btn-modal-copy-exec")?.addEventListener("click", () => {
-      const dw = Number((modal.querySelector("#modal-copy-w") as HTMLSelectElement).value);
-      const dl = Number((modal.querySelector("#modal-copy-l") as HTMLSelectElement).value);
-      const ds = Number((modal.querySelector("#modal-copy-s") as HTMLSelectElement).value);
-
-      const targetCustomKey = `custom_stage_${dw}_${dl}_${ds}`;
-      const targetSnapKey = `stage_snapshots_${dw}_${dl}_${ds}`;
-
-      const clonedData: LevelData = JSON.parse(JSON.stringify(this.levelData));
-      clonedData.world = dw;
-      clonedData.level = dl;
-      clonedData.stage = ds;
-      clonedData.customSaved = true;
-      clonedData.lastModified=Date.now();
-      if (!clonedData.properties) clonedData.properties = {};
-      clonedData.properties.userSaved = true;
-
-      localStorage.setItem(targetCustomKey, JSON.stringify(clonedData));
-
-      // One saved version per destination; the baked original needs no storage.
-      localStorage.removeItem(targetSnapKey);
-
-      this.showToast(
-        `📋 ¡Etapa M${this.currentWorld}-N${this.currentLevel}-E${this.currentStage} copiada con éxito a M${dw}-N${dl}-E${ds}!`,
-        "#00e676"
-      );
-
-      // Refresh if the active selection in the modal matches destination
-      if (
-        dw === Number(worldSel.value) &&
-        dl === Number(levelSel.value) &&
-        ds === Number(stageSel.value)
-      ) {
-        updateStatus();
-      }
-    });
-
     modal.querySelector("#btn-modal-cancel")?.addEventListener("click", () => {
       modal.remove();
     });
@@ -3480,7 +3347,7 @@ export class LevelEditor {
       const l = Number(levelSel.value);
       const s = Number(stageSel.value);
       modal.remove();
-      this.loadStage(w, l, s);
+      void this.loadStage(w, l, s,'saved');
     });
   }
 
@@ -4159,7 +4026,7 @@ export class LevelEditor {
     });
 
     this.container.querySelector("#btn-playtest")?.addEventListener("click", () => {
-      if(!this.originalPreview)this.saveCurrentLevel();
+      this.saveCurrentLevel();
       this.callbacks.onPlaytest(this.levelData);
     });
 
@@ -4932,6 +4799,7 @@ export class LevelEditor {
 
   destroy(): void {
     this.disposed=true;this.stageLoadVersion++;
+    if(this.scene.userData.artPreviewRoot===this.editorGroup)delete this.scene.userData.artPreviewRoot;
     this.camera.far=this.originalCameraFar;this.camera.updateProjectionMatrix();
     if (document?.body?.style) {
       document.body.style.cursor = "default";

@@ -7,6 +7,26 @@ import {
 } from "../src/features/minigames/MinigameData";
 
 afterEach(() => vi.unstubAllGlobals());
+it.each(['bombas', 'buscados'] as const)('%s celebrates qualifying scores even without a new unlock, never plays lose', (game) => {
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  const threshold = game === 'bombas' ? MINIGAME_CONFIG.bombasRewardScore : MINIGAME_CONFIG.buscadosRewardScore;
+  for (const score of [0, threshold - 1, threshold, threshold + 1]) {
+    const playResult = vi.fn();
+    const session = Object.assign(Object.create(MinigameSession.prototype), {
+      game, finished: false, raf: 0, cancelDrag: vi.fn(),
+      // Ball already unlocked: a qualifying score still deserves the win sound.
+      progress: { recordMinigame: vi.fn(() => []) },
+      audio: { playResult }, controller: new AbortController(),
+      root: { querySelector: () => ({ addEventListener: vi.fn() }) },
+      dialog: vi.fn(), [game]: { time: 20, score },
+    });
+    session.finish(false);
+    if (score >= threshold) expect(playResult).toHaveBeenCalledExactlyOnceWith('win');
+    else expect(playResult).not.toHaveBeenCalled();
+    session.finish(false);
+    expect(playResult.mock.calls.length).toBe(score >= threshold ? 1 : 0);
+  }
+});
 it.each([
   ["sota", "green", 40],
   ["bombas", "lilac", MINIGAME_CONFIG.bombasRewardScore],
@@ -44,7 +64,7 @@ it.each([
         cancelDrag: vi.fn(),
         raf: 0,
         progress,
-        audio: { playGoal, playClick },
+        audio: { playGoal, playClick,playResult:vi.fn() },
         controller: new AbortController(),
         root: { querySelector: () => ({ addEventListener: vi.fn() }) },
         dialog,

@@ -1,0 +1,374 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "character": "rony",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "rony",
+        "skin": "bebe",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "rony",
+        "skin": "blue",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "especial",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "ssj",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "bebe",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "negra",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "especial",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "hp",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      }
+    ],
+    "warnings": []
+  },
+  {
+    "errors": [],
+    "checks": [
+      {
+        "character": "rony",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "rony",
+        "skin": "bebe",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "rony",
+        "skin": "blue",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "especial",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "adri",
+        "skin": "ssj",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "bebe",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "misi",
+        "skin": "negra",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "normal",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "especial",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      },
+      {
+        "character": "pao",
+        "skin": "hp",
+        "pass": true,
+        "borders": true,
+        "stable": true,
+        "selectedCount": 1,
+        "selectedMatches": true,
+        "borderWidths": [
+          "2px",
+          "2px",
+          "2px",
+          "2px"
+        ]
+      }
+    ],
+    "warnings": []
+  }
+]

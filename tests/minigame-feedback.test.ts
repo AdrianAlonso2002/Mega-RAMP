@@ -51,10 +51,11 @@ it('shows actual cards played in the result rather than the remaining hand',()=>
   const recordMinigame=vi.fn(()=>[]),dialog=vi.fn();
   const session=Object.assign(Object.create(MinigameSession.prototype),{
     game:'sota',difficulty:'easy',sota:{cardsPlayed:57,time:42,hands:[[],[]]},cancelDrag:vi.fn(),
-    progress:{recordMinigame},audio:{playClick:vi.fn()},dialog,
+    progress:{recordMinigame},audio:{playClick:vi.fn(),playResult:vi.fn()},dialog,
     root:{querySelector:()=>({addEventListener:vi.fn()})},controller:new AbortController(),
   });
   session.finish(false);
+  expect(session.audio.playResult).toHaveBeenCalledWith('lose');
   expect(recordMinigame.mock.calls[0]).toEqual([{game:'sota',difficulty:'easy',won:false,score:57,duration:42}]);
   expect(dialog.mock.calls[0][1]).toContain('Cartas jugadas');
   expect(dialog.mock.calls[0][1]).toContain('57');

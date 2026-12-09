@@ -1,0 +1,13 @@
+<!doctype html><html><body><script type="module">
+import {AudioManager}from'/src/audio/AudioManager.ts';
+const audio=AudioManager.getInstance();const button=document.createElement('button');button.id='start-audio';button.textContent='Probar audios';document.body.append(button);
+button.onclick=async()=>{const errors=[],checks=[];const check=(name,pass)=>{checks.push({name,pass});if(!pass)errors.push(name);};try{
+ audio.startMenuBGM(true);await new Promise(resolve=>setTimeout(resolve,300));audio.playResult('win');audio.playResult('lose');
+ const result=audio.resultAudio.audio;let ended=0;result.addEventListener('ended',()=>ended++);
+ await audio.prepareMenuMusic('minigames');check('hub music playing',audio.menuAudio.src.endsWith('/audio/minigames/menu2.mp3')&&!audio.menuAudio.paused);check('win still playing',result.src.endsWith('/audio/win.mp3')&&!result.paused);
+ await audio.prepareFinaleMusic();check('ending music playing',audio.assignedAudio.src.endsWith('/audio/end.mp3')&&!audio.assignedAudio.paused&&!audio.assignedAudio.loop);check('result survives finale',!result.paused&&result.src.endsWith('/audio/win.mp3'));
+ await audio.prepareMenuMusic('main');check('main menu restored',audio.menuAudio.src.endsWith('/audio/menu1.mp3')&&!audio.menuAudio.paused);
+ const start=performance.now();while(audio.resultAudio.current&&performance.now()-start<18000)await new Promise(resolve=>setTimeout(resolve,100));check('win and lose both ended naturally',ended===2);audio.stopBGM();
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result">'+JSON.stringify({errors,checks,ended})+'</pre>');
+}catch(error){audio.stopBGM();document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result">'+JSON.stringify({errors:[error.stack||error.message]})+'</pre>');}};
+</script></body></html>

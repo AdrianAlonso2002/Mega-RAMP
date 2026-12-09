@@ -1,0 +1,19 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/rewards.css';import '/src/styles/mobile-ui.css';import '/src/styles/interface-motion.css';
+import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
+const errors=[];const root=document.querySelector('#app');const progression=new ProgressionManager();
+// Isolated QA profile: reveal all forms without changing the real player's save.
+progression.isSkinUnlocked=()=>true;
+const ui=new UIManager(root,new GameState(),progression,{onStartStage(){},onSelectCharacter(){},onOpenEditor(){},onResume(){},onRestartStage(){},onNextStage(){},onReturnToMenu(){}});
+ui.renderScreen('character-select');await Promise.all(ui.screenReadiness);await SpriteTextures.waitForUIPortraits();
+const checks=[];
+for(const button of root.querySelectorAll('.char-skin:not(:disabled)')){
+ button.click();const card=button.closest('.char-card');const canvas=card.querySelector('[data-slot] canvas');const before=canvas.toDataURL();
+ await new Promise(resolve=>setTimeout(resolve,100));
+ const borders=[...root.querySelectorAll('.char-header canvas')].every(c=>getComputedStyle(c).borderTopWidth==='2px');
+ const selected=[...root.querySelectorAll('.char-skin[aria-pressed="true"]')];
+ const pass=before===canvas.toDataURL()&&borders&&selected.length===1&&selected[0]===button;
+ checks.push({character:button.dataset.skinChar,skin:button.dataset.skin,pass,borders,stable:before===canvas.toDataURL(),selectedCount:selected.length,selectedMatches:selected[0]===button,borderWidths:[...root.querySelectorAll(".char-header canvas")].map(c=>getComputedStyle(c).borderTopWidth)});if(!pass)errors.push('Selection changed after disclosure: '+button.ariaLabel);
+}
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors,checks});document.body.append(result);
+</script></body></html>

@@ -1,0 +1,23 @@
+<!doctype html><html><body style="margin:0"><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {SceneManager} from '/src/game/SceneManager.ts';
+import {LevelLoader} from '/src/levels/LevelLoader.ts';
+import {LevelBuilder} from '/src/levels/LevelBuilder.ts';
+import {PhysicsWorld} from '/src/physics/PhysicsWorld.ts';
+import {SceneQuality} from '/src/rendering/SceneQuality.ts';
+const errors=[];window.addEventListener('error',e=>errors.push(e.message));
+const params=new URLSearchParams(location.search),qualityName=params.get('quality')??'high';const [world,level,stage]=params.get('stage').split('-').map(Number);
+try{
+ const data=await new LevelLoader().loadStage(world,level,stage),physics=new PhysicsWorld();await physics.waitForReady();
+ const built=new LevelBuilder().build(structuredClone(data),physics),camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,1400),manager=new SceneManager();
+ manager.initialize({progression:{getGraphicsQuality:()=>qualityName},camera:{object:camera},state:{screen:'menu'}});
+ if(params.has('off'))data.environmentEffect='none';manager.scene.userData.artPreviewData=data;manager.scene.userData.artPreviewRoot=built.group;manager.scene.add(built.group);await manager.applyLevelEnvironment(world,level);manager.setQuality(qualityName);
+ const spawn=new THREE.Vector3().copy(data.spawn),goal=data.objects.find(o=>o.type==='goal')?.position;
+ const direction=new THREE.Vector3().copy(goal??{x:spawn.x,y:spawn.y,z:spawn.z-10}).sub(spawn);direction.y=0;direction.normalize();if(!direction.length())direction.set(0,0,-1);
+ camera.position.copy(spawn).addScaledVector(direction,params.has('far')?-100:-24);camera.position.y+=params.has('far')?65:15;camera.position.x+=10;camera.lookAt(spawn.clone().addScaledVector(direction,18));camera.updateMatrixWorld(true);
+ manager.skydomeMesh.position.copy(camera.position);manager.updateVisuals(.02);
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.append(renderer.domElement);
+ const quality=new SceneQuality();quality.prepare(manager.scene);await renderer.compileAsync(manager.scene,camera);renderer.render(manager.scene,camera);
+ document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({world,level,stage,errors,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,lines:renderer.info.render.lines,quality:qualityName,rainVisible:manager.atmosphere.rain.object.visible,rainRadius:manager.atmosphere.weatherArea.radius,fog:manager.scene.userData.artDirection.fogDensity,clearDistance:manager.scene.userData.artDirection.fogClearDistance,haze:manager.scene.userData.artDirection.hazeStrength})+'</pre>');
+}catch(e){document.body.insertAdjacentHTML('beforeend','<pre id="runtime-result" hidden>'+JSON.stringify({world,level,stage,errors:[e.stack||e.message]})+'</pre>');}
+</script></body></html>

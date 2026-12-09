@@ -73,11 +73,15 @@ function modelGeometry(
   if (kind === "pan") {
     const profile = [
         [-0.46, 0.3],
+        [-0.39, 0.33],
         [-0.25, 0.36],
+        [-0.1, 0.36],
         [0.04, 0.34],
+        [0.18, 0.3],
         [0.3, 0.24],
+        [0.41, 0.17],
         [0.5, 0.09],
-        [0.55, 0.005],
+        [0.56, 0],
       ],
       segments = high ? 24 : 14,
       positions: number[] = [],
@@ -106,9 +110,25 @@ function modelGeometry(
     );
     crust.setIndex(indices);
     crust.computeVertexNormals();
+    // Weld the lighting across the duplicated radial seam without merging the cut face.
+    const normals = crust.getAttribute('normal');
+    for (let i = 0; i < profile.length; i++) {
+      const first = i * (segments + 1), last = first + segments;
+      const normal = new THREE.Vector3().fromBufferAttribute(normals, first)
+        .add(new THREE.Vector3().fromBufferAttribute(normals, last)).normalize();
+      normals.setXYZ(first, normal.x, normal.y, normal.z);
+      normals.setXYZ(last, normal.x, normal.y, normal.z);
+    }
     add(crust, "#d79a48");
+    const crustColors = parts[parts.length - 1].getAttribute('color');
+    const crustPositions = parts[parts.length - 1].getAttribute('position');
+    const lightCrust = new THREE.Color('#edbd72'), toastedCrust = new THREE.Color('#b96c2d');
+    for (let i = 0; i < crustColors.count; i++) {
+      color.copy(lightCrust).lerp(toastedCrust, THREE.MathUtils.clamp((crustPositions.getY(i) + .25) / .7, 0, 1));
+      crustColors.setXYZ(i, color.r, color.g, color.b);
+    }
     add(
-      new THREE.CircleGeometry(0.283, segments),
+      new THREE.CircleGeometry(0.298, segments),
       "#f7e4ad",
       new THREE.Vector3(-0.464, 0, 0),
       new THREE.Vector3(0.83, 1, 1),
@@ -117,24 +137,23 @@ function modelGeometry(
     for (let i = 0; i < (high ? 24 : 10); i++) {
       const a = i * 2.4,
         r = 0.06 + (i % 4) * 0.045;
-      ball(
+      // Flat crumb pores replace tiny spheres: much less geometry, same cut-face detail.
+      add(
+        new THREE.CircleGeometry(1, 7),
         i % 3 ? "#cbb27c" : "#b3955f",
-        -0.468,
-        Math.cos(a) * r,
-        Math.sin(a) * r * 0.8,
-        0.003,
-        0.012 + (i % 2) * 0.008,
-        0.016,
+        new THREE.Vector3(-0.468, Math.cos(a) * r, Math.sin(a) * r * 0.8),
+        new THREE.Vector3(.012 + (i % 2) * .008, .016, 1),
+        new THREE.Euler(0, -Math.PI / 2, 0),
       );
     }
-    for (const x of [-0.17, 0.12])
-      add(
-        new THREE.TorusGeometry(0.28, 0.014, 5, high ? 22 : 12, 1.7),
-        "#f4d399",
-        new THREE.Vector3(x, 0.045, 0),
-        new THREE.Vector3(1, 1, 0.83),
-        new THREE.Euler(0, Math.PI / 2, -0.84),
-      );
+    for (const [x, radius] of [[-.2, .36], [.02, .345], [.22, .28]]) {
+      const points: THREE.Vector3[] = [];
+      for (let i = 0; i <= 8; i++) {
+        const a = -.85 + i / 8 * 1.7;
+        points.push(new THREE.Vector3(x + Math.sin(a) * .065, Math.cos(a) * (radius + .003), Math.sin(a) * radius * .83));
+      }
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), high ? 16 : 10, .016, 5, false), '#f4d399');
+    }
   } else if (kind === "dragon_ball") {
     add(
       new THREE.SphereGeometry(0.46, high ? 32 : 18, high ? 20 : 12),
@@ -157,48 +176,52 @@ function modelGeometry(
       add(g, "#bb181c");
     }
   } else if (kind === "lonchas_pavo") {
-    for (let sheet = 0; sheet < 2; sheet++) {
-      const across = high ? 18 : 10,
-        around = high ? 26 : 14,
+    for (let sheet = 0; sheet < 3; sheet++) {
+      const across = high ? 12 : 8,
+        around = high ? 22 : 14,
         vertices: number[] = [],
         indices: number[] = [];
+      // Two connected surfaces with sealed rims: thin slices, not intersecting cylinders.
+      const layerSize = (across + 1) * (around + 1);
+      for (let side = 0; side < 2; side++) {
       for (let u = 0; u <= across; u++)
         for (let v = 0; v <= around; v++) {
           const t = u / across,
-            theta = -1.7 + (v / around) * 4.6,
-            r = 0.2 + (v / around) * 0.035,
-            width = Math.sin(t * Math.PI) * 0.09;
+            s = v / around,
+            theta = -1.8 + s * 4.9 + .09 * Math.sin(t * Math.PI * 2 + sheet),
+            r = .15 + .035 * s + .012 * Math.sin(t * Math.PI) + side * .009,
+            edge = .9 + .1 * Math.sin(s * Math.PI);
           vertices.push(
-            (t - 0.5) * 0.82,
-            Math.cos(theta) * r * (0.82 + width),
+            (t - 0.5) * .86 * edge,
+            Math.cos(theta) * r * .8,
             Math.sin(theta) * r,
           );
           if (u && v) {
-            const n = u * (around + 1) + v;
-            indices.push(
-              n - 1,
-              n - around - 2,
-              n,
-              n,
-              n - around - 2,
-              n - around - 1,
-            );
+            const n = side * layerSize + u * (around + 1) + v;
+            const face = [n - 1, n - around - 2, n, n, n - around - 2, n - around - 1];
+            indices.push(...(side ? face.reverse() : face));
           }
         }
+      }
+      const rim = (a: number, b: number) => indices.push(a, b, a + layerSize, b, b + layerSize, a + layerSize);
+      for (let v = 0; v < around; v++) {
+        rim(v, v + 1);
+        rim(across * (around + 1) + v + 1, across * (around + 1) + v);
+      }
+      for (let u = 0; u < across; u++) {
+        rim((u + 1) * (around + 1), u * (around + 1));
+        rim(u * (around + 1) + around, (u + 1) * (around + 1) + around);
+      }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
       g.setIndex(indices);
       g.computeVertexNormals();
       add(
         g,
-        sheet ? "#f5c8b6" : "#dba697",
-        new THREE.Vector3(
-          sheet ? 0.08 : -0.07,
-          sheet ? 0.14 : -0.13,
-          sheet ? -0.06 : 0.1,
-        ),
+        ['#ecc1a5', '#f4ceb3', '#f7d8bd'][sheet],
+        new THREE.Vector3((sheet - 1) * .045, (sheet - 1) * .1, (sheet - 1) * .24),
         new THREE.Vector3(1, 1, 1),
-        new THREE.Euler(0.15, sheet ? -0.22 : 0.2, sheet ? 0.23 : -0.23),
+        new THREE.Euler(.12, (sheet - 1) * .12, (sheet - 1) * .06),
       );
     }
   } else {
@@ -276,7 +299,7 @@ export class CollectibleVisual extends THREE.Group {
       const food = this.kind === "pan" || this.kind === "lonchas_pavo";
       const material = new THREE.MeshStandardMaterial({
         vertexColors: true,
-        roughness: food ? 0.68 : this.kind === "dragon_ball" ? 0.2 : 0.32,
+        roughness: this.kind === 'pan' ? .32 : this.kind === 'lonchas_pavo' ? .27 : .2,
         metalness: food ? 0 : 0.15,
         side: THREE.DoubleSide,
       });

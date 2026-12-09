@@ -1,0 +1,17 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#172b3b;color:white;font:16px sans-serif}canvas{display:block;width:100vw;height:100vh}header{position:absolute;inset:20px;text-align:center;pointer-events:none}</style></head><body><header>Pan · Bola de Adri (sin cambios) · Lonchas de pavo · Varita</header><script type="module">
+import * as THREE from 'three';
+import {CollectibleVisual} from '/src/rendering/CollectibleVisual.ts';
+const errors=[];window.addEventListener('error',e=>errors.push(e.message));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#172b3b');
+const camera=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,30);camera.position.set(0,2.4,8);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+scene.add(new THREE.HemisphereLight('#d8efff','#826c52',2));
+const key=new THREE.DirectionalLight('#fff1dd',4);key.position.set(-2,4,5);scene.add(key);
+const rim=new THREE.DirectionalLight('#a5dfff',2);rim.position.set(3,2,-3);scene.add(rim);
+const counts=[];
+for(const [row,quality] of ['high','medium'].entries())for(const [i,id] of ['pan','dragon_ball','lonchas_pavo','varitas_estrella'].entries()){
+ const item=new CollectibleVisual(id,quality);item.position.set((i-1.5)*1.6,.7-row*1.6,0);item.animate(.7);scene.add(item);counts.push({id,quality,vertices:item.children[0].geometry.attributes.position.count});
+}
+renderer.render(scene,camera);
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors,counts});document.body.append(result);
+</script></body></html>

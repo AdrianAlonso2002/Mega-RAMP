@@ -1,6 +1,11 @@
+import files from 'virtual:music-files';
+let catalog=files;
+export function availableMusicFiles():readonly string[]{return catalog;}
+if(import.meta.hot)import.meta.hot.accept('virtual:music-files',module=>{if(module)catalog=module.default;});
 import config from "../config/music.json";
 /** Paths are public assets, resolved through Vite's deployment base by AudioManager. */
 export function musicFileForId(id: string): string | null {
+  if(id.startsWith('file:')){const path=id.slice(5);return catalog.includes(path)?path:null;}
   const level = /^level_([1-8])_([1-4])$/.exec(id);
   const table: Record<string, string | null> = level
     ? config.levels

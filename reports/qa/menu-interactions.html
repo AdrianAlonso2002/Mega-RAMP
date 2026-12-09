@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menu interactions QA</title></head>
 <body><div id="app"></div><script type="module">
-import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import '/src/styles/main.css';import '/src/styles/interface-motion.css';import '/src/styles/menu.css';import '/src/styles/gameplay-polish.css';import '/src/styles/world-map.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
 import {UIManager} from '/src/ui/UIManager.ts';import {GameState} from '/src/game/GameState.ts';import {ProgressionManager} from '/src/progression/ProgressionManager.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
 const errors=[],check=(condition,message)=>{if(!condition)errors.push(message);},delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 window.addEventListener('error',event=>errors.push(event.message));
