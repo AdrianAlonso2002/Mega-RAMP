@@ -1,0 +1,54 @@
+{
+  "adri_ssj": {
+    "revision": "ssj-curly2",
+    "width": 1024,
+    "height": 1024,
+    "walkingHeadThrough": 570,
+    "headWidth": 493,
+    "headTop": 64,
+    "frames": {
+      "normal": {
+        "published": "public/assets/characters/adri_ssj_normal.png",
+        "sha256": "cd549c1d1e00bf7549e636e68a7db89007da9d4607cf502119a7b48478a95fe1",
+        "source": "art/source/media/assets/characters/adri_ssj_normal.png",
+        "sourceSha256": "cd549c1d1e00bf7549e636e68a7db89007da9d4607cf502119a7b48478a95fe1"
+      },
+      "move1": {
+        "published": "public/assets/characters/adri_ssj_move1.png",
+        "sha256": "3838d6ee09912f10c6834f51b6c425d31a135459b6f4dc246c50f13d3285c526",
+        "source": "art/source/media/assets/characters/adri_ssj_move1.png",
+        "sourceSha256": "3838d6ee09912f10c6834f51b6c425d31a135459b6f4dc246c50f13d3285c526"
+      },
+      "move2": {
+        "published": "public/assets/characters/adri_ssj_move2.png",
+        "sha256": "92237e02a378cccdceb05a2fdf70d9183ae8d3d29299f496efff3c68e3dfd836",
+        "source": "art/source/media/assets/characters/adri_ssj_move2.png",
+        "sourceSha256": "92237e02a378cccdceb05a2fdf70d9183ae8d3d29299f496efff3c68e3dfd836"
+      },
+      "scary1": {
+        "published": "public/assets/characters/adri_ssj_scary1.png",
+        "sha256": "0a0f64be0fa75f990a29f0690028ab2d1624932fb791afa5dbcf57cecebc4abe",
+        "source": "art/source/media/assets/characters/adri_ssj_scary1.png",
+        "sourceSha256": "0a0f64be0fa75f990a29f0690028ab2d1624932fb791afa5dbcf57cecebc4abe"
+      },
+      "scary2": {
+        "published": "public/assets/characters/adri_ssj_scary2.png",
+        "sha256": "c514d77cae94a490ce9dd746d306fd93da98de6c9b2ec020ea2c2ed647580d9a",
+        "source": "art/source/media/assets/characters/adri_ssj_scary2.png",
+        "sourceSha256": "c514d77cae94a490ce9dd746d306fd93da98de6c9b2ec020ea2c2ed647580d9a"
+      },
+      "happy": {
+        "published": "public/assets/characters/adri_ssj_happy.png",
+        "sha256": "d70643ea8d3d8d054f2db2890ac4a0d9b281bdef7f65a740647683cb76a0d54e",
+        "source": "art/source/media/assets/characters/adri_ssj_happy.png",
+        "sourceSha256": "d70643ea8d3d8d054f2db2890ac4a0d9b281bdef7f65a740647683cb76a0d54e"
+      },
+      "sleep": {
+        "published": "public/assets/characters/adri_ssj_sleep.webp",
+        "sha256": "edada343d1dc86ecc342e972f6933d4d5f500e514fc1795e5e29489be28b77b6",
+        "source": "art/source/media/assets/sleep/adri_ssj_sleep.png",
+        "sourceSha256": "5587451deb19f0fb12f968e51a2f6da2431ab0496e9cc1fdb46d14548d0f9edc"
+      }
+    }
+  }
+}

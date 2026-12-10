@@ -2,6 +2,8 @@ import {ResultAudio,type ResultSound} from './ResultAudio';
 import { AUDIO_MIX } from './AudioMix';
 import { assetUrl } from "../core/AssetUrl";
 import { musicFileForId } from "./MusicLibrary";
+import {MusicCrossfade,type MusicStream} from './MusicCrossfade';
+import {MusicDucking} from './MusicDucking';
 import {levelSound,soundFromId,type LevelSound} from './LevelSound';
 /**
  * Retro Web Audio API sound synthesizer & BGM Sequencer.
@@ -20,9 +22,25 @@ export class AudioManager {
   private ctx?: AudioContext;
   private isMuted = false;
   private resultAudio?:ResultAudio;
+  private resultDucking?:MusicDucking;
+  private musicDuckGain?:GainNode;
+  private musicAttenuation():number{return this.musicDuckGain?1:(this.resultDucking?.level??1);}
+  private setResultDucking(active:boolean):void {
+    this.resultDucking??=new MusicDucking((level,previous)=>{
+      if(this.musicDuckGain&&this.ctx)this.musicDuckGain.gain.setValueAtTime(level,this.ctx.currentTime);
+      else {
+        // Preserve any in-flight menu fade rather than resetting its volume.
+        const ratio=level/previous;
+        if(this.menuAudio)this.menuAudio.volume=Math.min(1,this.menuAudio.volume*ratio);
+        if(this.crossfade)this.crossfade.apply();
+        else if(this.assignedAudio)this.assignedAudio.volume=Math.min(1,this.assignedAudio.volume*ratio);
+      }
+    });
+    this.resultDucking.setActive(active);
+  }
   playResult(kind:ResultSound):void {
     if(this.isMuted||typeof Audio==='undefined')return;
-    this.resultAudio??=new ResultAudio();this.resultAudio.setVolume(this.sfxVolume*AUDIO_MIX.result);
+    this.resultAudio??=new ResultAudio(active=>this.setResultDucking(active));this.resultAudio.setVolume(this.sfxVolume*AUDIO_MIX.result);
     this.resultAudio.play(kind,this.ctx,this.masterGain);
   }
   private menuTrack:'main'|'minigames'='main';
@@ -30,13 +48,13 @@ export class AudioManager {
   private menuPlayback?:Promise<void>;
   private menuLevel=1;
   private applyMenuVolume():void{
-    const volume=this.bgmVolume*AUDIO_MIX.menuMusic*(this.menuLevel??1);
+    const volume=this.bgmVolume*AUDIO_MIX.menuMusic*(this.menuLevel??1)*this.musicAttenuation();
     if(this.menuAudio)this.menuAudio.volume=this.menuGain?1:volume;
     if(this.menuGain&&this.ctx)this.menuGain.gain.setValueAtTime(volume,this.ctx.currentTime);
   }
   private connectMenuAudio():void{
     if(!this.menuAudio||this.menuSource||!this.ctx?.createMediaElementSource||!this.masterGain)return;
-    this.menuSource=this.ctx.createMediaElementSource(this.menuAudio);this.menuGain=this.ctx.createGain();this.menuSource.connect(this.menuGain);this.menuGain.connect(this.masterGain);this.applyMenuVolume();
+    this.menuSource=this.ctx.createMediaElementSource(this.menuAudio);this.menuGain=this.ctx.createGain();this.menuSource.connect(this.menuGain);this.menuGain.connect(this.musicDuckGain??this.masterGain);this.applyMenuVolume();
   }
   private rollOsc?: OscillatorNode;
   private rollGain?: GainNode;
@@ -67,9 +85,10 @@ export class AudioManager {
   private assignedSource?: MediaElementAudioSourceNode;
   private assignedGain?: GainNode;
   private effectsLevel():number{return this.sfxVolume*(this.minigameMix ? AUDIO_MIX.minigameEffects : AUDIO_MIX.gameEffects);}
-  private assignedMusicLevel():number{return this.bgmVolume*(this.minigameMix ? AUDIO_MIX.minigameMusic : AUDIO_MIX.levelMusic);}
+  private assignedMusicLevel():number{return this.bgmVolume*(this.minigameMix ? AUDIO_MIX.minigameMusic : AUDIO_MIX.levelMusic)*this.musicAttenuation();}
   private applyAssignedVolume():void {
     if(!this.assignedAudio)return;
+    if(this.crossfade?.owns(this.assignedAudio)){this.crossfade.apply();return;}
     this.assignedAudio.volume=this.assignedGain?1:this.assignedMusicLevel();
     if(this.assignedGain&&this.ctx)this.assignedGain.gain.setValueAtTime(this.assignedMusicLevel(),this.ctx.currentTime);
   }
@@ -78,7 +97,7 @@ export class AudioManager {
     // Web Audio gain also works on iOS, where HTML media volume can be ignored.
     this.assignedGain=this.ctx.createGain();
     this.assignedSource=this.ctx.createMediaElementSource(this.assignedAudio);
-    this.assignedSource.connect(this.assignedGain);this.assignedGain.connect(this.masterGain);
+    this.assignedSource.connect(this.assignedGain);this.assignedGain.connect(this.musicDuckGain??this.masterGain);
     this.applyAssignedVolume();
   }
   private effectsBlocked=false;
@@ -177,6 +196,7 @@ export class AudioManager {
   private menuRequested = false;
   private menuAudio?: HTMLAudioElement;
   private assignedAudio?: HTMLAudioElement;
+  private crossfade?:MusicCrossfade;
   private assignedPlayback?: Promise<void>;
   private failedFileTrack?: string;
   private menuPlayPending = false;
@@ -205,7 +225,7 @@ export class AudioManager {
     };
 
     if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
-      if(document.hidden){this.resultAudio?.setHidden(true);this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
+      if(document.hidden){this.crossfade?.finish();this.resultAudio?.setHidden(true);this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
       else if(this.audioUnlocked){this.resultAudio?.setHidden(false);this.playMenuAudio();this.playAssignedAudio();}
     });
     // Capture creates/resumes audio inside the gesture, before button handlers and async scene loads.
@@ -227,10 +247,15 @@ export class AudioManager {
         this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : 1.0, this.ctx.currentTime);
         this.masterGain.connect(this.ctx.destination);
 
+        // Only music passes through this bus; win/lose and other effects keep their level.
+        this.musicDuckGain=this.ctx.createGain();
+        this.musicDuckGain.gain.setValueAtTime(this.resultDucking?.level??1,this.ctx.currentTime);
+        this.musicDuckGain.connect(this.masterGain);
+
         // BGM Gain
         this.bgmGain = this.ctx.createGain();
         this.bgmGain.gain.setValueAtTime(this.bgmVolume * 0.12, this.ctx.currentTime);
-        this.bgmGain.connect(this.masterGain);
+        this.bgmGain.connect(this.musicDuckGain);
 
         // SFX Gain
         this.sfxGain = this.ctx.createGain();
@@ -635,13 +660,13 @@ export class AudioManager {
     const audio=this.menuRequested?this.menuAudio:this.assignedAudio;
     const gain=this.menuRequested?this.menuGain:this.assignedGain;
     if(!audio||signal?.aborted)return;
-    const target=out?0:(this.menuRequested?this.bgmVolume*AUDIO_MIX.menuMusic:this.assignedMusicLevel());
+    const target=out?0:(this.menuRequested?this.bgmVolume*AUDIO_MIX.menuMusic:this.assignedMusicLevel()/this.musicAttenuation());
     const context=this.ctx;
     if(gain&&context){gain.gain.cancelScheduledValues(context.currentTime);gain.gain.setValueAtTime(gain.gain.value,context.currentTime);gain.gain.linearRampToValueAtTime(target,context.currentTime+.25);}
-    const initial=audio.volume,start=performance.now();
+    const initial=audio.volume/this.musicAttenuation(),start=performance.now();
     await new Promise<void>(resolve=>{
       const finish=()=>{clearInterval(timer);signal?.removeEventListener('abort',finish);resolve();};
-      const timer=setInterval(()=>{const fraction=Math.min(1,(performance.now()-start)/250);if(!gain)audio.volume=initial+(target-initial)*fraction;if(fraction===1)finish();},25);
+      const timer=setInterval(()=>{const fraction=Math.min(1,(performance.now()-start)/250);if(!gain)audio.volume=(initial+(target-initial)*fraction)*this.musicAttenuation();if(fraction===1)finish();},25);
       signal?.addEventListener('abort',finish,{once:true});
     });
   }
@@ -672,7 +697,7 @@ export class AudioManager {
     if(this.menuAudio){this.menuAudio.pause();this.menuAudio.currentTime=0;}
   }
 
-  startBGM(trackId?: string, forceRestart = false): void {
+  startBGM(trackId?: string, forceRestart = false,fadeMs=0): void {
     const targetTrackId = trackId || this.currentTrackId;
     if(!forceRestart&&this.assignedAudio&&this.currentTrackId===targetTrackId){this.playAssignedAudio();return;}
 
@@ -681,17 +706,26 @@ export class AudioManager {
       return;
     }
 
+    const file=musicFileForId(targetTrackId);
+    this.crossfade?.cancel();this.crossfade=undefined;
+    const previous:MusicStream|undefined=fadeMs>0&&file&&this.failedFileTrack!==targetTrackId&&this.assignedAudio&&this.audioUnlocked&&!this.isMuted&&!document.hidden
+      ?{audio:this.assignedAudio,source:this.assignedSource,gain:this.assignedGain}:undefined;
+    if(previous){this.assignedAudio=undefined;this.assignedSource=undefined;this.assignedGain=undefined;}
     this.currentTrackId = targetTrackId;
     this.stopBGM();
     this.bgmRequested = true;
     this.minigameMix=targetTrackId.startsWith('mini_');
     if(this.sfxGain&&this.ctx)this.sfxGain.gain.setValueAtTime(this.effectsLevel(),this.ctx.currentTime);
-    const file=musicFileForId(targetTrackId);
     if(file&&this.failedFileTrack!==targetTrackId){
       const audio=new Audio(assetUrl(file));
       this.assignedAudio=audio;audio.loop=true;audio.preload='auto';this.applyAssignedVolume();
       audio.addEventListener('error',()=>{if(this.assignedAudio!==audio)return;this.failedFileTrack=targetTrackId;this.startBGM(targetTrackId,true);},{once:true});
-      this.playAssignedAudio();return;
+      if(previous){
+        this.connectAssignedAudio();
+        const fade=new MusicCrossfade(previous,{audio,source:this.assignedSource,gain:this.assignedGain},()=>this.assignedMusicLevel(),this.ctx,fadeMs,()=>{if(this.crossfade===fade)this.crossfade=undefined;});
+        this.crossfade=fade;fade.start(this.playAssignedAudio());
+      }else this.playAssignedAudio();
+      return;
     }
 
     const ctx = this.initContext();
@@ -821,6 +855,7 @@ export class AudioManager {
   }
 
   stopBGM(): void {
+    this.crossfade?.cancel();this.crossfade=undefined;
     this.assignedSource?.disconnect();this.assignedGain?.disconnect();this.assignedSource=undefined;this.assignedGain=undefined;
     this.minigameMix=false;
     if(this.sfxGain&&this.ctx)this.sfxGain.gain.setValueAtTime(this.effectsLevel(),this.ctx.currentTime);

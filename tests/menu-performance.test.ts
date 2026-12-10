@@ -1,6 +1,7 @@
 import {afterEach,expect,it,vi} from 'vitest';
 import {CharacterPreview} from '../src/ui/CharacterPreview';
 import {FramePacer} from '../src/core/FramePacer';
+import {FrameRateMeter} from '../src/core/FrameRateMeter';
 import {OverworldMap} from '../src/ui/OverworldMap';
 
 afterEach(()=>vi.unstubAllGlobals());
@@ -12,7 +13,7 @@ it(`limits character preview physics and rendering to ${cap} FPS on a ${refresh}
   vi.stubGlobal('requestAnimationFrame',schedule);
   const preview=Object.create(CharacterPreview.prototype) as any;
   const physics=vi.fn(),render=vi.fn(),collectibles=vi.fn(),sparkles=vi.fn();
-  Object.assign(preview,{fpsLimit:cap,framePacer:new FramePacer(),lastTime:0,simTime:0,isDestroyed:false,
+  Object.assign(preview,{fpsLimit:cap,framePacer:new FramePacer(),frameRate:new FrameRateMeter(),lastTime:0,simTime:0,isDestroyed:false,
     updatePhysics:physics,updateCollectibles:collectibles,updateSparkles:sparkles,renderer:{render},scene:{},camera:{}});
   preview.startLoop();
   for(let frame=0;frame<refresh*4;frame++)next(frame*1000/refresh);

@@ -10,6 +10,8 @@ import { AudioManager } from "../audio/AudioManager";
 import {CollectibleVisual} from '../rendering/CollectibleVisual';
 import type {GraphicsQuality} from '../rendering/GraphicsQuality';
 import {FramePacer} from '../core/FramePacer';
+import {FrameRateMeter} from '../core/FrameRateMeter';
+import {disposeStageResources} from '../rendering/StageResources';
 
 export interface CharacterPreviewCallbacks {
   onConfirm?: (characterId: string) => void;
@@ -61,6 +63,7 @@ export class CharacterPreview {
     vel: THREE.Vector3;
     life: number;
     maxLife: number;
+    burst: {remaining:number;geometry:THREE.BufferGeometry;material:THREE.Material};
   }> = [];
 
   // Physics & Movement Simulation (Expansive Arena R = 6.8m, exact in-game Player.ts physics)
@@ -74,6 +77,8 @@ export class CharacterPreview {
   private collectedCount = 0;
   private lastTime = performance.now();
   private readonly framePacer=new FramePacer();
+  private readonly frameRate = new FrameRateMeter();
+  getFrameFPS(): number | null { return this.frameRate.getFPS(); }
   private simTime = 0;
 
   // Animation State (normal, move, scary, happy)
@@ -583,6 +588,7 @@ export class CharacterPreview {
       this.updateSparkles(dt);
 
       this.renderer.render(this.scene, this.camera);
+      this.frameRate.sample(time);
       this.animRafId = requestAnimationFrame(loop);
     };
 
@@ -824,8 +830,10 @@ export class CharacterPreview {
   }
 
   private spawnSparkleBurst(center: THREE.Vector3, count = 10, colorHex = "#ffd700"): void {
+    if(count<=0||this.isDestroyed)return;
     const geo = new THREE.SphereGeometry(0.08, 8, 8);
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(colorHex) });
+    const burst={remaining:count,geometry:geo,material:mat};
 
     for (let i = 0; i < count; i++) {
       const mesh = new THREE.Mesh(geo, mat);
@@ -845,7 +853,8 @@ export class CharacterPreview {
         mesh,
         vel,
         life: 0,
-        maxLife: 0.6 + Math.random() * 0.3
+        maxLife: 0.6 + Math.random() * 0.3,
+        burst,
       });
     }
   }
@@ -856,7 +865,7 @@ export class CharacterPreview {
       sp.life += dt;
       if (sp.life >= sp.maxLife) {
         this.scene.remove(sp.mesh);
-        sp.mesh.geometry.dispose();
+        if(--sp.burst.remaining===0){sp.burst.geometry.dispose();sp.burst.material.dispose();}
         this.sparkles.splice(i, 1);
         continue;
       }
@@ -873,6 +882,7 @@ export class CharacterPreview {
   }
 
   destroy(): void {
+    if(this.isDestroyed)return;
     this.isDestroyed = true;
     if (this.animRafId !== null) {
       cancelAnimationFrame(this.animRafId);
@@ -888,19 +898,18 @@ export class CharacterPreview {
     window.removeEventListener("pointerup", this.handlePointerUp);
     window.removeEventListener("pointercancel", this.handlePointerUp);
 
-    // Dispose sparkles
-    for (const sp of this.sparkles) {
-      this.scene.remove(sp.mesh);
-      sp.mesh.geometry.dispose();
-    }
-    this.sparkles = [];
-
     // Dispose collectibles
     for (const col of this.collectibles) {
       this.scene.remove(col.sprite);
       col.sprite.dispose();
     }
     this.collectibles = [];
+
+    // The preview owns its arena, floor texture, ball and remaining particles.
+    // Cached character textures remain owned by SpriteTextures.
+    disposeStageResources(this.scene);
+    this.scene.clear();
+    this.sparkles = [];
 
     // Dispose Three.js objects
     if (this.renderer) {

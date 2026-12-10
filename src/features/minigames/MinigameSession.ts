@@ -9,6 +9,7 @@ import {
   type FaceState,
 } from "./MinigameArt";
 import { FramePacer } from "../../core/FramePacer";
+import { FrameRateMeter } from '../../core/FrameRateMeter';
 import { AudioManager } from "../../audio/AudioManager";
 import { BALL_NAMES, MEDAL_COLORS } from "../rewards/Medals";
 import {
@@ -68,6 +69,10 @@ export class MinigameSession {
   private readonly faces: typeof normalFaces;
   private sotaMessage = "";
   private readonly pacer = new FramePacer();
+  private readonly frameRate = new FrameRateMeter();
+  getFrameFPS(): number | null {
+    return this.paused || this.finished || this.navigationSuspended || this.backgroundSuspended ? null : this.frameRate.getFPS();
+  }
   private readonly resize: ResizeObserver;
   private readonly audio = AudioManager.getInstance();
   private readonly sota?: SotaGame;
@@ -298,6 +303,7 @@ export class MinigameSession {
     }
     this.paint();
     this.updateHUD();
+    this.frameRate.sample(now);
     if (this.sota?.winner !== null && this.sota?.winner !== undefined)
       this.finish(this.sota.winner === 0);
     else if (

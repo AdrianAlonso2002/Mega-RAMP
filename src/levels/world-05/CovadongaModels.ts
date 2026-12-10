@@ -48,7 +48,8 @@ class Parts {
       const geometry=mergeGeometries(geometries);for(const g of geometries) g.dispose();if(!geometry) continue;
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:kind==="water" ? .24:kind==="metal" ? .36:.87,metalness:kind==="metal" ? .55:0,
         side:THREE.DoubleSide,emissive:kind==="glow" ? 0xffad4f:0,emissiveIntensity:kind==="glow" ? .65:0});
-      const mesh=new THREE.Mesh(this.characterDetail ? indexCharacterGeometry(geometry) : geometry,material);mesh.name=`cov-${kind}`;group.add(mesh);meshes.push(mesh);
+      material.userData.graphicsSurface=kind==="water"?"liquid":kind==="metal"?"metal":kind==="wood"?"wood":kind==="stone"?"stone":"neutral";
+      const mesh=new THREE.Mesh(indexCharacterGeometry(geometry),material);mesh.name=`cov-${kind}`;group.add(mesh);meshes.push(mesh);
     }
     return meshes;
   }

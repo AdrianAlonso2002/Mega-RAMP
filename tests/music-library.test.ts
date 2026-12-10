@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("../src/config/music.json", () => ({
   default: {
     levels: { "M1-N1": "/audio/levels/example.mp3" },
+    specialStages:{collectibles:'/audio/levels/E5.mp3'},
     minigames: {
       sota: "/audio/minigames/sota.mp3",
       bombas: null,
@@ -11,11 +12,21 @@ vi.mock("../src/config/music.json", () => ({
     },
   },
 }));
-import { availableMusicFiles,musicFileForId } from "../src/audio/MusicLibrary";
+import { availableMusicFiles,musicFileForId,musicIdForStage } from "../src/audio/MusicLibrary";
 import { soundFromId } from "../src/audio/LevelSound";
 import { AudioManager } from "../src/audio/AudioManager";
 afterEach(() => vi.unstubAllGlobals());
 describe("Assigned music", () => {
+  it('uses the collectible theme only in E5 and preserves explicit editor choices and legacy fallback',()=>{
+    for(let world=1;world<=8;world++)for(let level=1;level<=4;level++){
+      expect(musicIdForStage({world,level,stage:5,musicTrack:'jungle_groove'})).toBe('stage_collectibles');
+      for(const stage of [4,6])expect(musicIdForStage({world,level,stage})).toBe(`level_${world}_${level}`);
+    }
+    expect(musicFileForId('stage_collectibles')).toBe('/audio/levels/E5.mp3');
+    expect(musicIdForStage({world:1,level:1,stage:5,musicTrack:'file:/audio/menu1.mp3'})).toBe('file:/audio/menu1.mp3');
+    expect(musicIdForStage({world:1,level:1,stage:5,musicTrack:'sky_waltz',properties:{musicOverride:true}})).toBe('sky_waltz');
+    expect(musicIdForStage({world:8,level:4,stage:6,musicTrack:'sky_waltz'})).toBe('sky_waltz');
+  });
   it("resolves level and minigame assignments with synthesized fallback", () => {
     expect(musicFileForId("level_1_1")).toBe("/audio/levels/example.mp3");
     expect(musicFileForId("mini_sota")).toBe("/audio/minigames/sota.mp3");

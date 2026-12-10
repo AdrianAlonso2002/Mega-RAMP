@@ -1,0 +1,11 @@
+{
+  "modules": [
+    "dist/assets/index-RMuyH58c.js",
+    "dist/assets/PinballLayout-C3MqCJJb.js",
+    "dist/assets/three-58oa2GqP.js",
+    "dist/assets/stage-index-CtjEe4Id.js",
+    "dist/assets/preload-helper-PPVm8Dsz.js"
+  ],
+  "bytes": 1396623,
+  "gzipBytes": 335281
+}

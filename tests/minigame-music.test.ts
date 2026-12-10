@@ -2,6 +2,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {afterEach,describe,expect,it,vi} from 'vitest';
 import {AudioManager} from '../src/audio/AudioManager';
 import {musicFileForId} from '../src/audio/MusicLibrary';
+import {AUDIO_MIX} from '../src/audio/AudioMix';
 
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
 
@@ -31,13 +32,13 @@ describe('Minigame music readiness',()=>{
       Object.assign(audio,{ctx,masterGain:{},sfxGain:effects,sfxVolume:.8});
       const ready=audio.prepareMinigameMusic(game);resolvePlay();await ready;
       expect(instances[0].volume).toBe(1);
-      expect(musicGain.gain.setValueAtTime).toHaveBeenLastCalledWith(.5*.32,1);
+      expect(musicGain.gain.setValueAtTime).toHaveBeenLastCalledWith(.5*AUDIO_MIX.minigameMusic,1);
       expect(effects.gain.setValueAtTime).toHaveBeenLastCalledWith(.8*.9,1);
       await audio.prepareMinigameMusic(game);expect(ctx.createMediaElementSource).toHaveBeenCalledTimes(1);
-      audio.setBGMVolume(.4);expect(musicGain.gain.setValueAtTime).toHaveBeenLastCalledWith(.4*.32,1);
+      audio.setBGMVolume(.4);expect(musicGain.gain.setValueAtTime).toHaveBeenLastCalledWith(.4*AUDIO_MIX.minigameMusic,1);
       audio.setSFXVolume(.6);expect(effects.gain.setValueAtTime).toHaveBeenLastCalledWith(.6*.9,1);
       audio.stopBGM();expect(source.disconnect).toHaveBeenCalled();expect(musicGain.disconnect).toHaveBeenCalled();
-      expect(effects.gain.setValueAtTime).toHaveBeenLastCalledWith(.6*.35,1);
+      expect(effects.gain.setValueAtTime).toHaveBeenLastCalledWith(.6*AUDIO_MIX.gameEffects,1);
     }
   });
   it('assigns the three supplied files and verifies that they exist',()=>{

@@ -37,7 +37,13 @@ describe('Stage transition resource lifetime',()=>{
     const raycast=vi.spyOn(floor,'raycast'),shadows=new ContactShadows();
     shadows.bind(data,root,[floor,...props],true);expect(raycast).not.toHaveBeenCalled();
     for(let i=0;i<5;i++)shadows.update(1/60);
-    expect(shadows.group.children[0].children).toHaveLength(3);
+    const patches=shadows.group.children[0].children;
+    expect(patches).toHaveLength(1);
+    const probe=new THREE.Raycaster();
+    for(const x of [0,1,2,3,4]){
+      probe.set(new THREE.Vector3(x,1,0),new THREE.Vector3(0,-1,0));
+      expect(probe.intersectObjects(patches,false).length>0).toBe(x%2===0);
+    }
     shadows.bind(data,root,[floor,...props],true);shadows.clear();const before=raycast.mock.calls.length;
     shadows.update(1/60);expect(raycast).toHaveBeenCalledTimes(before);
     shadows.dispose();root.traverse(node=>{if(node instanceof THREE.Mesh){node.geometry.dispose();(node.material as THREE.Material).dispose();}});

@@ -1,0 +1,41 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "Menu uses package version 1.0.0",
+        "pass": true
+      },
+      {
+        "name": "Menu reads measured 30 FPS",
+        "pass": true,
+        "fps30": 30
+      },
+      {
+        "name": "Menu updates after switching to 60 FPS",
+        "pass": true,
+        "fps60": 60
+      },
+      {
+        "name": "OS reduced motion applied without reload",
+        "pass": true,
+        "details": {
+          "media": true,
+          "effects": 0.3,
+          "dataset": "reduced"
+        }
+      },
+      {
+        "name": "OS normal motion restored without reload",
+        "pass": true
+      },
+      {
+        "name": "Character preview supplies live FPS",
+        "pass": true,
+        "preview": 59.80861244019135,
+        "display": 60
+      }
+    ],
+    "warnings": []
+  }
+]

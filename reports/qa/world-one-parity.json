@@ -1,0 +1,288 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "count": 26,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 2,
+        "count": 22,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 3,
+        "count": 26,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 4,
+        "count": 23,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 5,
+        "count": 17,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 6,
+        "count": 25,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 7,
+        "count": 21,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 8,
+        "count": 20,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 9,
+        "count": 21,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 10,
+        "count": 19,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 1,
+        "count": 31,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 2,
+        "count": 21,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 3,
+        "count": 25,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 4,
+        "count": 41,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 5,
+        "count": 19,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 6,
+        "count": 18,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 7,
+        "count": 33,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 8,
+        "count": 38,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 9,
+        "count": 19,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 2,
+        "stage": 10,
+        "count": 36,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 1,
+        "count": 34,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 2,
+        "count": 25,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 3,
+        "count": 12,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 4,
+        "count": 12,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 5,
+        "count": 14,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 6,
+        "count": 21,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 7,
+        "count": 28,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 8,
+        "count": 21,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 9,
+        "count": 12,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 3,
+        "stage": 10,
+        "count": 40,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 1,
+        "count": 16,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 2,
+        "count": 5,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 3,
+        "count": 16,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 4,
+        "count": 11,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 5,
+        "count": 12,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 6,
+        "count": 12,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 7,
+        "count": 6,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 8,
+        "count": 7,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 9,
+        "count": 22,
+        "pass": true
+      },
+      {
+        "world": 1,
+        "level": 4,
+        "stage": 10,
+        "count": 36,
+        "pass": true
+      }
+    ],
+    "warnings": []
+  }
+]

@@ -1,0 +1,2551 @@
+{
+  "artImages": 135,
+  "reportImages": 467,
+  "reportLogs": 29,
+  "obsoleteSources": [
+    "art/source/media/audio/menu1.mp3",
+    "art/source/media/assets/signs/popeye-pizzeria.prompt.md"
+  ],
+  "bytes": 248648981,
+  "removed": [
+    {
+      "file": "art/character-skins/sheets-v2/adri_ssj.png",
+      "bytes": 2155360
+    },
+    {
+      "file": "art/character-skins/sheets-v2/rony_bebe.png",
+      "bytes": 2102672
+    },
+    {
+      "file": "art/character-skins/sheets-v2/rony_blue.png",
+      "bytes": 2262421
+    },
+    {
+      "file": "art/character-skins/sheets/adri_especial.png",
+      "bytes": 1933739
+    },
+    {
+      "file": "art/character-skins/sheets/adri_ssj.png",
+      "bytes": 2124260
+    },
+    {
+      "file": "art/character-skins/sheets/misi_bebe.png",
+      "bytes": 2051433
+    },
+    {
+      "file": "art/character-skins/sheets/misi_negra.png",
+      "bytes": 1927014
+    },
+    {
+      "file": "art/character-skins/sheets/pao_especial.png",
+      "bytes": 1960359
+    },
+    {
+      "file": "art/character-skins/sheets/pao_hp.png",
+      "bytes": 2134601
+    },
+    {
+      "file": "art/character-skins/sheets/rony_bebe.png",
+      "bytes": 2129905
+    },
+    {
+      "file": "art/character-skins/sheets/rony_blue.png",
+      "bytes": 2334740
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_happy.png",
+      "bytes": 186727
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_move1.png",
+      "bytes": 179377
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_move2.png",
+      "bytes": 177403
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_normal.png",
+      "bytes": 183236
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_scary1.png",
+      "bytes": 190917
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_especial_scary2.png",
+      "bytes": 190883
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_happy.png",
+      "bytes": 1738744
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_move1.png",
+      "bytes": 1600019
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_move2.png",
+      "bytes": 1593187
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_normal.png",
+      "bytes": 538509
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_scary1.png",
+      "bytes": 1816584
+    },
+    {
+      "file": "art/source/media/assets/characters/adri_scary2.png",
+      "bytes": 1815405
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_happy.png",
+      "bytes": 149059
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_move1.png",
+      "bytes": 153733
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_move2.png",
+      "bytes": 153471
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_normal.png",
+      "bytes": 154005
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_scary1.png",
+      "bytes": 152917
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_bebe_scary2.png",
+      "bytes": 152987
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_happy.png",
+      "bytes": 788957
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_move1.png",
+      "bytes": 726286
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_move2.png",
+      "bytes": 762050
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_happy.png",
+      "bytes": 201414
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_move1.png",
+      "bytes": 203744
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_move2.png",
+      "bytes": 203731
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_normal.png",
+      "bytes": 204870
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_scary1.png",
+      "bytes": 200079
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_negra_scary2.png",
+      "bytes": 200106
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_normal.png",
+      "bytes": 668806
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_scary1.png",
+      "bytes": 2282616
+    },
+    {
+      "file": "art/source/media/assets/characters/misi_scary2.png",
+      "bytes": 2403248
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_happy.png",
+      "bytes": 180570
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_move1.png",
+      "bytes": 183691
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_move2.png",
+      "bytes": 183639
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_normal.png",
+      "bytes": 185939
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_scary1.png",
+      "bytes": 187724
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_especial_scary2.png",
+      "bytes": 187709
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_happy.png",
+      "bytes": 2124484
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_happy.png",
+      "bytes": 227215
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_move1.png",
+      "bytes": 230123
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_move2.png",
+      "bytes": 228551
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_normal.png",
+      "bytes": 228984
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_scary1.png",
+      "bytes": 229679
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_hp_scary2.png",
+      "bytes": 229595
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_move1.png",
+      "bytes": 2120747
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_move2.png",
+      "bytes": 2120763
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_normal.png",
+      "bytes": 636215
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_scary1.png",
+      "bytes": 2001555
+    },
+    {
+      "file": "art/source/media/assets/characters/pao_scary2.png",
+      "bytes": 2001255
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_happy.png",
+      "bytes": 185775
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_move1.png",
+      "bytes": 184108
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_move2.png",
+      "bytes": 184331
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_normal.png",
+      "bytes": 186826
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_scary1.png",
+      "bytes": 179090
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_bebe_scary2.png",
+      "bytes": 179334
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_happy.png",
+      "bytes": 270960
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_move1.png",
+      "bytes": 263736
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_move2.png",
+      "bytes": 263681
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_normal.png",
+      "bytes": 265547
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_scary1.png",
+      "bytes": 261328
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_blue_scary2.png",
+      "bytes": 261340
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_happy.png",
+      "bytes": 2525778
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_move1.png",
+      "bytes": 945163
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_move2.png",
+      "bytes": 938727
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_normal.png",
+      "bytes": 897209
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_scary1.png",
+      "bytes": 2824165
+    },
+    {
+      "file": "art/source/media/assets/characters/rony_scary2.png",
+      "bytes": 2819008
+    },
+    {
+      "file": "art/source/media/assets/maps/overworld_master.jpg",
+      "bytes": 2460826
+    },
+    {
+      "file": "art/source/media/assets/maps/world1.jpg",
+      "bytes": 1143123
+    },
+    {
+      "file": "art/source/media/assets/maps/world1level1.jpg",
+      "bytes": 1158255
+    },
+    {
+      "file": "art/source/media/assets/maps/world1level2.jpg",
+      "bytes": 1036319
+    },
+    {
+      "file": "art/source/media/assets/maps/world1level3.jpg",
+      "bytes": 1077619
+    },
+    {
+      "file": "art/source/media/assets/maps/world1level4.jpg",
+      "bytes": 1143123
+    },
+    {
+      "file": "art/source/media/assets/maps/world2.jpg",
+      "bytes": 1022647
+    },
+    {
+      "file": "art/source/media/assets/maps/world2level1.jpg",
+      "bytes": 1022647
+    },
+    {
+      "file": "art/source/media/assets/maps/world2level2.jpg",
+      "bytes": 1022647
+    },
+    {
+      "file": "art/source/media/assets/maps/world2level3.jpg",
+      "bytes": 1022647
+    },
+    {
+      "file": "art/source/media/assets/maps/world2level4.jpg",
+      "bytes": 1022647
+    },
+    {
+      "file": "art/source/media/assets/maps/world3.jpg",
+      "bytes": 1110439
+    },
+    {
+      "file": "art/source/media/assets/maps/world3level1.jpg",
+      "bytes": 1110439
+    },
+    {
+      "file": "art/source/media/assets/maps/world3level2.jpg",
+      "bytes": 1110439
+    },
+    {
+      "file": "art/source/media/assets/maps/world3level3.jpg",
+      "bytes": 1110439
+    },
+    {
+      "file": "art/source/media/assets/maps/world3level4.jpg",
+      "bytes": 1110439
+    },
+    {
+      "file": "art/source/media/assets/maps/world4.jpg",
+      "bytes": 960963
+    },
+    {
+      "file": "art/source/media/assets/maps/world4level1.jpg",
+      "bytes": 960963
+    },
+    {
+      "file": "art/source/media/assets/maps/world4level2.jpg",
+      "bytes": 960963
+    },
+    {
+      "file": "art/source/media/assets/maps/world4level3.jpg",
+      "bytes": 960963
+    },
+    {
+      "file": "art/source/media/assets/maps/world4level4.jpg",
+      "bytes": 960963
+    },
+    {
+      "file": "art/source/media/assets/maps/world5.jpg",
+      "bytes": 971281
+    },
+    {
+      "file": "art/source/media/assets/maps/world5level1.jpg",
+      "bytes": 971281
+    },
+    {
+      "file": "art/source/media/assets/maps/world5level2.jpg",
+      "bytes": 971281
+    },
+    {
+      "file": "art/source/media/assets/maps/world5level3.jpg",
+      "bytes": 971281
+    },
+    {
+      "file": "art/source/media/assets/maps/world5level4.jpg",
+      "bytes": 971281
+    },
+    {
+      "file": "art/source/media/assets/maps/world6.jpg",
+      "bytes": 979796
+    },
+    {
+      "file": "art/source/media/assets/maps/world6level1.jpg",
+      "bytes": 979796
+    },
+    {
+      "file": "art/source/media/assets/maps/world6level2.jpg",
+      "bytes": 979796
+    },
+    {
+      "file": "art/source/media/assets/maps/world6level3.jpg",
+      "bytes": 979796
+    },
+    {
+      "file": "art/source/media/assets/maps/world6level4.jpg",
+      "bytes": 979796
+    },
+    {
+      "file": "art/source/media/assets/maps/world7.jpg",
+      "bytes": 1108797
+    },
+    {
+      "file": "art/source/media/assets/maps/world7level1.jpg",
+      "bytes": 1108797
+    },
+    {
+      "file": "art/source/media/assets/maps/world7level2.jpg",
+      "bytes": 1108797
+    },
+    {
+      "file": "art/source/media/assets/maps/world7level3.jpg",
+      "bytes": 1108797
+    },
+    {
+      "file": "art/source/media/assets/maps/world7level4.jpg",
+      "bytes": 1108797
+    },
+    {
+      "file": "art/source/media/assets/maps/world8.jpg",
+      "bytes": 948597
+    },
+    {
+      "file": "art/source/media/assets/maps/world8level1.jpg",
+      "bytes": 948597
+    },
+    {
+      "file": "art/source/media/assets/maps/world8level2.jpg",
+      "bytes": 948597
+    },
+    {
+      "file": "art/source/media/assets/maps/world8level3.jpg",
+      "bytes": 948597
+    },
+    {
+      "file": "art/source/media/assets/maps/world8level4.jpg",
+      "bytes": 948597
+    },
+    {
+      "file": "art/source/media/assets/signs/popeye-pizzeria.png",
+      "bytes": 1709637
+    },
+    {
+      "file": "art/source/media/assets/sleep/adri_especial_sleep.png",
+      "bytes": 697960
+    },
+    {
+      "file": "art/source/media/assets/sleep/adri_sleep.png",
+      "bytes": 721798
+    },
+    {
+      "file": "art/source/media/assets/sleep/misi_bebe_sleep.png",
+      "bytes": 673852
+    },
+    {
+      "file": "art/source/media/assets/sleep/misi_negra_sleep.png",
+      "bytes": 823862
+    },
+    {
+      "file": "art/source/media/assets/sleep/misi_sleep.png",
+      "bytes": 824101
+    },
+    {
+      "file": "art/source/media/assets/sleep/pao_especial_sleep.png",
+      "bytes": 725342
+    },
+    {
+      "file": "art/source/media/assets/sleep/pao_hp_sleep.png",
+      "bytes": 914267
+    },
+    {
+      "file": "art/source/media/assets/sleep/pao_sleep.png",
+      "bytes": 847787
+    },
+    {
+      "file": "art/source/media/assets/sleep/rony_bebe_sleep.png",
+      "bytes": 809663
+    },
+    {
+      "file": "art/source/media/assets/sleep/rony_blue_sleep.png",
+      "bytes": 1006835
+    },
+    {
+      "file": "art/source/media/assets/sleep/rony_sleep.png",
+      "bytes": 1036339
+    },
+    {
+      "file": "art/source/media/assets/toys/references/elliot-et-1252.jpg",
+      "bytes": 40925
+    },
+    {
+      "file": "art/source/media/assets/toys/references/goku-948.jpg",
+      "bytes": 29203
+    },
+    {
+      "file": "art/source/media/assets/toys/references/hermione-113.jpg",
+      "bytes": 39660
+    },
+    {
+      "file": "art/source/media/assets/toys/references/kamehameha-2223.webp",
+      "bytes": 12290
+    },
+    {
+      "file": "art/source/media/assets/toys/references/scarlet-witch-1034.jpg",
+      "bytes": 34333
+    },
+    {
+      "file": "reports/agua-camara-revisada.jpg",
+      "bytes": 61831
+    },
+    {
+      "file": "reports/big-ben-final-test-run.log",
+      "bytes": 7887
+    },
+    {
+      "file": "reports/big-ben-upgrade-test-run.log",
+      "bytes": 4805
+    },
+    {
+      "file": "reports/centro-comercial-revisado.jpg",
+      "bytes": 44909
+    },
+    {
+      "file": "reports/coastal-improvements-test-run.log",
+      "bytes": 7849
+    },
+    {
+      "file": "reports/coleccionables-revisados.jpg",
+      "bytes": 61079
+    },
+    {
+      "file": "reports/collectible-test-run.log",
+      "bytes": 13906
+    },
+    {
+      "file": "reports/collectible-visual-test-run.log",
+      "bytes": 11727
+    },
+    {
+      "file": "reports/editor-spawn-direction.png",
+      "bytes": 199411
+    },
+    {
+      "file": "reports/kioto-blue-fire.png",
+      "bytes": 47412
+    },
+    {
+      "file": "reports/kioto-challenges-test-run.log",
+      "bytes": 8338
+    },
+    {
+      "file": "reports/kioto-cherry-blossoms.png",
+      "bytes": 37940
+    },
+    {
+      "file": "reports/kioto-test-run.log",
+      "bytes": 9095
+    },
+    {
+      "file": "reports/loading-rewards-test-run.log",
+      "bytes": 10823
+    },
+    {
+      "file": "reports/nara-great-buddha.png",
+      "bytes": 193028
+    },
+    {
+      "file": "reports/nara-station-rails.png",
+      "bytes": 125194
+    },
+    {
+      "file": "reports/nara-train-cinematic.png",
+      "bytes": 115521
+    },
+    {
+      "file": "reports/options-camera-layout.png",
+      "bytes": 65063
+    },
+    {
+      "file": "reports/options-refined.png",
+      "bytes": 56944
+    },
+    {
+      "file": "reports/osaka-glico-gameplay.png",
+      "bytes": 74825
+    },
+    {
+      "file": "reports/qa/adri-ssj-final-review.png",
+      "bytes": 320652
+    },
+    {
+      "file": "reports/qa/adri-ssj-generated-review.png",
+      "bytes": 385561
+    },
+    {
+      "file": "reports/qa/art-packaging.log",
+      "bytes": 132
+    },
+    {
+      "file": "reports/qa/fixes-targeted.log",
+      "bytes": 1369
+    },
+    {
+      "file": "reports/qa/project-audit-build.log",
+      "bytes": 4375
+    },
+    {
+      "file": "reports/qa/project-audit-inventory.log",
+      "bytes": 1702
+    },
+    {
+      "file": "reports/qa/project-audit-lint.log",
+      "bytes": 0
+    },
+    {
+      "file": "reports/qa/project-audit-tests.log",
+      "bytes": 219
+    },
+    {
+      "file": "reports/qa/project-fixes-build.log",
+      "bytes": 4376
+    },
+    {
+      "file": "reports/qa/project-fixes-lint.log",
+      "bytes": 71
+    },
+    {
+      "file": "reports/qa/project-fixes-runtime.log",
+      "bytes": 4120
+    },
+    {
+      "file": "reports/qa/project-fixes-tests.log",
+      "bytes": 219
+    },
+    {
+      "file": "reports/qa/startup-art-lint.log",
+      "bytes": 71
+    },
+    {
+      "file": "reports/qa/startup-art-tests.log",
+      "bytes": 215
+    },
+    {
+      "file": "reports/qa/startup-browser.log",
+      "bytes": 1331
+    },
+    {
+      "file": "reports/qa/startup-build.log",
+      "bytes": 5215
+    },
+    {
+      "file": "reports/qa/startup-inventory-after.log",
+      "bytes": 1703
+    },
+    {
+      "file": "reports/qa/startup-inventory-before.log",
+      "bytes": 1702
+    },
+    {
+      "file": "reports/single-save-and-grace-test-run.log",
+      "bytes": 8660
+    },
+    {
+      "file": "reports/single-stage-version.png",
+      "bytes": 124845
+    },
+    {
+      "file": "reports/skin-rewards-test-run.log",
+      "bytes": 11262
+    },
+    {
+      "file": "reports/sleep-sprites-preview.webp",
+      "bytes": 92374
+    },
+    {
+      "file": "reports/stage-storage-test-run.log",
+      "bytes": 13161
+    },
+    {
+      "file": "reports/stage-transition-test-run.log",
+      "bytes": 7401
+    },
+    {
+      "file": "reports/tokyo-claw-elevated-front.png",
+      "bytes": 93011
+    },
+    {
+      "file": "reports/tokyo-claw-machine.png",
+      "bytes": 109984
+    },
+    {
+      "file": "reports/tokyo-claw-overhead.png",
+      "bytes": 68127
+    },
+    {
+      "file": "reports/tokyo-godzilla-upgraded.png",
+      "bytes": 149805
+    },
+    {
+      "file": "reports/tokyo-neon-drift.png",
+      "bytes": 126366
+    },
+    {
+      "file": "reports/tokyo-vending-routes.png",
+      "bytes": 113343
+    },
+    {
+      "file": "reports/ui-review/ambience-1-1280.png",
+      "bytes": 762664
+    },
+    {
+      "file": "reports/ui-review/ambience-2-1280.png",
+      "bytes": 930681
+    },
+    {
+      "file": "reports/ui-review/ambience-3-1280.png",
+      "bytes": 897572
+    },
+    {
+      "file": "reports/ui-review/ambience-4-1280.png",
+      "bytes": 850571
+    },
+    {
+      "file": "reports/ui-review/ambience-5-1280.png",
+      "bytes": 812267
+    },
+    {
+      "file": "reports/ui-review/ambience-6-1280.png",
+      "bytes": 516682
+    },
+    {
+      "file": "reports/ui-review/ambience-7-1280.png",
+      "bytes": 710934
+    },
+    {
+      "file": "reports/ui-review/ambience-7-high-1280.png",
+      "bytes": 712039
+    },
+    {
+      "file": "reports/ui-review/ambience-8-1280.png",
+      "bytes": 536738
+    },
+    {
+      "file": "reports/ui-review/ambience-8-780.png",
+      "bytes": 242531
+    },
+    {
+      "file": "reports/ui-review/ambience-8-low-780.png",
+      "bytes": 212687
+    },
+    {
+      "file": "reports/ui-review/ambient-1-1-1-off.png",
+      "bytes": 454959
+    },
+    {
+      "file": "reports/ui-review/ambient-1-1-1-on.png",
+      "bytes": 444418
+    },
+    {
+      "file": "reports/ui-review/ambient-3-1-1-off.png",
+      "bytes": 489576
+    },
+    {
+      "file": "reports/ui-review/ambient-3-1-1-on.png",
+      "bytes": 491089
+    },
+    {
+      "file": "reports/ui-review/ambient-5-2-1-off.png",
+      "bytes": 396942
+    },
+    {
+      "file": "reports/ui-review/ambient-5-2-1-on.png",
+      "bytes": 399006
+    },
+    {
+      "file": "reports/ui-review/ambient-7-3-1-off.png",
+      "bytes": 383751
+    },
+    {
+      "file": "reports/ui-review/ambient-7-3-1-on.png",
+      "bytes": 330253
+    },
+    {
+      "file": "reports/ui-review/ambient-8-4-10-off.png",
+      "bytes": 284174
+    },
+    {
+      "file": "reports/ui-review/ambient-8-4-10-on.png",
+      "bytes": 274501
+    },
+    {
+      "file": "reports/ui-review/ambient-compare-1-1-1.png",
+      "bytes": 567816
+    },
+    {
+      "file": "reports/ui-review/ambient-compare-3-1-1.png",
+      "bytes": 375541
+    },
+    {
+      "file": "reports/ui-review/ambient-compare-5-2-1.png",
+      "bytes": 320746
+    },
+    {
+      "file": "reports/ui-review/ambient-compare-7-3-1.png",
+      "bytes": 468992
+    },
+    {
+      "file": "reports/ui-review/ambient-compare-8-4-10.png",
+      "bytes": 352443
+    },
+    {
+      "file": "reports/ui-review/aurora-descent-3-1366.png",
+      "bytes": 81911
+    },
+    {
+      "file": "reports/ui-review/aurora-gears-9-1366.png",
+      "bytes": 92398
+    },
+    {
+      "file": "reports/ui-review/aurora-road-7-1366.png",
+      "bytes": 42392
+    },
+    {
+      "file": "reports/ui-review/aurora-spiral-10-1366.png",
+      "bytes": 111508
+    },
+    {
+      "file": "reports/ui-review/aurora-stairs-1-1366.png",
+      "bytes": 73173
+    },
+    {
+      "file": "reports/ui-review/bigben-bridge-1366.png",
+      "bytes": 362926
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-clock-1366.png",
+      "bytes": 87959
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-clock-high-1366.png",
+      "bytes": 163679
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-end-1366.png",
+      "bytes": 189477
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-end-780.png",
+      "bytes": 92981
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-orbit-1366.png",
+      "bytes": 532476
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-orbit-780.png",
+      "bytes": 219319
+    },
+    {
+      "file": "reports/ui-review/bigben-intro-shaft-1366.png",
+      "bytes": 154038
+    },
+    {
+      "file": "reports/ui-review/bigben-train-closed-1366.png",
+      "bytes": 234856
+    },
+    {
+      "file": "reports/ui-review/bigben-train-closed-high-1366.png",
+      "bytes": 316909
+    },
+    {
+      "file": "reports/ui-review/bigben-train-open-1366.png",
+      "bytes": 393395
+    },
+    {
+      "file": "reports/ui-review/bigben-traps-1366.png",
+      "bytes": 57229
+    },
+    {
+      "file": "reports/ui-review/character-select-1280.png",
+      "bytes": 351289
+    },
+    {
+      "file": "reports/ui-review/character-select-1366-520.png",
+      "bytes": 271883
+    },
+    {
+      "file": "reports/ui-review/character-select-1366-600.png",
+      "bytes": 310646
+    },
+    {
+      "file": "reports/ui-review/character-select-1366.png",
+      "bytes": 384049
+    },
+    {
+      "file": "reports/ui-review/character-select-1920.png",
+      "bytes": 746991
+    },
+    {
+      "file": "reports/ui-review/character-select-390.png",
+      "bytes": 155893
+    },
+    {
+      "file": "reports/ui-review/character-select-640.png",
+      "bytes": 114453
+    },
+    {
+      "file": "reports/ui-review/character-select-740.png",
+      "bytes": 149555
+    },
+    {
+      "file": "reports/ui-review/character-select-780.png",
+      "bytes": 150013
+    },
+    {
+      "file": "reports/ui-review/character-selection-desktop-1366.png",
+      "bytes": 374995
+    },
+    {
+      "file": "reports/ui-review/character-selection-mobile-568.png",
+      "bytes": 118419
+    },
+    {
+      "file": "reports/ui-review/collectible-models-1366.png",
+      "bytes": 93681
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-1-1-1-1366.png",
+      "bytes": 452432
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-2-3-1-1366.png",
+      "bytes": 708844
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-3-4-1-1366.png",
+      "bytes": 639509
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-3-4-9-1366.png",
+      "bytes": 715933
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-4-3-1-1366.png",
+      "bytes": 518099
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-5-3-4-1366.png",
+      "bytes": 498418
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-6-1-1-1366.png",
+      "bytes": 284527
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-6-2-1-1366.png",
+      "bytes": 11429
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-7-3-1-1366.png",
+      "bytes": 354572
+    },
+    {
+      "file": "reports/ui-review/depth-atmosphere-8-4-10-1366.png",
+      "bytes": 280497
+    },
+    {
+      "file": "reports/ui-review/editor-parity-runtime-1366.png",
+      "bytes": 5075
+    },
+    {
+      "file": "reports/ui-review/editor-settings-load-1366.png",
+      "bytes": 77657
+    },
+    {
+      "file": "reports/ui-review/editor-settings-load-667.png",
+      "bytes": 32631
+    },
+    {
+      "file": "reports/ui-review/editor-settings-settings-1366.png",
+      "bytes": 85742
+    },
+    {
+      "file": "reports/ui-review/editor-settings-settings-844.png",
+      "bytes": 48413
+    },
+    {
+      "file": "reports/ui-review/ending-audio-runtime-1366.png",
+      "bytes": 10514
+    },
+    {
+      "file": "reports/ui-review/finale-desktop-1366.png",
+      "bytes": 322225
+    },
+    {
+      "file": "reports/ui-review/finale-desktop-compact-1024.png",
+      "bytes": 217761
+    },
+    {
+      "file": "reports/ui-review/finale-desktop-short-1366.png",
+      "bytes": 289266
+    },
+    {
+      "file": "reports/ui-review/finale-fullhd-1920.png",
+      "bytes": 611830
+    },
+    {
+      "file": "reports/ui-review/finale-mobile-large-844.png",
+      "bytes": 128154
+    },
+    {
+      "file": "reports/ui-review/finale-mobile-short-568.png",
+      "bytes": 81113
+    },
+    {
+      "file": "reports/ui-review/finale-mobile-small-667.png",
+      "bytes": 101913
+    },
+    {
+      "file": "reports/ui-review/finale-mobile-tiny-568.png",
+      "bytes": 89786
+    },
+    {
+      "file": "reports/ui-review/harbor-close-8-1366.png",
+      "bytes": 14650
+    },
+    {
+      "file": "reports/ui-review/hud-320.png",
+      "bytes": 11050
+    },
+    {
+      "file": "reports/ui-review/hud-390.png",
+      "bytes": 12711
+    },
+    {
+      "file": "reports/ui-review/hud-740.png",
+      "bytes": 11030
+    },
+    {
+      "file": "reports/ui-review/hud-motion-1366.png",
+      "bytes": 17657
+    },
+    {
+      "file": "reports/ui-review/hud-motion-390.png",
+      "bytes": 13277
+    },
+    {
+      "file": "reports/ui-review/hud-motion-780.png",
+      "bytes": 11495
+    },
+    {
+      "file": "reports/ui-review/intro-1366.png",
+      "bytes": 483362
+    },
+    {
+      "file": "reports/ui-review/intro-1920.png",
+      "bytes": 867055
+    },
+    {
+      "file": "reports/ui-review/intro-390.png",
+      "bytes": 188223
+    },
+    {
+      "file": "reports/ui-review/intro-640.png",
+      "bytes": 109588
+    },
+    {
+      "file": "reports/ui-review/intro-780.png",
+      "bytes": 157725
+    },
+    {
+      "file": "reports/ui-review/kyoto-join-1366.png",
+      "bytes": 554022
+    },
+    {
+      "file": "reports/ui-review/kyoto-join-before-1366.png",
+      "bytes": 558791
+    },
+    {
+      "file": "reports/ui-review/kyoto-join-high-1366.png",
+      "bytes": 625561
+    },
+    {
+      "file": "reports/ui-review/level-bundles-1366.png",
+      "bytes": 16157
+    },
+    {
+      "file": "reports/ui-review/level-clear-1024-600.png",
+      "bytes": 133332
+    },
+    {
+      "file": "reports/ui-review/level-clear-1024-768.png",
+      "bytes": 167567
+    },
+    {
+      "file": "reports/ui-review/level-clear-1280-720.png",
+      "bytes": 199401
+    },
+    {
+      "file": "reports/ui-review/level-clear-1366-520.png",
+      "bytes": 170178
+    },
+    {
+      "file": "reports/ui-review/level-clear-1366-602.png",
+      "bytes": 188004
+    },
+    {
+      "file": "reports/ui-review/level-clear-1366-768.png",
+      "bytes": 232878
+    },
+    {
+      "file": "reports/ui-review/level-clear-1438-729.png",
+      "bytes": 234365
+    },
+    {
+      "file": "reports/ui-review/level-clear-1920-1080.png",
+      "bytes": 404947
+    },
+    {
+      "file": "reports/ui-review/level-clear-2560-1440.png",
+      "bytes": 620390
+    },
+    {
+      "file": "reports/ui-review/level-clear-320-568.png",
+      "bytes": 65707
+    },
+    {
+      "file": "reports/ui-review/level-clear-360-640.png",
+      "bytes": 71264
+    },
+    {
+      "file": "reports/ui-review/level-clear-390-844.png",
+      "bytes": 84259
+    },
+    {
+      "file": "reports/ui-review/level-clear-430-932.png",
+      "bytes": 93739
+    },
+    {
+      "file": "reports/ui-review/level-clear-568-320.png",
+      "bytes": 58924
+    },
+    {
+      "file": "reports/ui-review/level-clear-640-280.png",
+      "bytes": 54200
+    },
+    {
+      "file": "reports/ui-review/level-clear-640.png",
+      "bytes": 55075
+    },
+    {
+      "file": "reports/ui-review/level-clear-725-326.png",
+      "bytes": 65042
+    },
+    {
+      "file": "reports/ui-review/level-clear-768-1024.png",
+      "bytes": 151775
+    },
+    {
+      "file": "reports/ui-review/level-clear-780-360.png",
+      "bytes": 75174
+    },
+    {
+      "file": "reports/ui-review/level-clear-780.png",
+      "bytes": 79338
+    },
+    {
+      "file": "reports/ui-review/level-clear-900-414.png",
+      "bytes": 88306
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1024-600.png",
+      "bytes": 180678
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1024-768.png",
+      "bytes": 214533
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1280-720.png",
+      "bytes": 257135
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1366-520.png",
+      "bytes": 227901
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1366-602.png",
+      "bytes": 247197
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1366-768.png",
+      "bytes": 292565
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1438-729.png",
+      "bytes": 294783
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1438.png",
+      "bytes": 291785
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-1920-1080.png",
+      "bytes": 471758
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-2560-1440.png",
+      "bytes": 704326
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-320-568.png",
+      "bytes": 81106
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-360-640.png",
+      "bytes": 94225
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-390-844.png",
+      "bytes": 124492
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-390.png",
+      "bytes": 125017
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-430-932.png",
+      "bytes": 134915
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-568-320.png",
+      "bytes": 81301
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-640-280.png",
+      "bytes": 79624
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-640.png",
+      "bytes": 80741
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-725-326.png",
+      "bytes": 98086
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-768-1024.png",
+      "bytes": 202020
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-780-360.png",
+      "bytes": 104512
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-780.png",
+      "bytes": 104500
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-900-414.png",
+      "bytes": 116846
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1024-600.png",
+      "bytes": 164607
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1024-768.png",
+      "bytes": 197241
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1280-720.png",
+      "bytes": 237785
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1366-520.png",
+      "bytes": 210119
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1366-602.png",
+      "bytes": 228053
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1366-768.png",
+      "bytes": 274053
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1438-729.png",
+      "bytes": 277189
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1438.png",
+      "bytes": 272865
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-1920-1080.png",
+      "bytes": 457021
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-2560-1440.png",
+      "bytes": 686795
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-320-568.png",
+      "bytes": 73894
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-360-640.png",
+      "bytes": 83066
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-390-844.png",
+      "bytes": 106809
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-390.png",
+      "bytes": 107076
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-430-932.png",
+      "bytes": 116212
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-568-320.png",
+      "bytes": 76661
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-640-280.png",
+      "bytes": 70093
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-640.png",
+      "bytes": 72085
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-725-326.png",
+      "bytes": 83963
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-725.png",
+      "bytes": 84649
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-768-1024.png",
+      "bytes": 179608
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-780-360.png",
+      "bytes": 91911
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-900-414.png",
+      "bytes": 106652
+    },
+    {
+      "file": "reports/ui-review/level-clear-skin-one-900.png",
+      "bytes": 105885
+    },
+    {
+      "file": "reports/ui-review/live-interface-models-1366.png",
+      "bytes": 384980
+    },
+    {
+      "file": "reports/ui-review/loading-640.png",
+      "bytes": 89995
+    },
+    {
+      "file": "reports/ui-review/loading-780.png",
+      "bytes": 120941
+    },
+    {
+      "file": "reports/ui-review/map-clouds-1366.png",
+      "bytes": 1340290
+    },
+    {
+      "file": "reports/ui-review/map-clouds-780.png",
+      "bytes": 414295
+    },
+    {
+      "file": "reports/ui-review/map-clouds-low-780.png",
+      "bytes": 489537
+    },
+    {
+      "file": "reports/ui-review/map-clouds-medium-780.png",
+      "bytes": 414593
+    },
+    {
+      "file": "reports/ui-review/map-clouds-reduced-780.png",
+      "bytes": 478678
+    },
+    {
+      "file": "reports/ui-review/map-detail-640.png",
+      "bytes": 215698
+    },
+    {
+      "file": "reports/ui-review/map-detail-780.png",
+      "bytes": 346577
+    },
+    {
+      "file": "reports/ui-review/map-medals-1366.png",
+      "bytes": 1068935
+    },
+    {
+      "file": "reports/ui-review/map-medals-390.png",
+      "bytes": 389656
+    },
+    {
+      "file": "reports/ui-review/map-medals-640.png",
+      "bytes": 237538
+    },
+    {
+      "file": "reports/ui-review/map-medals-max-320.png",
+      "bytes": 263051
+    },
+    {
+      "file": "reports/ui-review/map-medals-off-320.png",
+      "bytes": 263008
+    },
+    {
+      "file": "reports/ui-review/map-medals-off-640.png",
+      "bytes": 237343
+    },
+    {
+      "file": "reports/ui-review/map-static-low-390.png",
+      "bytes": 465230
+    },
+    {
+      "file": "reports/ui-review/map-static-low-640.png",
+      "bytes": 296618
+    },
+    {
+      "file": "reports/ui-review/map-static-reduced-390.png",
+      "bytes": 465230
+    },
+    {
+      "file": "reports/ui-review/map-static-reduced-640.png",
+      "bytes": 296618
+    },
+    {
+      "file": "reports/ui-review/map-video-high-640.png",
+      "bytes": 240129
+    },
+    {
+      "file": "reports/ui-review/material-programs-models-1366.png",
+      "bytes": 39662
+    },
+    {
+      "file": "reports/ui-review/menu-admin-1366.png",
+      "bytes": 466058
+    },
+    {
+      "file": "reports/ui-review/menu-admin-640.png",
+      "bytes": 112685
+    },
+    {
+      "file": "reports/ui-review/menu-interactions-1366.png",
+      "bytes": 478695
+    },
+    {
+      "file": "reports/ui-review/menu-interactions-390.png",
+      "bytes": 191476
+    },
+    {
+      "file": "reports/ui-review/menu-interactions-640.png",
+      "bytes": 109735
+    },
+    {
+      "file": "reports/ui-review/menu-interactions-780.png",
+      "bytes": 156105
+    },
+    {
+      "file": "reports/ui-review/menu-performance-1366.png",
+      "bytes": 1086132
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-blast-1366x726.png",
+      "bytes": 431093
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-blast-568x320.png",
+      "bytes": 131033
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-blast-780x360.png",
+      "bytes": 174334
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-grow-1366x726.png",
+      "bytes": 465074
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-grow-568x320.png",
+      "bytes": 139577
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-grow-780x360.png",
+      "bytes": 189441
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-1366x726.png",
+      "bytes": 501973
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-1920x1080.png",
+      "bytes": 383368
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-320x568.png",
+      "bytes": 90129
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-390x844.png",
+      "bytes": 132906
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-640x280.png",
+      "bytes": 104035
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-780x360.png",
+      "bytes": 159779
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-late-900x414.png",
+      "bytes": 203249
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-shadows-1366x726.png",
+      "bytes": 435186
+    },
+    {
+      "file": "reports/ui-review/mini-bombas-shadows-780x360.png",
+      "bytes": 177783
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-happy-1366x726.png",
+      "bytes": 245263
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-happy-568x320.png",
+      "bytes": 136660
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-happy-780x360.png",
+      "bytes": 202519
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-1366x726.png",
+      "bytes": 903111
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-1920x1080.png",
+      "bytes": 1518335
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-320x568.png",
+      "bytes": 220480
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-390x844.png",
+      "bytes": 404284
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-568x320.png",
+      "bytes": 155151
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-640x280.png",
+      "bytes": 158256
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-780x360.png",
+      "bytes": 221501
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-late-900x414.png",
+      "bytes": 421470
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-scary-1366x726.png",
+      "bytes": 249330
+    },
+    {
+      "file": "reports/ui-review/mini-buscados-scary-780x360.png",
+      "bytes": 194036
+    },
+    {
+      "file": "reports/ui-review/mini-colors-1366x726.png",
+      "bytes": 383347
+    },
+    {
+      "file": "reports/ui-review/mini-colors-1920x1080.png",
+      "bytes": 743486
+    },
+    {
+      "file": "reports/ui-review/mini-colors-320x568.png",
+      "bytes": 119298
+    },
+    {
+      "file": "reports/ui-review/mini-colors-390x844.png",
+      "bytes": 156953
+    },
+    {
+      "file": "reports/ui-review/mini-colors-640x280.png",
+      "bytes": 119733
+    },
+    {
+      "file": "reports/ui-review/mini-colors-780x360.png",
+      "bytes": 148120
+    },
+    {
+      "file": "reports/ui-review/mini-colors-900x414.png",
+      "bytes": 171585
+    },
+    {
+      "file": "reports/ui-review/mini-flow-1366x726.png",
+      "bytes": 467445
+    },
+    {
+      "file": "reports/ui-review/mini-flow-1920x1080.png",
+      "bytes": 856856
+    },
+    {
+      "file": "reports/ui-review/mini-flow-320x568.png",
+      "bytes": 125238
+    },
+    {
+      "file": "reports/ui-review/mini-flow-390x844.png",
+      "bytes": 195474
+    },
+    {
+      "file": "reports/ui-review/mini-flow-640x280.png",
+      "bytes": 113371
+    },
+    {
+      "file": "reports/ui-review/mini-flow-780x360.png",
+      "bytes": 160741
+    },
+    {
+      "file": "reports/ui-review/mini-flow-900x414.png",
+      "bytes": 202009
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-1366x726.png",
+      "bytes": 495576
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-1920x1080.png",
+      "bytes": 707627
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-320x568.png",
+      "bytes": 80767
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-390x844.png",
+      "bytes": 116552
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-568x320.png",
+      "bytes": 111545
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-640x280.png",
+      "bytes": 91348
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-780x360.png",
+      "bytes": 140579
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-844x390.png",
+      "bytes": 204872
+    },
+    {
+      "file": "reports/ui-review/mini-hub-bombas-900x414.png",
+      "bytes": 118403
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-1366x726.png",
+      "bytes": 626906
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-1920x1080.png",
+      "bytes": 832017
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-320x568.png",
+      "bytes": 81280
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-390x844.png",
+      "bytes": 117588
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-568x320.png",
+      "bytes": 121808
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-640x280.png",
+      "bytes": 119226
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-780x360.png",
+      "bytes": 207130
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-844x390.png",
+      "bytes": 254276
+    },
+    {
+      "file": "reports/ui-review/mini-hub-buscados-900x414.png",
+      "bytes": 118711
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-1366x726.png",
+      "bytes": 466562
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-1920x1080.png",
+      "bytes": 721970
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-320x568.png",
+      "bytes": 84849
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-390x844.png",
+      "bytes": 120573
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-568x320.png",
+      "bytes": 112017
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-640x280.png",
+      "bytes": 98190
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-780x360.png",
+      "bytes": 162677
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-844x390.png",
+      "bytes": 207558
+    },
+    {
+      "file": "reports/ui-review/mini-hub-sota-900x414.png",
+      "bytes": 122053
+    },
+    {
+      "file": "reports/ui-review/mini-map-pinch-1366x726.png",
+      "bytes": 1245231
+    },
+    {
+      "file": "reports/ui-review/mini-map-pinch-568x320.png",
+      "bytes": 287832
+    },
+    {
+      "file": "reports/ui-review/mini-map-pinch-640x280.png",
+      "bytes": 282687
+    },
+    {
+      "file": "reports/ui-review/mini-map-pinch-780x360.png",
+      "bytes": 414297
+    },
+    {
+      "file": "reports/ui-review/mini-menu-1366x726.png",
+      "bytes": 470608
+    },
+    {
+      "file": "reports/ui-review/mini-menu-1920x1080.png",
+      "bytes": 839296
+    },
+    {
+      "file": "reports/ui-review/mini-menu-320x568.png",
+      "bytes": 125697
+    },
+    {
+      "file": "reports/ui-review/mini-menu-390x844.png",
+      "bytes": 195148
+    },
+    {
+      "file": "reports/ui-review/mini-menu-640x280.png",
+      "bytes": 113750
+    },
+    {
+      "file": "reports/ui-review/mini-menu-780x360.png",
+      "bytes": 160660
+    },
+    {
+      "file": "reports/ui-review/mini-menu-900x414.png",
+      "bytes": 202766
+    },
+    {
+      "file": "reports/ui-review/mini-menu-ready-1366x726.png",
+      "bytes": 506339
+    },
+    {
+      "file": "reports/ui-review/mini-menu-ready-640x280.png",
+      "bytes": 124443
+    },
+    {
+      "file": "reports/ui-review/mini-menu-ready-780x360.png",
+      "bytes": 168276
+    },
+    {
+      "file": "reports/ui-review/mini-music-bombas-1366x726.png",
+      "bytes": 399950
+    },
+    {
+      "file": "reports/ui-review/mini-music-bombas-780x360.png",
+      "bytes": 161170
+    },
+    {
+      "file": "reports/ui-review/mini-music-buscados-1366x726.png",
+      "bytes": 186278
+    },
+    {
+      "file": "reports/ui-review/mini-music-buscados-780x360.png",
+      "bytes": 148963
+    },
+    {
+      "file": "reports/ui-review/mini-music-sota-1366x726.png",
+      "bytes": 303270
+    },
+    {
+      "file": "reports/ui-review/mini-music-sota-780x360.png",
+      "bytes": 76771
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-1366x726.png",
+      "bytes": 107152
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-1920x1080.png",
+      "bytes": 125747
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-320x568.png",
+      "bytes": 59149
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-390x844.png",
+      "bytes": 72636
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-640x280.png",
+      "bytes": 54663
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-780x360.png",
+      "bytes": 67749
+    },
+    {
+      "file": "reports/ui-review/mini-pause-buscados-900x414.png",
+      "bytes": 75258
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-1366x726.png",
+      "bytes": 420894
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-1920x1080.png",
+      "bytes": 292500
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-320x568.png",
+      "bytes": 85308
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-390x844.png",
+      "bytes": 191619
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-568x320.png",
+      "bytes": 128443
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-640x280.png",
+      "bytes": 76237
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-780x360.png",
+      "bytes": 172084
+    },
+    {
+      "file": "reports/ui-review/mini-play-bombas-900x414.png",
+      "bytes": 141967
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-1366x726.png",
+      "bytes": 193545
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-1920x1080.png",
+      "bytes": 277052
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-320x568.png",
+      "bytes": 188965
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-390x844.png",
+      "bytes": 204810
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-568x320.png",
+      "bytes": 154181
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-640x280.png",
+      "bytes": 178291
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-780x360.png",
+      "bytes": 152896
+    },
+    {
+      "file": "reports/ui-review/mini-play-buscados-900x414.png",
+      "bytes": 180215
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-1366x726.png",
+      "bytes": 349814
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-1920x1080.png",
+      "bytes": 278309
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-320x568.png",
+      "bytes": 67329
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-390x844.png",
+      "bytes": 121673
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-640x280.png",
+      "bytes": 66276
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-780x360.png",
+      "bytes": 90792
+    },
+    {
+      "file": "reports/ui-review/mini-play-sota-900x414.png",
+      "bytes": 134541
+    },
+    {
+      "file": "reports/ui-review/mini-preview-ready-1366x726.png",
+      "bytes": 626595
+    },
+    {
+      "file": "reports/ui-review/mini-preview-ready-640x280.png",
+      "bytes": 118155
+    },
+    {
+      "file": "reports/ui-review/mini-preview-ready-780x360.png",
+      "bytes": 205313
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-1366x726.png",
+      "bytes": 145586
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-1920x1080.png",
+      "bytes": 161349
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-320x568.png",
+      "bytes": 67611
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-390x844.png",
+      "bytes": 87673
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-640x280.png",
+      "bytes": 63845
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-780x360.png",
+      "bytes": 80366
+    },
+    {
+      "file": "reports/ui-review/mini-result-bombas-900x414.png",
+      "bytes": 89246
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-1366x726.png",
+      "bytes": 152555
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-1920x1080.png",
+      "bytes": 170298
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-320x568.png",
+      "bytes": 70458
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-390x844.png",
+      "bytes": 91518
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-640x280.png",
+      "bytes": 65648
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-780x360.png",
+      "bytes": 81502
+    },
+    {
+      "file": "reports/ui-review/mini-result-buscados-900x414.png",
+      "bytes": 91917
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-1366x726.png",
+      "bytes": 129259
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-1920x1080.png",
+      "bytes": 157105
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-320x568.png",
+      "bytes": 48616
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-390x844.png",
+      "bytes": 62867
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-568x320.png",
+      "bytes": 49019
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-640x280.png",
+      "bytes": 47688
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-780x360.png",
+      "bytes": 61654
+    },
+    {
+      "file": "reports/ui-review/mini-result-sota-900x414.png",
+      "bytes": 72472
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-1366x726.png",
+      "bytes": 255319
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-1920x1080.png",
+      "bytes": 486913
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-320x568.png",
+      "bytes": 55547
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-390x844.png",
+      "bytes": 69668
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-640x280.png",
+      "bytes": 44622
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-780x360.png",
+      "bytes": 71485
+    },
+    {
+      "file": "reports/ui-review/mini-sota-art-900x414.png",
+      "bytes": 92621
+    },
+    {
+      "file": "reports/ui-review/mini-sota-collect-1366x726.png",
+      "bytes": 330983
+    },
+    {
+      "file": "reports/ui-review/mini-sota-collect-568x320.png",
+      "bytes": 76478
+    },
+    {
+      "file": "reports/ui-review/mini-sota-collect-780x360.png",
+      "bytes": 86390
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-1366x726.png",
+      "bytes": 405541
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-1920x1080.png",
+      "bytes": 379242
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-320x568.png",
+      "bytes": 87369
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-390x844.png",
+      "bytes": 134598
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-640x280.png",
+      "bytes": 71867
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-780x360.png",
+      "bytes": 101738
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-bad-900x414.png",
+      "bytes": 156560
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-1366x726.png",
+      "bytes": 400283
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-1920x1080.png",
+      "bytes": 378832
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-320x568.png",
+      "bytes": 87542
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-390x844.png",
+      "bytes": 135010
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-640x280.png",
+      "bytes": 71384
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-780x360.png",
+      "bytes": 100588
+    },
+    {
+      "file": "reports/ui-review/mini-sota-reveal-good-900x414.png",
+      "bytes": 156822
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-player-1366x726.png",
+      "bytes": 345918
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-player-640x280.png",
+      "bytes": 67809
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-player-780x360.png",
+      "bytes": 90964
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-rival-1366x726.png",
+      "bytes": 347177
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-rival-640x280.png",
+      "bytes": 68449
+    },
+    {
+      "file": "reports/ui-review/mini-sota-suspense-rival-780x360.png",
+      "bytes": 92200
+    },
+    {
+      "file": "reports/ui-review/mini-sota-winner-1366x726.png",
+      "bytes": 209140
+    },
+    {
+      "file": "reports/ui-review/mini-sota-winner-568x320.png",
+      "bytes": 57644
+    },
+    {
+      "file": "reports/ui-review/mini-sota-winner-780x360.png",
+      "bytes": 78883
+    },
+    {
+      "file": "reports/ui-review/model-detail-after-1920.png",
+      "bytes": 354947
+    },
+    {
+      "file": "reports/ui-review/model-detail-before-1920.png",
+      "bytes": 305548
+    },
+    {
+      "file": "reports/ui-review/museum-entry-1-1366.png",
+      "bytes": 254895
+    },
+    {
+      "file": "reports/ui-review/museum-entry-1-780.png",
+      "bytes": 124070
+    },
+    {
+      "file": "reports/ui-review/museum-entry-10-1366.png",
+      "bytes": 119356
+    },
+    {
+      "file": "reports/ui-review/museum-entry-10-end-1366.png",
+      "bytes": 240425
+    },
+    {
+      "file": "reports/ui-review/museum-entry-10-end-780.png",
+      "bytes": 103634
+    },
+    {
+      "file": "reports/ui-review/museum-performance-1366.png",
+      "bytes": 226206
+    },
+    {
+      "file": "reports/ui-review/museum-roman-arch-1366.png",
+      "bytes": 373410
+    },
+    {
+      "file": "reports/ui-review/museum-shadows-1366.png",
+      "bytes": 532881
+    },
+    {
+      "file": "reports/ui-review/museum-wall-break-1366.png",
+      "bytes": 240740
+    },
+    {
+      "file": "reports/ui-review/norway-tower-1366.png",
+      "bytes": 527692
+    },
+    {
+      "file": "reports/ui-review/norway-tower-summit-1366.png",
+      "bytes": 447000
+    },
+    {
+      "file": "reports/ui-review/norway-tower-summit-780.png",
+      "bytes": 183097
+    },
+    {
+      "file": "reports/ui-review/norway-tower-summit-high-1366.png",
+      "bytes": 500076
+    },
+    {
+      "file": "reports/ui-review/norway-walkway-1366.png",
+      "bytes": 214002
+    },
+    {
+      "file": "reports/ui-review/norway-walkway-780.png",
+      "bytes": 96288
+    },
+    {
+      "file": "reports/ui-review/norway-walkway-high-1366.png",
+      "bytes": 252267
+    },
+    {
+      "file": "reports/ui-review/options-640.png",
+      "bytes": 53191
+    },
+    {
+      "file": "reports/ui-review/options-740.png",
+      "bytes": 64603
+    },
+    {
+      "file": "reports/ui-review/options-780.png",
+      "bytes": 86046
+    },
+    {
+      "file": "reports/ui-review/osaka-intro-end-1366.png",
+      "bytes": 567016
+    },
+    {
+      "file": "reports/ui-review/osaka-intro-end-780.png",
+      "bytes": 219687
+    },
+    {
+      "file": "reports/ui-review/osaka-intro-mid-1366.png",
+      "bytes": 478569
+    },
+    {
+      "file": "reports/ui-review/osaka-intro-start-1366.png",
+      "bytes": 524020
+    },
+    {
+      "file": "reports/ui-review/osaka-join-1366.png",
+      "bytes": 146854
+    },
+    {
+      "file": "reports/ui-review/osaka-turns-1366.png",
+      "bytes": 136328
+    },
+    {
+      "file": "reports/ui-review/osaka-turns-780.png",
+      "bytes": 61229
+    },
+    {
+      "file": "reports/ui-review/osaka-turns-high-1366.png",
+      "bytes": 127671
+    },
+    {
+      "file": "reports/ui-review/oslo-10-1366.png",
+      "bytes": 94023
+    },
+    {
+      "file": "reports/ui-review/oslo-4-1366.png",
+      "bytes": 82533
+    },
+    {
+      "file": "reports/ui-review/oslo-6-1366.png",
+      "bytes": 178204
+    },
+    {
+      "file": "reports/ui-review/oslo-7-1366.png",
+      "bytes": 88227
+    },
+    {
+      "file": "reports/ui-review/oslo-8-1366.png",
+      "bytes": 39952
+    },
+    {
+      "file": "reports/ui-review/oslo-9-1366.png",
+      "bytes": 77647
+    },
+    {
+      "file": "reports/ui-review/oslo-contact.png",
+      "bytes": 538343
+    },
+    {
+      "file": "reports/ui-review/pause-740.png",
+      "bytes": 43183
+    },
+    {
+      "file": "reports/ui-review/runtime-1366.png",
+      "bytes": 750264
+    },
+    {
+      "file": "reports/ui-review/save-controls-1366.png",
+      "bytes": 156922
+    },
+    {
+      "file": "reports/ui-review/save-controls-320.png",
+      "bytes": 54503
+    },
+    {
+      "file": "reports/ui-review/save-controls-390.png",
+      "bytes": 81445
+    },
+    {
+      "file": "reports/ui-review/save-controls-640.png",
+      "bytes": 56845
+    },
+    {
+      "file": "reports/ui-review/save-controls-780.png",
+      "bytes": 69803
+    },
+    {
+      "file": "reports/ui-review/scenery-after-8-4-1-1366.png",
+      "bytes": 214219
+    },
+    {
+      "file": "reports/ui-review/scenery-before-8-4-1-1366.png",
+      "bytes": 202257
+    },
+    {
+      "file": "reports/ui-review/souvenir-camera-1366.png",
+      "bytes": 356872
+    },
+    {
+      "file": "reports/ui-review/souvenir-camera-390.png",
+      "bytes": 133841
+    },
+    {
+      "file": "reports/ui-review/souvenir-camera-780.png",
+      "bytes": 149790
+    },
+    {
+      "file": "reports/ui-review/souvenir-camera-mid-1366.png",
+      "bytes": 277043
+    },
+    {
+      "file": "reports/ui-review/speed-wake-1-1366.png",
+      "bytes": 30445
+    },
+    {
+      "file": "reports/ui-review/stage-challenge-1366.png",
+      "bytes": 585505
+    },
+    {
+      "file": "reports/ui-review/stage-challenge-390.png",
+      "bytes": 208279
+    },
+    {
+      "file": "reports/ui-review/stage-challenge-640.png",
+      "bytes": 132701
+    },
+    {
+      "file": "reports/ui-review/stage-challenge-780.png",
+      "bytes": 194884
+    },
+    {
+      "file": "reports/ui-review/title-1366.png",
+      "bytes": 465424
+    },
+    {
+      "file": "reports/ui-review/title-1920.png",
+      "bytes": 854421
+    },
+    {
+      "file": "reports/ui-review/title-390.png",
+      "bytes": 194586
+    },
+    {
+      "file": "reports/ui-review/title-640.png",
+      "bytes": 112387
+    },
+    {
+      "file": "reports/ui-review/title-740.png",
+      "bytes": 171883
+    },
+    {
+      "file": "reports/ui-review/title-780.png",
+      "bytes": 159830
+    },
+    {
+      "file": "reports/ui-review/title-transition-640.png",
+      "bytes": 109327
+    },
+    {
+      "file": "reports/ui-review/title-transition-780.png",
+      "bytes": 155519
+    },
+    {
+      "file": "reports/ui-review/tokyo-capsule-walkway-1366.png",
+      "bytes": 653178
+    },
+    {
+      "file": "reports/ui-review/tokyo-capsule-walkway-780.png",
+      "bytes": 261819
+    },
+    {
+      "file": "reports/ui-review/tokyo-pinball-1366.png",
+      "bytes": 740103
+    },
+    {
+      "file": "reports/ui-review/tokyo-pinball-780.png",
+      "bytes": 298628
+    },
+    {
+      "file": "reports/ui-review/tokyo-pinball-gravity-1366.png",
+      "bytes": 742214
+    },
+    {
+      "file": "reports/ui-review/tokyo-pinball-gravity-780.png",
+      "bytes": 297085
+    },
+    {
+      "file": "reports/ui-review/tokyo-walkway-1366.png",
+      "bytes": 665907
+    },
+    {
+      "file": "reports/ui-review/world-rain-5-2-9_quality-high-1366.png",
+      "bytes": 486570
+    },
+    {
+      "file": "reports/ui-review/world-rain-5-2-9_quality-high_far-1-1366.png",
+      "bytes": 388783
+    },
+    {
+      "file": "reports/ui-review/world-rain-5-2-9_quality-high_off-1-1366.png",
+      "bytes": 433837
+    },
+    {
+      "file": "reports/ui-review/world-rain-5-2-9_quality-medium-1366.png",
+      "bytes": 433850
+    },
+    {
+      "file": "reports/water-shadow-test-run.log",
+      "bytes": 7443
+    },
+    {
+      "file": "reports/world-map-distant-birds.png",
+      "bytes": 118341
+    },
+    {
+      "file": "reports/world-map-refined.png",
+      "bytes": 176036
+    },
+    {
+      "file": "reports/world-map-retro-pastel.png",
+      "bytes": 172995
+    },
+    {
+      "file": "art/source/media/audio/menu1.mp3",
+      "bytes": 8317857
+    },
+    {
+      "file": "art/source/media/assets/signs/popeye-pizzeria.prompt.md",
+      "bytes": 1133
+    }
+  ],
+  "verification": {
+    "passedTests": 1408,
+    "failedTests": 0,
+    "build": "passed (tsc + vite)",
+    "levelBundlesVerified": 32,
+    "approvedCharacterFramesPreserved": 7
+  }
+}

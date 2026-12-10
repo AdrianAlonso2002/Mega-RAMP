@@ -5,12 +5,19 @@ import sharp from 'sharp';
 import {distanceToBackground,normalizeCharacterOutline} from '../scripts/character-outline-pixels.mjs';
 
 describe('Deterministic original PNG contour repair',()=>{
- it('keeps all original interior artwork pixels, frame dimensions and recoverable originals across all 72 assets',async()=>{
+ it('keeps original contour interiors and archives, with explicit provenance for approved replacement artwork',async()=>{
   const manifest=JSON.parse(readFileSync('art/character-outlines/manifest.json','utf8'));
+  const approved=Object.values(JSON.parse(readFileSync('art/character-skins/current-art.json','utf8'))).flatMap(set=>Object.values(set.frames));
   expect(Object.keys(manifest.files)).toHaveLength(72);
   for(const [file,entry]of Object.entries(manifest.files)) {
    const before=readFileSync('art/character-outlines/originals/'+entry.backup),after=readFileSync('public/assets/characters/'+file);
    expect(createHash('sha256').update(before).digest('hex'),file+' backup').toBe(entry.before);
+   const replacement=approved.find(frame=>frame.published===`public/assets/characters/${file}`);
+   if(replacement){
+    expect(createHash('sha256').update(after).digest('hex'),file+' approved revision').toBe(replacement.sha256);
+    expect(createHash('sha256').update(readFileSync(replacement.source)).digest('hex'),file+' current source').toBe(replacement.sourceSha256);
+    continue; // Its new pixels are validated separately; the historical source above remains recoverable.
+   }
    expect(createHash('sha256').update(after).digest('hex'),file+' published').toBe(entry.after);
    const old=await sharp(before).ensureAlpha().raw().toBuffer({resolveWithObject:true}),next=await sharp(after).ensureAlpha().raw().toBuffer({resolveWithObject:true});
    expect(next.info.width).toBe(old.info.width);expect(next.info.height).toBe(old.info.height);

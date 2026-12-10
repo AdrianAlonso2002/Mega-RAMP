@@ -1,5 +1,7 @@
 import {getCharacterById} from '../player/Characters';
 import {FramePacer} from "../core/FramePacer";
+import {FrameRateMeter} from '../core/FrameRateMeter';
+import {watchReducedMotion} from '../core/MotionPreference';
 import {scheduleIdleWork} from '../core/IdleWork';
 import {loadLevelStages} from '../levels/StageRegistry';
 import {recordLoading} from '../core/RuntimeDiagnostics';
@@ -37,6 +39,8 @@ export class Game {
   private animationFrame = 0;
   private previousTime = performance.now();
   private readonly framePacer=new FramePacer();
+  private readonly frameRate = new FrameRateMeter();
+  private stopMotionPreference?: () => void;
   private fpsBadgeTimer = 0;
   private speedBadgeTimer = 0;
   private destroyed = false;
@@ -52,8 +56,7 @@ export class Game {
     this.root.append(notice);this.recoveryNotice=notice;
   };
   private readonly onContextRestored=():void=>{void this.restoreGraphics();};
-  private readonly onEffectsChanged=():void=>{
-    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly onEffectsChanged=(reduced:boolean):void=>{
     this.scenes.setEffectsIntensity(reduced?.3:1);this.hud.setIconMotionEnabled(!reduced);document.documentElement.dataset.effects=reduced?'reduced':'normal';
   };
   private async restoreGraphics():Promise<void>{
@@ -105,6 +108,7 @@ export class Game {
       onNextStage: () => void this.nextStage(),
       onReturnToMenu: () => this.returnToTitle(),
       onFinale:()=>this.scenes.cleanupCurrentStage(),
+      onLeaveLevel:()=>this.scenes.cleanupCurrentStage(),
       onChangeBGM: (trackId) => {
         this.state.selectedBGM = trackId;
         AudioManager.getInstance().setBGMTrack(trackId);
@@ -145,7 +149,7 @@ export class Game {
   }
   private initialize(): void {
     window.addEventListener("keydown", this.onGameplayKeyDown);
-    this.onEffectsChanged();
+    this.stopMotionPreference=watchReducedMotion(this.onEffectsChanged);
     this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
     this.root.addEventListener('mega-ramp-context-restored',this.onContextRestored);
     this.root.addEventListener('click',this.warmGameplay,true);
@@ -503,6 +507,7 @@ export class Game {
     const frameDelta = (currentTime - this.previousTime) / 1000;
     const delta = Math.min(frameDelta, 0.05);
     this.previousTime = currentTime;
+    this.frameRate.sample(currentTime);
 
     this.input.update();
     if (this.state.screen === "gameplay") this.physics.step(delta);
@@ -527,7 +532,7 @@ export class Game {
     if (this.fpsBadgeTimer >= 0.25) {
       this.fpsBadgeTimer = 0;
       this.hud.updateFPS(
-        this.performance.getFPS(),
+        this.ui.getFrameFPS?.() ?? this.frameRate.getFPS() ?? Number(fpsLimit),
         this.progression.isShowFPS(),
       );
     }
@@ -554,6 +559,7 @@ export class Game {
     }
 
     this.destroyed = true;
+    this.stopMotionPreference?.();
     window.removeEventListener("keydown", this.onGameplayKeyDown);
     this.root.removeEventListener('mega-ramp-context-lost',this.onContextLost);
     this.root.removeEventListener('mega-ramp-context-restored',this.onContextRestored);

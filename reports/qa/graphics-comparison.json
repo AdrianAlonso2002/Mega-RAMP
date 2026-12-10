@@ -1,0 +1,661 @@
+{
+  "method": "Chrome headless ANGLE SwiftShader. Fixed-stage render + synchronous readPixels, 4 warm-up, 15 samples. Geometry bytes are unique CPU-side typed arrays, not total VRAM.",
+  "rows": [
+    {
+      "stage": "1-1-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        158,
+        154
+      ],
+      "triangles": [
+        15976,
+        16120
+      ],
+      "geometries": [
+        163,
+        159
+      ],
+      "textures": [
+        15,
+        15
+      ],
+      "programs": [
+        26,
+        27
+      ],
+      "geometryBytes": [
+        1378288,
+        1382888
+      ],
+      "medianMs": [
+        290.9,
+        266.1
+      ],
+      "changedPixelsPercent": 1.5
+    },
+    {
+      "stage": "2-3-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        129,
+        103
+      ],
+      "triangles": [
+        19735,
+        19663
+      ],
+      "geometries": [
+        127,
+        101
+      ],
+      "textures": [
+        16,
+        16
+      ],
+      "programs": [
+        28,
+        31
+      ],
+      "geometryBytes": [
+        1397276,
+        1388700
+      ],
+      "medianMs": [
+        997.8,
+        909.1
+      ],
+      "changedPixelsPercent": 45.5
+    },
+    {
+      "stage": "3-1-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        96,
+        96
+      ],
+      "triangles": [
+        13986,
+        13986
+      ],
+      "geometries": [
+        101,
+        101
+      ],
+      "textures": [
+        15,
+        15
+      ],
+      "programs": [
+        27,
+        27
+      ],
+      "geometryBytes": [
+        1308532,
+        1308532
+      ],
+      "medianMs": [
+        390.9,
+        368.4
+      ],
+      "changedPixelsPercent": 21
+    },
+    {
+      "stage": "4-3-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        55,
+        55
+      ],
+      "triangles": [
+        23002,
+        23002
+      ],
+      "geometries": [
+        55,
+        55
+      ],
+      "textures": [
+        15,
+        15
+      ],
+      "programs": [
+        24,
+        24
+      ],
+      "geometryBytes": [
+        1472636,
+        1472636
+      ],
+      "medianMs": [
+        431.5,
+        365.2
+      ],
+      "changedPixelsPercent": 1.5
+    },
+    {
+      "stage": "5-2-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        57,
+        57
+      ],
+      "triangles": [
+        17442,
+        17442
+      ],
+      "geometries": [
+        67,
+        67
+      ],
+      "textures": [
+        15,
+        15
+      ],
+      "programs": [
+        24,
+        24
+      ],
+      "geometryBytes": [
+        1792380,
+        1792380
+      ],
+      "medianMs": [
+        402.7,
+        387.8
+      ],
+      "changedPixelsPercent": 14.8
+    },
+    {
+      "stage": "6-1-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        78,
+        66
+      ],
+      "triangles": [
+        68291,
+        68291
+      ],
+      "geometries": [
+        88,
+        76
+      ],
+      "textures": [
+        20,
+        20
+      ],
+      "programs": [
+        27,
+        27
+      ],
+      "geometryBytes": [
+        7238680,
+        7238680
+      ],
+      "medianMs": [
+        1607.9,
+        1482.3
+      ],
+      "changedPixelsPercent": 17.5
+    },
+    {
+      "stage": "7-3-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        92,
+        92
+      ],
+      "triangles": [
+        145794,
+        145794
+      ],
+      "geometries": [
+        103,
+        103
+      ],
+      "textures": [
+        34,
+        34
+      ],
+      "programs": [
+        28,
+        28
+      ],
+      "geometryBytes": [
+        16358476,
+        16358476
+      ],
+      "medianMs": [
+        1276.8,
+        1250.3
+      ],
+      "changedPixelsPercent": 57.9
+    },
+    {
+      "stage": "8-4-1",
+      "quality": "high",
+      "viewport": [
+        1280,
+        720
+      ],
+      "buffer": [
+        1920,
+        1080
+      ],
+      "drawCalls": [
+        43,
+        43
+      ],
+      "triangles": [
+        20208,
+        20208
+      ],
+      "geometries": [
+        50,
+        50
+      ],
+      "textures": [
+        15,
+        15
+      ],
+      "programs": [
+        28,
+        28
+      ],
+      "geometryBytes": [
+        1939644,
+        1939644
+      ],
+      "medianMs": [
+        1005.8,
+        1007.9
+      ],
+      "changedPixelsPercent": 84.7
+    },
+    {
+      "stage": "1-1-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        158,
+        154
+      ],
+      "triangles": [
+        12232,
+        12376
+      ],
+      "geometries": [
+        151,
+        147
+      ],
+      "textures": [
+        11,
+        11
+      ],
+      "programs": [
+        23,
+        24
+      ],
+      "geometryBytes": [
+        973936,
+        978536
+      ],
+      "medianMs": [
+        32.7,
+        36.5
+      ],
+      "changedPixelsPercent": 1.6
+    },
+    {
+      "stage": "2-3-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        129,
+        103
+      ],
+      "triangles": [
+        15991,
+        15919
+      ],
+      "geometries": [
+        115,
+        89
+      ],
+      "textures": [
+        12,
+        12
+      ],
+      "programs": [
+        26,
+        28
+      ],
+      "geometryBytes": [
+        992924,
+        984348
+      ],
+      "medianMs": [
+        81.3,
+        82.1
+      ],
+      "changedPixelsPercent": 54.3
+    },
+    {
+      "stage": "3-1-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        96,
+        96
+      ],
+      "triangles": [
+        10242,
+        10242
+      ],
+      "geometries": [
+        89,
+        89
+      ],
+      "textures": [
+        11,
+        11
+      ],
+      "programs": [
+        23,
+        23
+      ],
+      "geometryBytes": [
+        904180,
+        904180
+      ],
+      "medianMs": [
+        42.6,
+        43.3
+      ],
+      "changedPixelsPercent": 30
+    },
+    {
+      "stage": "4-3-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        55,
+        55
+      ],
+      "triangles": [
+        19258,
+        19258
+      ],
+      "geometries": [
+        43,
+        43
+      ],
+      "textures": [
+        11,
+        11
+      ],
+      "programs": [
+        22,
+        22
+      ],
+      "geometryBytes": [
+        1068284,
+        1068284
+      ],
+      "medianMs": [
+        47.5,
+        41
+      ],
+      "changedPixelsPercent": 2.5
+    },
+    {
+      "stage": "5-2-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        56,
+        56
+      ],
+      "triangles": [
+        12762,
+        12762
+      ],
+      "geometries": [
+        54,
+        54
+      ],
+      "textures": [
+        11,
+        11
+      ],
+      "programs": [
+        22,
+        22
+      ],
+      "geometryBytes": [
+        1286940,
+        1286940
+      ],
+      "medianMs": [
+        38.4,
+        34.9
+      ],
+      "changedPixelsPercent": 12
+    },
+    {
+      "stage": "6-1-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        74,
+        66
+      ],
+      "triangles": [
+        64527,
+        64527
+      ],
+      "geometries": [
+        72,
+        64
+      ],
+      "textures": [
+        16,
+        16
+      ],
+      "programs": [
+        24,
+        24
+      ],
+      "geometryBytes": [
+        6832408,
+        6832408
+      ],
+      "medianMs": [
+        109.6,
+        98.1
+      ],
+      "changedPixelsPercent": 76.1
+    },
+    {
+      "stage": "7-3-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        95,
+        95
+      ],
+      "triangles": [
+        148604,
+        148604
+      ],
+      "geometries": [
+        93,
+        93
+      ],
+      "textures": [
+        31,
+        31
+      ],
+      "programs": [
+        26,
+        26
+      ],
+      "geometryBytes": [
+        15954124,
+        15954124
+      ],
+      "medianMs": [
+        120.8,
+        144.3
+      ],
+      "changedPixelsPercent": 47.3
+    },
+    {
+      "stage": "8-4-1",
+      "quality": "medium",
+      "viewport": [
+        780,
+        360
+      ],
+      "buffer": [
+        780,
+        360
+      ],
+      "drawCalls": [
+        44,
+        44
+      ],
+      "triangles": [
+        16560,
+        16560
+      ],
+      "geometries": [
+        39,
+        39
+      ],
+      "textures": [
+        11,
+        11
+      ],
+      "programs": [
+        26,
+        26
+      ],
+      "geometryBytes": [
+        1535292,
+        1535292
+      ],
+      "medianMs": [
+        61.2,
+        60.6
+      ],
+      "changedPixelsPercent": 85.3
+    }
+  ]
+}

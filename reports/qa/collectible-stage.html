@@ -1,0 +1,54 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E5 music and backdrop review</title></head><body style="margin:0"><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';
+import {Game} from '/src/game/Game.ts';
+const errors=[],checks=[],transitions=[],wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+window.addEventListener('error',event=>errors.push(event.error?.stack||event.message));
+const game=new Game(document.querySelector('#app'));game.start();window.qaGame=game;
+async function until(test){for(let i=0;i<200;i++){if(test())return;await wait(50);}throw Error('Playback did not become ready');}
+try{
+  await until(()=>!game.ui.root.inert);
+  game.ui.titleEntered=true;
+  const audio=game.scenes.audio;audio.audioUnlocked=true;audio.unlockContext();await audio.ctx.resume();
+  const start=audio.startBGM;
+  audio.startBGM=function(...args){const previous=this.assignedAudio;start.apply(this,args);if(previous&&previous!==this.assignedAudio&&this.crossfade){const gain=this.assignedGain,record={id:this.currentTrackId,previous,startsMuted:false,outgoingPlaying:!previous.paused};transitions.push(record);/* AudioParam getters reflect the audio rendering quantum, not synchronous scheduling. */setTimeout(()=>{record.initialGain=gain.gain.value;record.startsMuted=gain.gain.value<.01;},20);}};
+  await game.startStage(1,1,4);await until(()=>audio.assignedAudio?.readyState>=2&&!audio.assignedAudio.paused);
+  checks.push({name:'E4 plays the level file',pass:audio.assignedAudio.src.endsWith('/audio/levels/M1-N1.mp3')});
+  await game.startStage(1,1,5,true);await until(()=>audio.assignedAudio?.readyState>=2&&!audio.assignedAudio.paused&&!audio.crossfade);
+  checks.push({name:'E5 crossfades after real playback and releases E4',pass:audio.currentTrackId==='stage_collectibles'&&transitions[0]?.startsMuted&&transitions[0]?.outgoingPlaying&&transitions[0]?.previous.paused&&!transitions[0]?.previous.getAttribute('src'),details:{current:audio.currentTrackId,transitions:transitions.map(({previous,...transition})=>({...transition,pausedAfter:previous.paused,srcAfter:previous.getAttribute('src')}))}});
+  game.scenes.finishIntroAnimation();cancelAnimationFrame(game.animationFrame);
+  game.renderer.setQuality('high');game.scenes.setQuality('high');game.scenes.updateVisuals(0);
+  const effects=game.scenes.backdropEffects,rotation=effects.uniforms.collectibleSkyRotation.value;
+  const data=structuredClone(game.scenes.currentLevelData),amount=effects.uniforms.collectibleSkyAmount.value;
+  const draw=()=>game.renderer.render(game.scenes.scene,game.camera.object);
+  await game.renderer.prepareScene(game.scenes.scene,game.camera.object);
+  effects.uniforms.collectibleSkyAmount.value=0;draw();const beforeCalls=game.renderer.object.info.render.calls;
+  effects.uniforms.collectibleSkyAmount.value=amount;draw();
+  checks.push({name:'Festive backdrop adds no draw calls',pass:amount===.3&&beforeCalls===game.renderer.object.info.render.calls,calls:beforeCalls});
+  const y=rotation.y;for(let i=0;i<60;i++)effects.update(1/60);
+  checks.push({name:'Sky colours rotate in high quality',pass:Math.abs(rotation.y-y)>.1});
+  game.scenes.setQuality('low');const lowY=rotation.y;effects.update(.05);
+  checks.push({name:'Low quality keeps a faint static tint',pass:effects.uniforms.collectibleSkyAmount.value===.1&&rotation.y===lowY});
+  game.scenes.setQuality('high');game.scenes.setEffectsIntensity(.3);effects.update(.05);
+  checks.push({name:'Reduced motion stops the rotation',pass:rotation.y===lowY&&effects.uniforms.collectibleSkyAmount.value<.1});
+  game.scenes.setEffectsIntensity(1);draw();
+  window.qaSnapshot={draw(enabled){effects.uniforms.collectibleSkyAmount.value=enabled?.3:0;draw();}};
+  window.qaSnapshot.draw(true);window.qaCaptureReady=true;
+  await until(()=>window.qaCaptureDone===true);
+  await game.startStage(1,1,6,true);await until(()=>audio.assignedAudio?.readyState>=2&&!audio.assignedAudio.paused&&!audio.crossfade);
+  checks.push({name:'E6 restores the level music and clears the festive colour',pass:audio.currentTrackId==='level_1_1'&&effects.uniforms.collectibleSkyAmount.value===0&&transitions[1]?.previous.paused&&!transitions[1]?.previous.getAttribute('src')});
+  game.scenes.scene.userData.artPreviewData=data;game.scenes.scene.userData.artPreviewRoot=game.scenes.currentLevel.group;game.scenes.updateVisuals(0);
+  checks.push({name:'Editor preview uses the same E5 backdrop',pass:effects.uniforms.collectibleSkyAmount.value===.3});
+  delete game.scenes.scene.userData.artPreviewData;delete game.scenes.scene.userData.artPreviewRoot;
+  const menuReady=()=>audio.menuRequested&&audio.menuAudio?.readyState>=2&&!audio.menuAudio.paused&&!game.ui.root.inert;
+  const e6audio=audio.assignedAudio;game.returnToTitle();await until(menuReady);
+  checks.push({name:'Leaving E6 starts menu1 and releases the level track',pass:audio.menuAudio.src.endsWith('/audio/menu1.mp3')&&e6audio.paused&&!e6audio.getAttribute('src')&&!audio.assignedAudio&&!audio.crossfade});
+  await game.startStage(1,1,4);await until(()=>audio.assignedAudio?.readyState>=2&&!audio.assignedAudio.paused);
+  const entering=game.startStage(1,1,5,true);await until(()=>!!audio.crossfade);
+  const retiring=audio.crossfade.previous.audio,incoming=audio.assignedAudio;
+  game.returnToTitle();await entering;await until(menuReady);await wait(1200);
+  checks.push({name:'Leaving during E4 to E5 stops both tracks and keeps menu1 playing',pass:retiring.paused&&!retiring.getAttribute('src')&&incoming.paused&&!incoming.getAttribute('src')&&!audio.crossfade&&!audio.assignedAudio&&audio.menuRequested&&!audio.menuAudio.paused&&audio.menuAudio.src.endsWith('/audio/menu1.mp3')});
+  audio.stopBGM();checks.push({name:'Exit releases music streams',pass:!audio.assignedAudio&&!audio.crossfade});
+  checks.push({name:'No WebGL errors',pass:game.renderer.object.getContext().getError()===0});
+}catch(error){errors.push(error.stack||String(error));}
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors,checks});document.body.append(result);
+</script></body></html>

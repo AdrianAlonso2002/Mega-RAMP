@@ -26,6 +26,7 @@ function media() {
     }
     play = vi.fn(async () => {
       this.paused = false;
+      this.dispatchEvent(new Event('playing'));
     });
     pause = vi.fn(() => {
       this.paused = true;
@@ -104,14 +105,56 @@ it("uses menu2 only in the minigame hub and waits for both fades without interru
   await toHub;
   expect(menu.src).toContain("minigames/menu2.mp3");
   expect(menu.paused).toBe(false);
-  expect(menu.volume).toBeCloseTo(0.8*AUDIO_MIX.menuMusic);
+  expect(menu.volume).toBeCloseTo(0.8*AUDIO_MIX.menuMusic*.72);
   expect(result.pause).not.toHaveBeenCalled();
   expect(result.src).toContain("win.mp3"); expect(result.volume).toBeCloseTo(0.8*AUDIO_MIX.result);
   const back = audio.prepareMenuMusic("main");
   await vi.advanceTimersByTimeAsync(600);
   await back;
   expect(menu.src).toContain("menu1.mp3");
-  expect(menu.volume).toBeCloseTo(0.8*AUDIO_MIX.menuMusic);
+  expect(menu.volume).toBeCloseTo(0.8*AUDIO_MIX.menuMusic*.72);
   audio.stopBGM();
   expect(result.pause).not.toHaveBeenCalled();
+});
+
+it('gently ducks a playing result, keeps the new volume preference, and restores after the queued results end',async()=>{
+  vi.useFakeTimers({toFake:['setInterval','clearInterval','setTimeout','clearTimeout','performance']});
+  const streams=media();vi.stubGlobal('document',{hidden:false});
+  const audio=Object.assign(Object.create(AudioManager.prototype),{audioUnlocked:true,isMuted:false,bgmVolume:.8,sfxVolume:.8,menuLevel:1,minigameMix:false});
+  const menu=new Audio(),assigned=new Audio();audio.menuAudio=menu;audio.assignedAudio=assigned;audio.applyMenuVolume();audio.applyAssignedVolume();
+  audio.playResult('win');await vi.advanceTimersByTimeAsync(100);
+  expect(menu.volume).toBeLessThan(.8*AUDIO_MIX.menuMusic);expect(menu.volume).toBeGreaterThan(.8*AUDIO_MIX.menuMusic*.72);
+  await vi.advanceTimersByTimeAsync(100);expect(assigned.volume).toBeCloseTo(.8*AUDIO_MIX.levelMusic*.72);
+  audio.setBGMVolume(.4);expect(menu.volume).toBeCloseTo(.4*AUDIO_MIX.menuMusic*.72);
+  const result=streams.find(a=>a.src.endsWith('win.mp3'))!;
+  audio.playResult('lose');result.dispatchEvent(new Event('ended'));await vi.advanceTimersByTimeAsync(1000);
+  expect(menu.volume).toBeCloseTo(.4*AUDIO_MIX.menuMusic*.72);expect(result.src).toContain('lose.mp3');
+  result.paused=true;result.dispatchEvent(new Event('ended'));await vi.advanceTimersByTimeAsync(450);
+  expect(menu.volume).toBeGreaterThan(.4*AUDIO_MIX.menuMusic*.72);expect(menu.volume).toBeLessThan(.4*AUDIO_MIX.menuMusic);
+  await vi.advanceTimersByTimeAsync(500);expect(menu.volume).toBeCloseTo(.4*AUDIO_MIX.menuMusic);expect(assigned.volume).toBeCloseTo(.4*AUDIO_MIX.levelMusic);
+  expect(audio.getBGMVolume()).toBe(.4);expect(vi.getTimerCount()).toBe(0);
+});
+
+it('does not duck a blocked result and releases ducking on an audio error or silence',async()=>{
+  const streams=media(),audible=vi.fn(),channel=new ResultAudio(audible);
+  channel.play('win');expect(audible).toHaveBeenLastCalledWith(true);
+  channel.setVolume(0);expect(audible).toHaveBeenLastCalledWith(false);
+  channel.setVolume(.5);expect(audible).toHaveBeenLastCalledWith(true);
+  channel.setHidden(true);expect(audible).toHaveBeenLastCalledWith(false);
+  channel.setHidden(false);await Promise.resolve();await Promise.resolve();
+  streams[0].dispatchEvent(new Event('error'));expect(audible).toHaveBeenLastCalledWith(false);
+  const blocked=new ResultAudio(audible);audible.mockClear();
+  const original=globalThis.Audio;
+  vi.stubGlobal('Audio',class extends original {play=vi.fn(()=>Promise.reject(new Error('Autoplay blocked')));});
+  blocked.play('lose');await Promise.resolve();await Promise.resolve();expect(audible).not.toHaveBeenCalledWith(true);
+});
+
+it('attenuates only the shared music bus when Web Audio is available',async()=>{
+  vi.useFakeTimers({toFake:['setInterval','clearInterval','performance']});
+  const streams=media(),setValueAtTime=vi.fn(),audio=Object.assign(Object.create(AudioManager.prototype),{
+    isMuted:false,bgmVolume:.8,sfxVolume:.8,ctx:{currentTime:3},musicDuckGain:{gain:{setValueAtTime}},
+  });
+  audio.playResult('win');await vi.advanceTimersByTimeAsync(200);expect(setValueAtTime).toHaveBeenLastCalledWith(.72,3);
+  expect(streams[0].volume).toBeCloseTo(.8*AUDIO_MIX.result);
+  streams[0].dispatchEvent(new Event('ended'));await vi.advanceTimersByTimeAsync(900);expect(setValueAtTime).toHaveBeenLastCalledWith(1,3);
 });

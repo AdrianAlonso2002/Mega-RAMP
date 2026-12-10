@@ -12,14 +12,23 @@ export class ResultAudio {
   private hidden = false;
   private muted = false;
   private volume = 0.6;
+  constructor(private readonly onAudibleChange?:(audible:boolean)=>void){}
+  private audible=false;
+  private updateAudible(playing:boolean):void {
+    const audible=playing&&!!this.current&&!this.hidden&&!this.muted&&this.volume>0;
+    if(audible===this.audible)return;
+    this.audible=audible;this.onAudibleChange?.(audible);
+  }
   setVolume(value: number): void {
     this.volume = value;
     this.applyVolume();
+    this.updateAudible(!!this.audio&&!this.audio.paused);
   }
   setMuted(value: boolean): void {
     this.muted = value;
     if (this.audio) this.audio.muted = value;
     this.applyVolume();
+    this.updateAudible(!!this.audio&&!this.audio.paused);
   }
   private applyVolume(): void {
     if (this.audio) this.audio.volume = this.gain ? 1 : this.volume;
@@ -55,6 +64,9 @@ export class ResultAudio {
       this.audio.preload = "auto";
       this.audio.addEventListener("ended", () => this.next());
       this.audio.addEventListener("error", () => this.next());
+      this.audio.addEventListener('playing',()=>this.updateAudible(true));
+      this.audio.addEventListener('pause',()=>this.updateAudible(false));
+      this.audio.addEventListener('waiting',()=>this.updateAudible(false));
     }
     this.connect(context, destination);
     this.queue.push(kind);
@@ -66,6 +78,7 @@ export class ResultAudio {
     this.current = this.queue.shift();
     this.pending = false;
     if (!this.current) {
+      this.updateAudible(false);
       audio.removeAttribute("src");
       audio.load();
       return;
@@ -78,6 +91,7 @@ export class ResultAudio {
   }
   setHidden(value: boolean): void {
     this.hidden = value;
+    if(value)this.updateAudible(false);
     if (value) this.audio?.pause();
     else this.resume();
   }
@@ -90,6 +104,7 @@ export class ResultAudio {
     void audio
       .play()
       .catch(() => {
+        this.updateAudible(false);
         /* Retry within the next trusted gesture. */
       })
       .finally(() => {

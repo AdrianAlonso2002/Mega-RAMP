@@ -1,0 +1,24 @@
+[
+  {
+    "errors": [],
+    "checks": [
+      {
+        "name": "Three family programs shared as one",
+        "pass": true,
+        "oldPrograms": 3,
+        "newPrograms": 1
+      },
+      {
+        "name": "Rendered pixels unchanged",
+        "pass": true,
+        "difference": 0
+      },
+      {
+        "name": "No WebGL errors",
+        "pass": true,
+        "shaderErrors": 0
+      }
+    ],
+    "warnings": []
+  }
+]

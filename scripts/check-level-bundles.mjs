@@ -7,6 +7,15 @@ for(const file of files){
  const [imports]=parse(readFileSync(join(folder,file),'utf8'));
  graph.set(file,imports.filter(i=>i.d===-1&&i.n?.startsWith('./')).map(i=>posix.basename(i.n)));
 }
+// Small shared helpers may be eager; complete model factories and stage data may not.
+const entry=files.find(file=>file.startsWith('index-'));
+if(!entry)throw Error('Falta la entrada compilada: ejecuta npm run build');
+const initial=new Set();
+function visitInitial(file){if(initial.has(file))return;initial.add(file);for(const dependency of graph.get(file)??[])visitInitial(dependency);}
+visitInitial(entry);
+const eagerGameplay=[...initial].filter(file=>/^(stages-|world-\d|LevelBuilder-|editor-|physics-)/.test(file));
+if(eagerGameplay.length)throw Error(`El arranque importa contenido diferido: ${eagerGameplay.join(', ')}`);
+console.log(`Arranque separado: ${initial.size} módulos iniciales, sin modelos completos, etapas, editor ni Rapier.`);
 const levels=[];
 for(let world=1;world<=8;world++)for(let level=1;level<=4;level++){
  const prefix=`stages-${String(world).padStart(2,'0')}-${String(level).padStart(2,'0')}-`,file=files.find(f=>f.startsWith(prefix));

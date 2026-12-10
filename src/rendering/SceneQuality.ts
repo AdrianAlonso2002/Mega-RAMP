@@ -149,7 +149,9 @@ export class SceneQuality {
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 qualitySurfacePosition;uniform vec3 qualityGrainScale;\nfloat qualityGrain(vec3 p){p*=qualityGrainScale;return sin(dot(p,vec3(17.13,31.71,11.93)))*sin(dot(p,vec3(13.57,-19.31,27.13)));}')
         .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nfloat qualityFade=1.0-smoothstep(144.0,3025.0,dot(vViewPosition,vViewPosition));\nfloat qualityH=qualityGrain(qualitySurfacePosition)*0.013*qualityFade;\nvec3 qualityDx=dFdx(vViewPosition),qualityDy=dFdy(vViewPosition);\nnormal=normalize(normal+cross(normalize(qualityDy),normal)*dFdx(qualityH)+cross(normal,normalize(qualityDx))*dFdy(qualityH));');
     };
-    material.customProgramCacheKey=()=> `mega-ramp-surface-grain-v3-${family}`;
+    // Family-specific grain is a uniform; the shader source is identical.
+    // Share the GPU program while keeping each material's own scale and finish.
+    material.customProgramCacheKey=()=> 'mega-ramp-surface-grain-v3';
   }
   private apply(object:RenderObject,entry:ObjectEntry):void {
     object.material=Array.isArray(entry.source) ? entry.source.map(m=>this.variant(m)):this.variant(entry.source);entry.rendered=object.material;this.dirty.delete(object);

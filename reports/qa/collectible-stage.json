@@ -1,0 +1,153 @@
+{
+  "results": [
+    {
+      "width": 1366,
+      "height": 726,
+      "errors": [],
+      "checks": [
+        {
+          "name": "E4 plays the level file",
+          "pass": true
+        },
+        {
+          "name": "E5 crossfades after real playback and releases E4",
+          "pass": true,
+          "details": {
+            "current": "stage_collectibles",
+            "transitions": [
+              {
+                "id": "stage_collectibles",
+                "startsMuted": true,
+                "outgoingPlaying": true,
+                "initialGain": 0,
+                "pausedAfter": true,
+                "srcAfter": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "Festive backdrop adds no draw calls",
+          "pass": true,
+          "calls": 121
+        },
+        {
+          "name": "Sky colours rotate in high quality",
+          "pass": true
+        },
+        {
+          "name": "Low quality keeps a faint static tint",
+          "pass": true
+        },
+        {
+          "name": "Reduced motion stops the rotation",
+          "pass": true
+        },
+        {
+          "name": "E6 restores the level music and clears the festive colour",
+          "pass": true
+        },
+        {
+          "name": "Editor preview uses the same E5 backdrop",
+          "pass": true
+        },
+        {
+          "name": "Leaving E6 starts menu1 and releases the level track",
+          "pass": true
+        },
+        {
+          "name": "Leaving during E4 to E5 stops both tracks and keeps menu1 playing",
+          "pass": true
+        },
+        {
+          "name": "Exit releases music streams",
+          "pass": true
+        },
+        {
+          "name": "No WebGL errors",
+          "pass": true
+        },
+        {
+          "name": "Festive backdrop is visibly different",
+          "pass": true,
+          "pixelChange": 0.9014486002040907
+        }
+      ]
+    },
+    {
+      "width": 780,
+      "height": 360,
+      "errors": [],
+      "checks": [
+        {
+          "name": "E4 plays the level file",
+          "pass": true
+        },
+        {
+          "name": "E5 crossfades after real playback and releases E4",
+          "pass": true,
+          "details": {
+            "current": "stage_collectibles",
+            "transitions": [
+              {
+                "id": "stage_collectibles",
+                "startsMuted": true,
+                "outgoingPlaying": true,
+                "initialGain": 0,
+                "pausedAfter": true,
+                "srcAfter": null
+              }
+            ]
+          }
+        },
+        {
+          "name": "Festive backdrop adds no draw calls",
+          "pass": true,
+          "calls": 121
+        },
+        {
+          "name": "Sky colours rotate in high quality",
+          "pass": true
+        },
+        {
+          "name": "Low quality keeps a faint static tint",
+          "pass": true
+        },
+        {
+          "name": "Reduced motion stops the rotation",
+          "pass": true
+        },
+        {
+          "name": "E6 restores the level music and clears the festive colour",
+          "pass": true
+        },
+        {
+          "name": "Editor preview uses the same E5 backdrop",
+          "pass": true
+        },
+        {
+          "name": "Leaving E6 starts menu1 and releases the level track",
+          "pass": true
+        },
+        {
+          "name": "Leaving during E4 to E5 stops both tracks and keeps menu1 playing",
+          "pass": true
+        },
+        {
+          "name": "Exit releases music streams",
+          "pass": true
+        },
+        {
+          "name": "No WebGL errors",
+          "pass": true
+        },
+        {
+          "name": "Festive backdrop is visibly different",
+          "pass": true,
+          "pixelChange": 0.8884935897435897
+        }
+      ]
+    }
+  ],
+  "browserErrors": []
+}

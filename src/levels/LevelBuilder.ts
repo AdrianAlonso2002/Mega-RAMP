@@ -1,3 +1,4 @@
+import {orchardCrownGeometry, palmCrownGeometry} from '../rendering/FoliageGeometry';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
 import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
@@ -4622,13 +4623,6 @@ export class LevelBuilder {
         case "decoration": {
           const decResult = LevelBuilder.createDecorationMesh(obj, activeQuality, {world:data.world,level:data.level});
           decResult.group.userData.levelObjectId=obj.id;
-          decResult.group.traverse(child=>{
-            if(!(child instanceof THREE.Mesh)) return;
-            for(const material of Array.isArray(child.material)?child.material:[child.material]) {
-              const family=surfaceFamily(material.name)||'neutral',objectFamily=surfaceFamily(`${obj.id} ${String(obj.properties?.subType??'')}`);
-              if(!material.userData.graphicsSurface) material.userData.graphicsSurface=family!=='neutral' ? family:objectFamily;
-            }
-          });
           root.add(decResult.group);
           const captured = physics.beginColliderCapture();
           const cameraStart = collidableMeshes.length;
@@ -7105,6 +7099,15 @@ export class LevelBuilder {
     context?: {world:number;level:number}
   ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
     const model=LevelBuilder.buildDecorationMesh(obj,quality,context);
+    const fallback=surfaceFamily(obj.id+' '+String(obj.properties?.subType??''));
+    model.group.traverse(node=>{
+      if(!(node instanceof THREE.Mesh))return;
+      for(const material of Array.isArray(node.material)?node.material:[node.material]){
+        if(material.userData.graphicsSurface)continue;
+        const family=surfaceFamily(material.name);
+        material.userData.graphicsSurface=family==='neutral'?fallback:family;
+      }
+    });
     if(isBackdropScenery(obj))markBackdropScenery(model.group);
     return model;
   }
@@ -7187,25 +7190,13 @@ export class LevelBuilder {
         group.add(trunk);
         meshes.push(trunk);
 
-        const fol1Geo = new THREE.SphereGeometry(1.05, 8, 6);
-        fol1Geo.scale(1, 0.72, 1);
-        fol1Geo.translate(0, 1.55, 0);
-        const fol1 = new THREE.Mesh(fol1Geo, makeMat(0x2e7d32));
-        group.add(fol1);
-        meshes.push(fol1);
-
-        const fol2Geo = new THREE.SphereGeometry(0.75, 8, 6);
-        fol2Geo.scale(1, 0.75, 1);
-        fol2Geo.translate(0, 2.2, 0);
-        const fol2 = new THREE.Mesh(fol2Geo, makeMat(0x43a047));
-        group.add(fol2);
-        meshes.push(fol2);
-
-        const fol3Geo = new THREE.SphereGeometry(0.45, 7, 5);
-        fol3Geo.translate(0, 2.7, 0);
-        const fol3 = new THREE.Mesh(fol3Geo, makeMat(0x66bb6a));
-        group.add(fol3);
-        meshes.push(fol3);
+        const crownMat = makeMat(0xffffff);
+        crownMat.vertexColors = true;
+        crownMat.userData.graphicsSurface = "foliage";
+        trunk.material.userData.graphicsSurface = "wood";
+        const crown = new THREE.Mesh(orchardCrownGeometry(), crownMat);
+        group.add(crown);
+        meshes.push(crown);
 
         const fruits = [
           [0.65, 1.6, 0.5],
@@ -7451,7 +7442,9 @@ export class LevelBuilder {
 
       case "lantern": {
         const ironMat = makeMat(0x263238);
+        ironMat.userData.graphicsSurface = "paintedMetal";
         const postMat = makeMat(0x37474f);
+        postMat.userData.graphicsSurface = "paintedMetal";
 
         const baseGeo = new THREE.CylinderGeometry(0.18, 0.24, 0.2, 6);
         baseGeo.translate(0, 0.1, 0);
@@ -7511,6 +7504,7 @@ export class LevelBuilder {
 
         // Sign housing box
         const frameMat = makeMat(0xd32f2f, 0.4, 0.2);
+        frameMat.userData.graphicsSurface = "paintedMetal";
         const casingGeo = new THREE.BoxGeometry(signW + 0.12, signH + 0.12, signThick);
         casingGeo.translate(0, signH / 2, 0);
         const casingMesh = new THREE.Mesh(casingGeo, frameMat);
@@ -7536,6 +7530,7 @@ export class LevelBuilder {
 
         // Supporting portal legs
         const poleMat = makeMat(0x37474f, 0.5, 0.6);
+        poleMat.userData.graphicsSurface = "paintedMetal";
         const pole1Geo = new THREE.CylinderGeometry(0.06, 0.06, 3.8, 6);
         pole1Geo.translate(-signW / 2 + 0.2, -1.9 + signH / 2, 0);
         const pole1 = new THREE.Mesh(pole1Geo, poleMat);
@@ -7552,13 +7547,21 @@ export class LevelBuilder {
 
       case "town_hall": {
         const whiteWallMat = makeMat(0xf5f5f5, 0.8, 0.05);
+        whiteWallMat.userData.graphicsSurface = "stone";
         const graniteMat = makeMat(0x607d8b, 0.7, 0.1);
+        graniteMat.userData.graphicsSurface = "stone";
         const darkWoodMat = makeMat(0x3e2723, 0.85, 0.05);
+        darkWoodMat.userData.graphicsSurface = "wood";
         const ironMat = makeMat(0x212121, 0.6, 0.8);
+        ironMat.userData.graphicsSurface = "metal";
         const roofMat = makeMat(0xbf360c, 0.7, 0.05);
+        roofMat.userData.graphicsSurface = "stone";
         const flagRed = makeMat(0xd32f2f, 0.6, 0.05);
+        flagRed.userData.graphicsSurface = "cloth";
         const flagGold = makeMat(0xfbc02d, 0.6, 0.05);
+        flagGold.userData.graphicsSurface = "cloth";
         const bellMat = makeMat(0xffd54f, 0.3, 0.85);
+        bellMat.userData.graphicsSurface = "metal";
 
         const bW = 22.0;
         const bH = 7.2;
@@ -7711,7 +7714,9 @@ export class LevelBuilder {
 
       case "bench": {
         const ironMat = makeMat(0x1b5e20, 0.5, 0.7);
+        ironMat.userData.graphicsSurface = "paintedMetal";
         const woodMat = makeMat(0x8d6e63, 0.7, 0.1);
+        woodMat.userData.graphicsSurface = "wood";
 
         const bW = 2.2;
         // Iron legs
@@ -7742,28 +7747,18 @@ export class LevelBuilder {
 
       case "palm_tree": {
         const trunkMat = makeMat(0x6d4c41, 0.85, 0.05);
-        const leafMat = makeMat(0x2e7d32, 0.6, 0.05);
-        const nutMat = makeMat(0x33691e, 0.7, 0.05);
-
-        // Segmented organic curved trunk
-        const segments = 5;
-        let curY = 0;
-        let curX = 0;
-        const lean = (Math.random() - 0.5) * 0.15;
-        for (let i = 0; i < segments; i++) {
-          const segH = 0.75;
-          const rBase = 0.28 - i * 0.02;
-          const rTop = 0.26 - i * 0.02;
-          const segGeo = new THREE.CylinderGeometry(rTop, rBase, segH, 8);
-          segGeo.translate(0, segH / 2, 0);
-          const segMesh = new THREE.Mesh(segGeo, trunkMat);
-          segMesh.position.set(curX, curY, 0);
-          segMesh.rotation.z = lean * (i + 1) * 0.2;
-          group.add(segMesh);
-          meshes.push(segMesh);
-          curY += segH;
-          curX += lean * 0.15;
-        }
+        trunkMat.userData.graphicsSurface = "wood";
+        const leafMat = makeMat(0xffffff);
+        leafMat.vertexColors = true;
+        leafMat.side = THREE.DoubleSide;
+        leafMat.userData.graphicsSurface = "foliage";
+        const nutMat = makeMat(0x69723a);
+        const curY = 3.75, curX = .08;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,curY,8),trunkMat);
+        trunk.rotation.z = -Math.atan2(curX,curY);
+        trunk.position.set(curX/2,curY/2,0);
+        group.add(trunk);
+        meshes.push(trunk);
 
         // Coconuts at crown
         for (let a = 0; a < 4; a++) {
@@ -7775,32 +7770,18 @@ export class LevelBuilder {
           meshes.push(nutMesh);
         }
 
-        // 7 Arching palm fronds (single continuous tapered geometry - zero loose floating leaves!)
-        for (let f = 0; f < 7; f++) {
-          const fAngle = (f * Math.PI * 2) / 7;
-          const frondHolder = new THREE.Group();
-          frondHolder.position.set(curX, curY + 0.1, 0);
-          frondHolder.rotation.y = fAngle;
-
-          // Arched palm leaf blade tapering naturally from crown to tip
-          const leafLen = 2.6;
-          const leafGeo = new THREE.ConeGeometry(0.55, leafLen, 4);
-          leafGeo.rotateX(Math.PI / 2);
-          leafGeo.scale(1, 0.08, 1);
-          leafGeo.translate(0, 0, leafLen / 2);
-          const leafMesh = new THREE.Mesh(leafGeo, leafMat);
-          leafMesh.rotation.x = -0.42; // graceful natural downward arch
-          frondHolder.add(leafMesh);
-
-          group.add(frondHolder);
-          meshes.push(leafMesh);
-        }
+        const leaves = new THREE.Mesh(palmCrownGeometry(), leafMat);
+        leaves.position.set(curX,curY,0);
+        group.add(leaves);
+        meshes.push(leaves);
         break;
       }
 
       case "seashell": {
         const shellMat = makeMat(0xffe0b2, 0.35, 0.1);
+        shellMat.userData.graphicsSurface = "neutral";
         const rimMat = makeMat(0xffccbc, 0.4, 0.05);
+        rimMat.userData.graphicsSurface = "neutral";
 
         // Fluted scallop fan shape
         const shellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.12, 0.08, 12), shellMat);
@@ -7822,8 +7803,11 @@ export class LevelBuilder {
 
       case "lifeguard_chair": {
         const whiteMat = makeMat(0xf5f5f5, 0.6, 0.1);
+        whiteMat.userData.graphicsSurface = "paintedMetal";
         const redMat = makeMat(0xd32f2f, 0.5, 0.1);
+        redMat.userData.graphicsSurface = "paintedMetal";
         const woodMat = makeMat(0x8d6e63, 0.8, 0.05);
+        woodMat.userData.graphicsSurface = "wood";
 
         const cH = 2.6;
         // 4 Angled legs
@@ -7878,8 +7862,10 @@ export class LevelBuilder {
 
       case "beach_umbrella": {
         const poleMat = makeMat(0xf5f5f5, 0.5, 0.3);
-        const canopyMat1 = makeMat(0x00bcd4, 0.5, 0.1);
-        const canopyMat2 = makeMat(0xfff9c4, 0.5, 0.1);
+        poleMat.userData.graphicsSurface = "paintedMetal";
+        const cloth = makeMat(0xffffff);
+        cloth.vertexColors = true;
+        cloth.userData.graphicsSurface = "cloth";
 
         // Heavy round base
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.08, 12), poleMat);
@@ -7893,22 +7879,32 @@ export class LevelBuilder {
         group.add(pole);
         meshes.push(pole);
 
-        // Striped 8-panel parasol canopy
-        const canopy1 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 0.55, 8), canopyMat1);
-        canopy1.position.y = 2.45;
-        group.add(canopy1);
-        meshes.push(canopy1);
-
-        const canopy2 = new THREE.Mesh(new THREE.ConeGeometry(1.52, 0.53, 4), canopyMat2);
-        canopy2.position.y = 2.44;
-        group.add(canopy2);
-        meshes.push(canopy2);
+        // Adjacent fabric panels share a single closed surface.
+        const cone = new THREE.ConeGeometry(1.52,.55,16);
+        const fabric = cone.toNonIndexed();
+        cone.dispose();
+        const positions = fabric.getAttribute('position');
+        const colors = new Float32Array(positions.count*3);
+        const stripes = [new THREE.Color(0x24b6bf),new THREE.Color(0xffedc2)];
+        for(let i=0;i<positions.count;i+=3){
+          const x=positions.getX(i)+positions.getX(i+1)+positions.getX(i+2);
+          const z=positions.getZ(i)+positions.getZ(i+1)+positions.getZ(i+2);
+          const stripe = Math.floor(Math.atan2(x,z)*4/Math.PI) & 1;
+          for(let j=0;j<3;j++)stripes[stripe].toArray(colors,(i+j)*3);
+        }
+        fabric.setAttribute('color',new THREE.BufferAttribute(colors,3));
+        const canopy = new THREE.Mesh(fabric,cloth);
+        canopy.position.y = 2.45;
+        group.add(canopy);
+        meshes.push(canopy);
         break;
       }
 
       case "float_ring": {
         const ringMat = makeMat(0xd32f2f, 0.4, 0.2);
+        ringMat.userData.graphicsSurface = "plastic";
         const whiteMat = makeMat(0xffffff, 0.4, 0.2);
+        whiteMat.userData.graphicsSurface = "plastic";
 
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.18, 10, 20), ringMat);
         ring.rotation.x = Math.PI / 2;
@@ -7929,7 +7925,9 @@ export class LevelBuilder {
 
       case "sunbed": {
         const frameMat = makeMat(0xf5f5f5, 0.6, 0.1);
+        frameMat.userData.graphicsSurface = "plastic";
         const towelMat = makeMat(0x0288d1, 0.7, 0.05);
+        towelMat.userData.graphicsSurface = "cloth";
 
         // Lounger frame
         const frame = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.35, 2.2), frameMat);
@@ -8523,8 +8521,11 @@ export class LevelBuilder {
       // =======================================================================
       case "village_stones": {
         const stoneMat1 = makeMat(0x607d8b, 0.7, 0.1);
+        stoneMat1.userData.graphicsSurface = "stone";
         const stoneMat2 = makeMat(0x455a64, 0.75, 0.1);
+        stoneMat2.userData.graphicsSurface = "stone";
         const stoneMat3 = makeMat(0x78909c, 0.65, 0.1);
+        stoneMat3.userData.graphicsSurface = "stone";
         const pebbleOffsets = [
           { x: 0, z: 0, r: 0.28, ry: 0.4, m: stoneMat1 },
           { x: -0.35, z: 0.2, r: 0.18, ry: 1.2, m: stoneMat2 },
@@ -8546,8 +8547,11 @@ export class LevelBuilder {
 
       case "moss_patch": {
         const mossMat1 = makeMat(0x2e7d32, 0.85, 0.0);
+        mossMat1.userData.graphicsSurface = "foliage";
         const mossMat2 = makeMat(0x388e3c, 0.8, 0.0);
+        mossMat2.userData.graphicsSurface = "foliage";
         const sproutMat = makeMat(0x7cb342, 0.7, 0.0);
+        sproutMat.userData.graphicsSurface = "foliage";
         for (let i = 0; i < 4; i++) {
           const angle = (i * Math.PI) / 2;
           const dist = 0.22 + (i % 2) * 0.15;
@@ -8568,9 +8572,13 @@ export class LevelBuilder {
 
       case "hurdes_stone_wall": {
         const slateMat = makeMat(0x37474f, 0.75, 0.15);
+        slateMat.userData.graphicsSurface = "stone";
         const mortarMat = makeMat(0x455a64, 0.8, 0.05);
+        mortarMat.userData.graphicsSurface = "stone";
         const capMat = makeMat(0x263238, 0.7, 0.1);
+        capMat.userData.graphicsSurface = "stone";
         const mossCorner = makeMat(0x2e7d32, 0.85, 0.0);
+        mossCorner.userData.graphicsSurface = "foliage";
         const wMesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.1, 0.45), slateMat);
         wMesh.position.y = 0.55;
         group.add(wMesh);
@@ -8597,10 +8605,15 @@ export class LevelBuilder {
       case "village_fountain": {
         // Authentic Mesegal Stone Fountain from Photo 4
         const archStoneMat = makeMat(0x4e342e, 0.8, 0.1);
+        archStoneMat.userData.graphicsSurface = "stone";
         const pebbleMat = makeMat(0x78909c, 0.75, 0.15);
+        pebbleMat.userData.graphicsSurface = "stone";
         const brassMat = makeMat(0xffb300, 0.25, 0.85);
+        brassMat.userData.graphicsSurface = "metal";
         const ironGrateMat = makeMat(0x212121, 0.5, 0.7);
+        ironGrateMat.userData.graphicsSurface = "metal";
         const waterFlowMat = makeMat(0x00b4d8, 0.1, 0.2);
+        waterFlowMat.userData.graphicsSurface = "liquid";
 
         const nicheBack = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.3, 16, 1, false, 0, Math.PI), archStoneMat);
         nicheBack.rotation.x = Math.PI / 2;
@@ -8806,7 +8819,9 @@ export class LevelBuilder {
       case "pine_hurdes": {
         // Hurdes Mountain Pine (Photo 1 & Photo 2)
         const barkMat = makeMat(0x6d4c41, 0.85, 0.05);
+        barkMat.userData.graphicsSurface = "wood";
         const needleMat = makeMat(0x1b5e20, 0.75, 0.0);
+        needleMat.userData.graphicsSurface = "foliage";
         const trunkH = 4.8;
 
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, trunkH, 8), barkMat);
@@ -8832,10 +8847,15 @@ export class LevelBuilder {
       case "village_church_tower": {
         // Church Belfry Tower of Pinofranqueado from Photo 3
         const whiteWallMat = makeMat(0xf5f5f5, 0.6, 0.05);
+        whiteWallMat.userData.graphicsSurface = "stone";
         const stoneTrimMat = makeMat(0x78909c, 0.7, 0.15);
+        stoneTrimMat.userData.graphicsSurface = "stone";
         const bellBronzeMat = makeMat(0xcd7f32, 0.3, 0.8);
+        bellBronzeMat.userData.graphicsSurface = "metal";
         const tileRoofMat = makeMat(0xd84315, 0.7, 0.05);
+        tileRoofMat.userData.graphicsSurface = "stone";
         const crossGoldMat = makeMat(0xffd54f, 0.2, 0.9);
+        crossGoldMat.userData.graphicsSurface = "metal";
 
         const towerW = 3.6;
         const towerH = 7.5;
@@ -8880,8 +8900,11 @@ export class LevelBuilder {
       case "terrace_table_set": {
         // Bar Terrace Table & Chairs from Photo 3 (Plaza de Pinofranqueado)
         const darkRattanMat = makeMat(0x212121, 0.7, 0.1);
+        darkRattanMat.userData.graphicsSurface = "neutral";
         const tableTopMat = makeMat(0x37474f, 0.5, 0.3);
+        tableTopMat.userData.graphicsSurface = "paintedMetal";
         const ceramicCupMat = makeMat(0xffffff, 0.3, 0.1);
+        ceramicCupMat.userData.graphicsSurface = "neutral";
 
         const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 1.1), tableTopMat);
         tableTop.position.y = 0.82;
@@ -8917,7 +8940,9 @@ export class LevelBuilder {
       case "village_lantern_post": {
         // Classic Wrought-Iron Village Street Lamp
         const wroughtIronMat = makeMat(0x1a1a1a, 0.5, 0.8);
+        wroughtIronMat.userData.graphicsSurface = "paintedMetal";
         const glassLanternMat = makeMat(0xffd54f, 0.2, 0.1, 0xffa000);
+        glassLanternMat.userData.graphicsSurface = "glass";
 
         const postH = 3.6;
         const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.45, 8), wroughtIronMat);
@@ -8944,7 +8969,9 @@ export class LevelBuilder {
       case "wooden_bench_rustic": {
         // Traditional Chestnut Wood Village Bench
         const woodSlatMat = makeMat(0x5d4037, 0.7, 0.05);
+        woodSlatMat.userData.graphicsSurface = "wood";
         const castIronLegMat = makeMat(0x212121, 0.5, 0.7);
+        castIronLegMat.userData.graphicsSurface = "paintedMetal";
 
         for (let sz = -0.18; sz <= 0.18; sz += 0.12) {
           const slat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 0.08), woodSlatMat);
@@ -8974,9 +9001,13 @@ export class LevelBuilder {
       case "spar_supermarket_sign": {
         // Rural SPAR Supermarket Icon Totem
         const sparGreenMat = makeMat(0x007a3d, 0.5, 0.1);
+        sparGreenMat.userData.graphicsSurface = "plastic";
         const sparRedMat = makeMat(0xee3124, 0.4, 0.1);
+        sparRedMat.userData.graphicsSurface = "plastic";
         const whiteBoxMat = makeMat(0xffffff, 0.3, 0.1);
+        whiteBoxMat.userData.graphicsSurface = "plastic";
         const postMat = makeMat(0x455a64, 0.4, 0.6);
+        postMat.userData.graphicsSurface = "paintedMetal";
 
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8), postMat);
         pole.position.y = 1.6;
@@ -9003,9 +9034,13 @@ export class LevelBuilder {
       case "hurdes_mountain_house": {
         // Traditional Hurdes Mountain House from Photo 2
         const stoneWallMat = makeMat(0x3e2723, 0.8, 0.05);
+        stoneWallMat.userData.graphicsSurface = "stone";
         const whitewashMat = makeMat(0xeeeeee, 0.65, 0.05);
+        whitewashMat.userData.graphicsSurface = "stone";
         const terracottaRoof = makeMat(0xd84315, 0.7, 0.05);
+        terracottaRoof.userData.graphicsSurface = "stone";
         const woodDoorMat = makeMat(0x4e342e, 0.7, 0.05);
+        woodDoorMat.userData.graphicsSurface = "wood";
 
         const houseW = 4.6;
         const houseH = 3.2;
@@ -9039,7 +9074,9 @@ export class LevelBuilder {
       case "pergola_green_post": {
         // Green Pergola Post from Photo 3 (Plaza de Pinofranqueado)
         const greenSteelMat = makeMat(0x2e7d32, 0.35, 0.5);
+        greenSteelMat.userData.graphicsSurface = "paintedMetal";
         const cableMat = makeMat(0x78909c, 0.4, 0.8);
+        cableMat.userData.graphicsSurface = "metal";
         const postH = 4.5;
 
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, postH, 8), greenSteelMat);
@@ -9063,8 +9100,11 @@ export class LevelBuilder {
       case "waterfall_rock_cliff": {
         // Stepped Slate Cliff with Mist from Photo 5 (Chorrito de Ovejuela)
         const slateCliffMat = makeMat(0x263238, 0.8, 0.2);
+        slateCliffMat.userData.graphicsSurface = "stone";
         const wetRockMat = makeMat(0x1a2327, 0.4, 0.3);
+        wetRockMat.userData.graphicsSurface = "neutral";
         const mossMat = makeMat(0x2e7d32, 0.85, 0.0);
+        mossMat.userData.graphicsSurface = "foliage";
 
         const s1 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.2, 2.4), slateCliffMat);
         s1.position.set(0, 0.6, 0);
@@ -9086,11 +9126,17 @@ export class LevelBuilder {
       case "madrid_metro_sign": {
         // Madrid Metro traditional diamond totem
         const steelMat = makeMat(0x37474f, 0.35, 0.6);
+        steelMat.userData.graphicsSurface = "paintedMetal";
         const baseMat = makeMat(0x78909c, 0.8, 0.1);
+        baseMat.userData.graphicsSurface = "stone";
         const redMat = makeMat(0xd32f2f, 0.4, 0.1);
+        redMat.userData.graphicsSurface = "paintedMetal";
         const whiteMat = makeMat(0xffffff, 0.3, 0.05);
+        whiteMat.userData.graphicsSurface = "paintedMetal";
         const blueMat = makeMat(0x0d47a1, 0.35, 0.1);
+        blueMat.userData.graphicsSurface = "paintedMetal";
         const lightMat = makeMat(0xffee58, 0.2, 0.1, 0xffd54f);
+        lightMat.userData.graphicsSurface = "glass";
 
         // Concrete base plinth
         const basePlinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.3, 8), baseMat);
@@ -9141,9 +9187,13 @@ export class LevelBuilder {
       case "madrid_street_sign_carabanchel": {
         // Madrid Ceramic Street Plaque on Wrought-Iron Post (C/ de las Piqueñas - Carabanchel)
         const ironMat = makeMat(0x212121, 0.5, 0.7);
+        ironMat.userData.graphicsSurface = "paintedMetal";
         const tileMat = makeMat(0xfafafa, 0.2, 0.05);
+        tileMat.userData.graphicsSurface = "neutral";
         const navyMat = makeMat(0x0d47a1, 0.3, 0.1);
+        navyMat.userData.graphicsSurface = "neutral";
         const goldMat = makeMat(0xc67d0a, 0.3, 0.5);
+        goldMat.userData.graphicsSurface = "metal";
 
         // Cast iron post with decorative rings
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.2, 8), ironMat);
@@ -9188,7 +9238,9 @@ export class LevelBuilder {
       case "madrid_street_lamp_urban": {
         // Classic Madrid "Farola Fernandina" Dark Green Street Lamp
         const lampIronMat = makeMat(0x1b2820, 0.45, 0.5); // Traditional Madrid dark green
+        lampIronMat.userData.graphicsSurface = "paintedMetal";
         const glassGlowMat = makeMat(0xffecb3, 0.2, 0.1, 0xffa000); // Warm lantern glow
+        glassGlowMat.userData.graphicsSurface = "glass";
 
         // Octagonal base
         const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.75, 8), lampIronMat);
@@ -9229,11 +9281,17 @@ export class LevelBuilder {
       case "madrid_recycle_bins": {
         // Trio of Municipal Recycling Bins: Green Glass Igloo, Yellow Packaging, Blue Paper
         const greenIglooMat = makeMat(0x2e7d32, 0.6, 0.1);
+        greenIglooMat.userData.graphicsSurface = "plastic";
         const yellowBinMat = makeMat(0xfbc02d, 0.55, 0.1);
+        yellowBinMat.userData.graphicsSurface = "plastic";
         const yellowLidMat = makeMat(0xf57f17, 0.6, 0.1);
+        yellowLidMat.userData.graphicsSurface = "plastic";
         const blueBinMat = makeMat(0x1976d2, 0.55, 0.1);
+        blueBinMat.userData.graphicsSurface = "plastic";
         const blueLidMat = makeMat(0x0d47a1, 0.6, 0.1);
+        blueLidMat.userData.graphicsSurface = "plastic";
         const darkSlotMat = makeMat(0x212121, 0.8, 0.2);
+        darkSlotMat.userData.graphicsSurface = "neutral";
 
         // 1. Green glass igloo (left, x = -0.95)
         const iglooBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.7, 12), greenIglooMat);
@@ -9271,7 +9329,9 @@ export class LevelBuilder {
       case "madrid_granite_bollard": {
         // Madrid Municipal Granite Spherical Bollard
         const graniteMat = makeMat(0x9e9e9e, 0.85, 0.15);
+        graniteMat.userData.graphicsSurface = "stone";
         const whiteStripeMat = makeMat(0xf5f5f5, 0.5, 0.05);
+        whiteStripeMat.userData.graphicsSurface = "neutral";
 
         const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.32, 10), graniteMat);
         stub.position.y = 0.16;
@@ -9287,10 +9347,15 @@ export class LevelBuilder {
       case "madrid_terrace_bar_umbrella": {
         // Spanish Bar Terrace Parasol with Café Table and Metal Chairs
         const mastMat = makeMat(0x424242, 0.4, 0.6);
+        mastMat.userData.graphicsSurface = "paintedMetal";
         const canvasMat = makeMat(0x1b5e20, 0.8, 0.05); // Mahou dark green canopy
+        canvasMat.userData.graphicsSurface = "cloth";
         const valanceMat = makeMat(0x2e7d32, 0.8, 0.05);
+        valanceMat.userData.graphicsSurface = "cloth";
         const tableAluMat = makeMat(0xb0bec5, 0.3, 0.7);
+        tableAluMat.userData.graphicsSurface = "metal";
         const chairMat = makeMat(0x546e7a, 0.4, 0.5);
+        chairMat.userData.graphicsSurface = "paintedMetal";
 
         // Mast and heavy concrete plinth
         const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.35, 0.1, 10), mastMat);
@@ -9359,18 +9424,29 @@ export class LevelBuilder {
         }
 
         const facadeMat = makeMat(facadeHex, 0.85, 0.05);
+        facadeMat.userData.graphicsSurface = "stone";
         const plinthMat = makeMat(plinthHex, 0.8, 0.15);
+        plinthMat.userData.graphicsSurface = "stone";
         const corniceMat = makeMat(trimHex, 0.7, 0.1);
+        corniceMat.userData.graphicsSurface = "stone";
         const balconyIronMat = makeMat(0x212121, 0.5, 0.7);
+        balconyIronMat.userData.graphicsSurface = "paintedMetal";
         const glassMat = makeMat(0x80deea, 0.2, 0.2, 0x003344);
+        glassMat.userData.graphicsSurface = "glass";
         const blindMat = makeMat(blindHex, 0.7, 0.05);
+        blindMat.userData.graphicsSurface = "plastic";
         const greenAwningMat = makeMat(0x1b5e20, 0.75, 0.05); // Madrid balcony forest green fabric
+        greenAwningMat.userData.graphicsSurface = "cloth";
         const greenValanceMat = makeMat(0x2e7d32, 0.75, 0.05);
+        greenValanceMat.userData.graphicsSurface = "cloth";
         const awningArmMat = makeMat(0xd4d4d4, 0.5, 0.6);
+        awningArmMat.userData.graphicsSurface = "metal";
         const cassetteMat = makeMat(0xe0e0e0, 0.4, 0.5); // Aluminum awning cassette
+        cassetteMat.userData.graphicsSurface = "metal";
         const pharmacyGreenMat = makeMat(0x00c853, 0.3, 0.1, 0x00e676);
         const bazarBlueMat = makeMat(0x0284c7, 0.4, 0.1);
         const shutterMat = makeMat(0x795548, 0.6, 0.2);
+        shutterMat.userData.graphicsSurface = "wood";
 
         // Main building body (7.0m wide, 12.0m tall, 4.4m deep)
         const buildingBody = new THREE.Mesh(new THREE.BoxGeometry(7.0, 12.0, 4.4), facadeMat);
@@ -9510,12 +9586,19 @@ export class LevelBuilder {
         const isVan = obj.properties?.carType === "van";
         const colorHex = obj.properties?.color ? parseInt(String(obj.properties.color).replace("#", "0x"), 16) : (isVan ? 0xf3f4f6 : 0x475569);
         const bodyMat = makeMat(colorHex, 0.4, 0.15);
+        bodyMat.userData.graphicsSurface = "paintedMetal";
         const blackMat = makeMat(0x1e293b, 0.6, 0.1);
+        blackMat.userData.graphicsSurface = "neutral";
         const glassMat = makeMat(0x38bdf8, 0.1, 0.3, 0x0284c7);
+        glassMat.userData.graphicsSurface = "glass";
         const chromeMat = makeMat(0xd1d5db, 0.3, 0.8);
+        chromeMat.userData.graphicsSurface = "metal";
         const tireMat = makeMat(0x111827, 0.9, 0.05);
+        tireMat.userData.graphicsSurface = "neutral";
         const headMat = makeMat(0xffffff, 0.2, 0.1, 0xffffff);
+        headMat.userData.graphicsSurface = "glass";
         const tailMat = makeMat(0xd50000, 0.2, 0.1, 0xd50000);
+        tailMat.userData.graphicsSurface = "glass";
 
         if (isVan) {
           // White Madrid commercial delivery van (Renault Master / Ford Transit)
@@ -9616,10 +9699,15 @@ export class LevelBuilder {
       case "madrid_bus_stop": {
         // EMT Madrid Bus Stop Shelter (Marquesina Línea 35)
         const emtRedMat = makeMat(0xd32f2f, 0.45, 0.3);
+        emtRedMat.userData.graphicsSurface = "paintedMetal";
         const glassShelterMat = makeMat(0xbbdefb, 0.2, 0.3);
+        glassShelterMat.userData.graphicsSurface = "glass";
         const frameSteelMat = makeMat(0x37474f, 0.4, 0.6);
+        frameSteelMat.userData.graphicsSurface = "paintedMetal";
         const benchWoodMat = makeMat(0x8d6e63, 0.75, 0.05);
+        benchWoodMat.userData.graphicsSurface = "wood";
         const emtBlueMat = makeMat(0x0055b8, 0.35, 0.1);
+        emtBlueMat.userData.graphicsSurface = "paintedMetal";
 
         // Steel frame uprights
         const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), emtRedMat);
@@ -9669,10 +9757,15 @@ export class LevelBuilder {
       case "madrid_traffic_light": {
         // Madrid Urban Traffic Light Post
         const poleMat = makeMat(0x263238, 0.4, 0.6);
+        poleMat.userData.graphicsSurface = "paintedMetal";
         const housingMat = makeMat(0x1a1a1a, 0.5, 0.3);
+        housingMat.userData.graphicsSurface = "paintedMetal";
         const redLightMat = makeMat(0xff1744, 0.2, 0.1, 0xff1744);
+        redLightMat.userData.graphicsSurface = "glass";
         const amberLightMat = makeMat(0xff9100, 0.2, 0.1, 0xff9100);
+        amberLightMat.userData.graphicsSurface = "glass";
         const greenLightMat = makeMat(0x00e676, 0.2, 0.1, 0x00e676);
+        greenLightMat.userData.graphicsSurface = "glass";
 
         // Steel post
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 3.2, 8), poleMat);
@@ -9730,12 +9823,19 @@ export class LevelBuilder {
       case "bazar_shelf_display": {
         // Chinese Bazaar Multi-Tier Product Shelf Display
         const rackFrameMat = makeMat(0xcfd8dc, 0.5, 0.4);
+        rackFrameMat.userData.graphicsSurface = "metal";
         const shelfBoardMat = makeMat(0x90a4ae, 0.6, 0.3);
+        shelfBoardMat.userData.graphicsSurface = "paintedMetal";
         const bottleRedMat = makeMat(0xe53935, 0.4, 0.1);
+        bottleRedMat.userData.graphicsSurface = "plastic";
         const bottleBlueMat = makeMat(0x1e88e5, 0.4, 0.1);
+        bottleBlueMat.userData.graphicsSurface = "plastic";
         const bottleYellowMat = makeMat(0xfdd835, 0.4, 0.1);
+        bottleYellowMat.userData.graphicsSurface = "plastic";
         const boxCyanMat = makeMat(0x00bcd4, 0.4, 0.1);
+        boxCyanMat.userData.graphicsSurface = "neutral";
         const boxPinkMat = makeMat(0xec407a, 0.4, 0.1);
+        boxPinkMat.userData.graphicsSurface = "neutral";
 
         // Outer steel shelf frame (width 2.4, height 2.2, depth 0.8)
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.2, 0.8), rackFrameMat);
@@ -9792,11 +9892,17 @@ export class LevelBuilder {
       case "madrid_kiosk_press": {
         // Traditional Madrid Street Newspaper & Magazine Kiosk
         const kioskGreenMat = makeMat(0x1b3b22, 0.55, 0.2); // Madrid dark green kiosk
+        kioskGreenMat.userData.graphicsSurface = "paintedMetal";
         const awningMat = makeMat(0x2e7d32, 0.65, 0.1);
+        awningMat.userData.graphicsSurface = "cloth";
         const glassMat = makeMat(0x80deea, 0.2, 0.2);
+        glassMat.userData.graphicsSurface = "glass";
         const magCover1 = makeMat(0xd32f2f, 0.4, 0.05); // Marca / red cover
+        magCover1.userData.graphicsSurface = "neutral";
         const magCover2 = makeMat(0x1976d2, 0.4, 0.05); // General press / blue cover
+        magCover2.userData.graphicsSurface = "neutral";
         const magCover3 = makeMat(0xfbc02d, 0.4, 0.05); // Entertainment / yellow cover
+        magCover3.userData.graphicsSurface = "neutral";
 
         // Kiosk cabin
         const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.5, 2.1), kioskGreenMat);
@@ -9871,6 +9977,10 @@ export class LevelBuilder {
       }
     });
 
+    // These static props use separate primitive colliders; batching preserves their surfaces.
+    if(["bench","fence","lantern","town_hall","dia_sign","lifeguard_chair","sunbed","float_ring","seashell","village_stones","moss_patch","hurdes_stone_wall","village_fountain","pine_hurdes","village_church_tower","terrace_table_set","village_lantern_post","wooden_bench_rustic","spar_supermarket_sign","hurdes_mountain_house","pergola_green_post","waterfall_rock_cliff","madrid_metro_sign","madrid_street_sign_carabanchel","madrid_street_lamp_urban","madrid_recycle_bins","madrid_granite_bollard","madrid_terrace_bar_umbrella","madrid_residential_building","madrid_parked_car","madrid_bus_stop","madrid_traffic_light","madrid_kiosk_press","bazar_shelf_display"].includes(subType)){
+      return {group,decoration,meshes:batchRigidCharacter(group)};
+    }
     return { group, decoration, meshes };
   }
 
@@ -15957,12 +16067,18 @@ static createPirateShipMesh(
     const seg = quality === "low" ? 12 : quality === "medium" ? 20 : 28;
 
     const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4a2e18, roughness: 0.78 });
+    darkOakMat.userData.graphicsSurface = "wood";
     const deckPlankMat = new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.70 });
+    deckPlankMat.userData.graphicsSurface = "wood";
     const mastWoodMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.82 });
+    mastWoodMat.userData.graphicsSurface = "wood";
     const blackSailMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.90 });
+    blackSailMat.userData.graphicsSurface = "cloth";
     const whiteSkullMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.50, emissive: 0xffffff, emissiveIntensity: 0.1 });
     const ironCannonMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.35, metalness: 0.85 });
+    ironCannonMat.userData.graphicsSurface = "metal";
     const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.30, metalness: 0.80 });
+    brassMat.userData.graphicsSurface = "metal";
 
     // 1. Main Walkable Deck
     const mainDeck = new THREE.Mesh(new RoundedBoxGeometry(9.0, 0.8, 28.0, 2, .06), deckPlankMat);
@@ -16554,11 +16670,17 @@ static createIslazulMallFacadeMesh(
     const meshes: THREE.Mesh[] = [];
 
     const bronze = new THREE.MeshStandardMaterial({ color: 0xae875b, roughness: 0.57, metalness: 0.23 });
+    bronze.userData.graphicsSurface = "neutral";
     const cladding = new THREE.MeshStandardMaterial({ color: 0xb2aba0, roughness: 0.78 });
+    cladding.userData.graphicsSurface = "stone";
     const timber = new THREE.MeshStandardMaterial({ color: 0x875f42, roughness: 0.83 });
+    timber.userData.graphicsSurface = "wood";
     const glass = new THREE.MeshStandardMaterial({ color: 0x294858, roughness: 0.27, metalness: 0.25 });
+    glass.userData.graphicsSurface = "glass";
     const frame = new THREE.MeshStandardMaterial({ color: 0x353c41, roughness: 0.64 });
+    frame.userData.graphicsSurface = "paintedMetal";
     const fascia = new THREE.MeshStandardMaterial({ color: 0xc6cbc8, roughness: 0.64 });
+    fascia.userData.graphicsSurface = "paintedMetal";
     const sign = new THREE.MeshBasicMaterial({ map: SpriteTextures.getIslazulLogoTexture() });
 
     const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number) => {
@@ -17078,10 +17200,15 @@ static createCinemaSeatRowMesh(
     const meshes: THREE.Mesh[] = [];
 
     const velvetMat = new THREE.MeshStandardMaterial({ color: 0x721c2c, roughness: 0.96 });
+    velvetMat.userData.graphicsSurface = "cloth";
     const armrestMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.65 });
+    armrestMat.userData.graphicsSurface = "plastic";
     const steelMat = new THREE.MeshStandardMaterial({ color: 0x27272a, metalness: 0.75, roughness: 0.35 });
+    steelMat.userData.graphicsSurface = "metal";
     const cupMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, roughness: 0.5 });
+    cupMat.userData.graphicsSurface = "plastic";
     const floorStepMat = new THREE.MeshStandardMaterial({ color: 0x202127, roughness: 0.88 });
+    floorStepMat.userData.graphicsSurface = "stone";
 
     // 1. Tier Step Floor (Tread)
     const floorStep = new THREE.Mesh(new THREE.BoxGeometry(width, 0.4, depth), floorStepMat);

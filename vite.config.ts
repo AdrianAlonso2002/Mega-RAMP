@@ -1,10 +1,32 @@
 import {musicCatalog} from './scripts/music-catalog';
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { editorStageSync } from './scripts/editor-stage-sync';
 import {editorStageFragments} from './scripts/editor-stage-fragments';
 
+// Rapier compat embeds WASM in its lazy physics chunk (currently about 2,146 kB).
+// Keep a bounded allowance for that dependency and the existing 1,200 kB budget elsewhere.
+function chunkSizeBudgets(): Plugin {
+  return {
+    name: 'mega-ramp-chunk-size-budgets',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      for (const output of Object.values(bundle)) {
+        if (output.type !== 'chunk') continue;
+        const rapierChunk = output.name === 'physics' &&
+          Object.keys(output.modules).some(id => id.includes('@dimforge/rapier3d-compat'));
+        const limitKB = rapierChunk ? 2250 : 1200;
+        const sizeKB = Buffer.byteLength(output.code, 'utf8') / 1000;
+        if (sizeKB > limitKB) {
+          this.warn(`${output.fileName} occupies ${sizeKB.toFixed(2)} kB and exceeds its ${limitKB} kB budget.`);
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [editorStageSync(),editorStageFragments(),musicCatalog()],
+  plugins: [editorStageSync(),editorStageFragments(),musicCatalog(),chunkSizeBudgets()],
   base: "./",
   // Compat already ships a self-contained ESM/WASM bundle; use its patched initializer directly.
   optimizeDeps:{exclude:["@dimforge/rapier3d-compat"]},
@@ -13,7 +35,8 @@ export default defineConfig({
     sourcemap: false,
     cssMinify: true,
     reportCompressedSize: false,
-    chunkSizeWarningLimit: 1200,
+    // The per-chunk budgets above replace Vite's single global warning threshold.
+    chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
     rollupOptions: {
       output: {
         onlyExplicitManualChunks:true,
@@ -30,28 +53,9 @@ export default defineConfig({
           if (id.includes("/src/editor/")) {
             return "editor";
           }
-          if (id.includes("/src/levels/world-01/")) {
-            return "world-1";
-          }
-          if (id.includes("/src/levels/world-02/")) {
-            return "world-2";
-          }
-          if (id.includes("/src/levels/world-03/")) {
-            return "world-3";
-          }
-          if (id.includes("/src/levels/world-04/")) {
-            return "world-4";
-          }
-          if (id.includes("/src/levels/world-05/")) {
-            return "world-5";
-          }
-          if (id.includes("/src/levels/world-06/")) {
-            return "world-6";
-          }
-          if (id.includes("/src/levels/world-08/")) return "world-8";
-          if (id.includes("/src/levels/world-07/")) {
-            return "world-7";
-          }
+          // Let Rollup separate shared helpers from lazy model factories. Grouping
+          // every world folder forced a tiny startup helper to load all its models.
+          // The 32 authored level bundles above retain their explicit boundaries.
         }
       }
     }

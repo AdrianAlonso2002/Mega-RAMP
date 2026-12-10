@@ -1,4 +1,4 @@
-import {artDirection} from '../rendering/ArtDirection';
+import {artDirection,surfaceFamily} from '../rendering/ArtDirection';
 import {latestStageSave,savedStageDate} from './EditorStageSave';
 import {availableMusicFiles} from '../audio/MusicLibrary';
 import {ENVIRONMENT_EFFECT_OPTIONS,isStageEnvironmentEffect} from '../rendering/EnvironmentEffect';
@@ -1306,6 +1306,7 @@ export class LevelEditor {
     const customColor = (obj.properties?.customColor as string) || (obj.properties?.color as string);
 
     const applyPolygonOffset = (mat: THREE.Material) => {
+      mat.userData.graphicsSurface=surfaceFamily(`${obj.id} ${propTheme} ${String(obj.properties?.variant??'')}`);
       mat.polygonOffset = true;
       mat.polygonOffsetFactor = -1 * ((objIdx % 8) + 1);
       mat.polygonOffsetUnits = -1 * ((objIdx % 8) + 1);
@@ -2437,6 +2438,7 @@ export class LevelEditor {
 
       if(obj.properties?.covadongaAction==="cannonGoal") mesh.scale.copy(obj.scale);
       mesh.userData = { ...mesh.userData,objectIndex: idx };
+      if(obj.type==="decoration")mesh.userData.levelObjectId=obj.id;
       mesh.traverse(child => {
         child.userData = child.userData || {};
         child.userData.objectIndex = idx;

@@ -3,6 +3,8 @@ const fs=require('node:fs');
 const decoder=fs.readFileSync('scripts/batch_clean_characters.cjs','utf8').split('/**')[0];
 const {decodePNG,encodePNG}=new Function('require',decoder+'\nreturn {decodePNG,encodePNG}')(require);
 const manifest=JSON.parse(fs.readFileSync('art/character-skins/generation-v4.json','utf8'));
+const approved=fs.existsSync('art/character-skins/current-art.json')?JSON.parse(fs.readFileSync('art/character-skins/current-art.json','utf8')):{};
+const reviewDir='reports/ui-review/character-packaging';fs.mkdirSync(reviewDir,{recursive:true});
 const reference=decodePNG(manifest.reference),steps=decodePNG(manifest.steps);
 function cell(sheet,index) {
   const raw=Buffer.alloc(512*512*4);
@@ -32,6 +34,7 @@ function sample(raw,x,y) {
 }
 const preview=Buffer.alloc(1024*4096*4);
 manifest.assets.forEach(({key,lockThrough},index)=>{
+  if(approved[key]){console.log(`${key}: preserved approved revision`);return;}
   const original=cell(reference,index),step=cell(steps,index),a=bounds(original),b=bounds(step);
   for(let phase=0;phase<2;phase++) {
     const out=Buffer.from(original);
@@ -51,4 +54,4 @@ manifest.assets.forEach(({key,lockThrough},index)=>{
   }
   console.log(`${key}: locked upper ${lockThrough}px; opposite leg/paw steps`);
 });
-fs.writeFileSync('art/character-skins/scary-pairs-v4.png',encodePNG(1024,4096,preview));
+fs.writeFileSync(`${reviewDir}/scary-pairs-v4.png`,encodePNG(1024,4096,preview));

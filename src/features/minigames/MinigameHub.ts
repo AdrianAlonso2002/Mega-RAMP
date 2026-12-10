@@ -45,6 +45,7 @@ export type MiniTransition = (
   prepare: () => Promise<void>,
 ) => Promise<void>;
 export class MinigameHub {
+  getFrameFPS(): number | null { return this.session?.getFrameFPS() ?? null; }
   readonly ready: Promise<void>;
   private readonly tileArt = new MinigameTileArt();
   private readonly previews = new Map<MinigameId,HTMLImageElement>();

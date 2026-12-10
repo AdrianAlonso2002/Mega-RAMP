@@ -33,6 +33,7 @@ import type { LevelBuilder, BuiltLevel } from "../levels/LevelBuilder";
 import { getCharacterById } from "../player/Characters";
 import { getWorldById, getSkyThemeById } from "../levels/WorldDefinitions";
 import { AudioManager } from "../audio/AudioManager";
+import {musicIdForStage} from '../audio/MusicLibrary';
 import type { LevelData } from "../levels/LevelTypes";
 import {artDirection,panoramaStyle} from '../rendering/ArtDirection';
 import {ContactShadows} from '../rendering/ContactShadows';
@@ -255,12 +256,12 @@ export class SceneManager {
 
     // Wrap the 3D world with the level panorama image and atmospheric depth blur
     const environmentReady=this.applyLevelEnvironment(world, level);
-    this.audio.startLevel(world,level);
 
     // 3. Load Level Data (file or procedural)
     const levelData = await this.preparedLevel.getStage(world, level, stage);
     if(options.signal?.aborted||!this.context)return;
     this.currentLevelData = levelData;
+    this.audio.startBGM(musicIdForStage(levelData),false,750);
     this.stageClock = new StageClock(stageTimeLimit(levelData));
     this.stageChallengeSeconds=stageChallengeTime(levelData);
     this.context.state.timeLimit=this.stageClock.limit;
@@ -395,7 +396,7 @@ export class SceneManager {
     this.player.onLand=position=>this.atmosphere.burst(position,'land');
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
-    if(!options.preserveMusic){if(data.musicTrack&&(data.properties?.musicOverride===true||data.musicTrack.startsWith('file:')||!this.audio.hasLevelMusic(data.world||1,data.level||1)))this.audio.startBGM(data.musicTrack);else this.audio.startLevel(data.world||1,data.level||1);}
+    if(!options.preserveMusic)this.audio.startBGM(musicIdForStage(data),false,750);
 
     // Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(data.world || 1, data.level || 1, data.stage || 1, data);
@@ -469,7 +470,15 @@ export class SceneManager {
   updateVisuals(delta:number):void {
     if(!this.context) return;
     const preview=this.scene.userData.artPreviewData as LevelData|undefined;
-    if(preview&&preview!==this.artPreview) {this.artPreview=preview;this.applyWorldLighting(preview.world,preview.level);}
+    if(preview&&preview!==this.artPreview) {
+      this.artPreview=preview;
+      this.applyWorldLighting(preview.world,preview.level);
+      const root=this.scene.userData.artPreviewRoot;
+      if(root instanceof THREE.Group)this.contactShadows.bindPreview(preview,root);
+    }else if(!preview&&this.artPreview){
+      this.artPreview=undefined;
+      this.contactShadows.clear();
+    }
     const art=this.scene.userData.artDirection as ReturnType<typeof artDirection>|undefined;
     this.scene.userData.artDark=this.isPitchBlackMode||art?.dark===true;
     this.visualFocus.copy(this.player?.getPosition()??this.context.camera.object.position);
@@ -1679,7 +1688,9 @@ export class SceneManager {
     this.ambientLight.color.setHex(art.sky);this.ambientLight.groundColor.setHex(art.ground);this.ambientLight.intensity=art.ambient;
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
-    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world,data,preview?this.scene.userData.artPreviewRoot:this.currentLevel?.group);this.backdropEffects.configure(art);this.backdropEffects.setQuality(this.currentQuality);
+    // Side fill opposite the key reveals vertical faces without lighting floors from below.
+    this.fillLight.position.set(-art.sunOffset[0],art.sunOffset[1]*.32,-art.sunOffset[2]);
+    this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world,data,preview?this.scene.userData.artPreviewRoot:this.currentLevel?.group);this.backdropEffects.configure(art,data?.stage);this.backdropEffects.setQuality(this.currentQuality);
     this.updateBackdropStrength();
     this.clearFog.color.setHex(art.horizon);this.clearFog.density=art.fogDensity;
   }

@@ -69,6 +69,36 @@ describe('Art direction and visual-only presentation',()=>{
     const stage:LevelData={...data,objects:[{id:'test-table',type:'decoration',position:{x:0,y:.5,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},properties:{hasCollision:true,subType:'table'}}]};
     const service=new ContactShadows();service.bind(stage,root,[floor,prop]);expect(service.group.children[0].children).toHaveLength(1);service.setQuality('low');expect(service.group.children[0].children).toHaveLength(0);service.setQuality('high');expect(service.group.children[0].children).toHaveLength(1);service.dispose();
   });
+  it('batches nearby contacts on a rotated floor identically in play and in the editor',()=>{
+    const root=new THREE.Group(), floor=new THREE.Mesh(new THREE.BoxGeometry(16,.2,16));
+    floor.position.set(6,-.1,6);
+    floor.rotation.x=Math.PI; // The upward surface is the box's local -Y face.
+    floor.userData.objectIndex=0;
+    root.add(floor);
+    const stage:LevelData={...data,objects:[{id:'floor',type:'platform',position:{x:6,y:-.1,z:6},rotation:{x:Math.PI,y:0,z:0},scale:{x:16,y:.2,z:16}}]};
+    for(const x of [3,8]){
+      const prop=new THREE.Mesh(new THREE.BoxGeometry(1,1,1));
+      prop.position.set(x,.5,6);
+      prop.userData.levelObjectId='bench-'+x;
+      prop.userData.objectIndex=stage.objects.length;
+      root.add(prop);
+      stage.objects.push({id:prop.userData.levelObjectId,type:'decoration',position:{x,y:.5,z:6},
+        scale:{x:1,y:1,z:1},rotation:{x:0,y:0,z:0},properties:{subType:'bench',hasCollision:true}});
+    }
+    const play=new ContactShadows(),preview=new ContactShadows();
+    play.bind(stage,root,[floor]);
+    preview.bindPreview(stage,root);
+    for(let i=0;i<4;i++)preview.update(0);
+    const patches=(service:ContactShadows)=>service.group.children[0].children as THREE.Mesh[];
+    expect(patches(play)).toHaveLength(1);
+    expect(patches(preview)).toHaveLength(1);
+    const geometry=patches(play)[0].geometry;
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.x).toBeLessThan(3);
+    expect(geometry.boundingBox!.max.x).toBeGreaterThan(8);
+    expect(patches(preview)[0].geometry.getAttribute('position').array).toEqual(geometry.getAttribute('position').array);
+    play.dispose();preview.dispose();
+  });
   it('uses fixed particle budgets and suppresses weather and clouds inside or in darkness',()=>{
     const service=new WorldAtmosphere(),focus=new THREE.Vector3(),goal={mesh:new THREE.Group(),position:new THREE.Vector3(),reached:false};service.configure(artDirection(6,3,data));
     const particles=service.group.children[0] as THREE.Points;

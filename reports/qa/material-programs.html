@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"></head><body style="margin:0"><script type="module">
+import * as THREE from 'three';import {SceneQuality} from '/src/rendering/SceneQuality.ts';
+const errors=[],checks=[];window.addEventListener('error',e=>errors.push(e.message));
+try{
+ const canvas=document.createElement('canvas');document.body.append(canvas);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:false,preserveDrawingBuffer:true});renderer.setSize(900,480);renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ const camera=new THREE.PerspectiveCamera(42,900/480,.1,30);camera.position.set(0,2,8);camera.lookAt(0,0,0);
+ function sceneWithMaterials(legacy){
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#16283a');scene.add(new THREE.HemisphereLight('#ffffff','#778899',2));
+  const light=new THREE.DirectionalLight('#fff0dd',3);light.position.set(-2,4,5);scene.add(light);
+  const quality=new SceneQuality();quality.setQuality('high');
+  const materials=[];
+  for(const [i,family]of ['wood','stone','food'].entries()){
+   const material=new THREE.MeshStandardMaterial({color:[0xb88550,0x9eacb4,0xe9c794][i]});material.userData.graphicsSurface=family;
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(.85,32,20),material);mesh.position.x=(i-1)*2.1;scene.add(mesh);materials.push(mesh);
+  }
+  quality.prepare(scene);
+  if(legacy)for(const [i,mesh]of materials.entries()){const original=mesh.material.customProgramCacheKey();mesh.material.customProgramCacheKey=()=>original+'-'+i;}
+  return {scene,quality};
+ }
+ const before=sceneWithMaterials(true);await renderer.compileAsync(before.scene,camera);renderer.render(before.scene,camera);
+ const oldPrograms=renderer.info.programs.length,gl=renderer.getContext(),oldPixels=new Uint8Array(900*480*4);gl.readPixels(0,0,900,480,gl.RGBA,gl.UNSIGNED_BYTE,oldPixels);
+ before.quality.dispose();before.scene.traverse(n=>{n.geometry?.dispose();if(n.material)n.material.dispose();});
+ const after=sceneWithMaterials(false);await renderer.compileAsync(after.scene,camera);renderer.render(after.scene,camera);
+ const newPrograms=renderer.info.programs.length,newPixels=new Uint8Array(oldPixels.length);gl.readPixels(0,0,900,480,gl.RGBA,gl.UNSIGNED_BYTE,newPixels);
+ let difference=0;for(let i=0;i<oldPixels.length;i++)if(oldPixels[i]!==newPixels[i])difference++;
+ checks.push({name:'Three family programs shared as one',pass:oldPrograms===3&&newPrograms===1,oldPrograms,newPrograms});
+ checks.push({name:'Rendered pixels unchanged',pass:difference===0,difference});
+ const shaderErrors=gl.getError();checks.push({name:'No WebGL errors',pass:shaderErrors===0,shaderErrors});
+ after.quality.dispose();
+}catch(error){errors.push(error.stack||String(error));}
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors,checks});document.body.append(result);
+</script></body></html>

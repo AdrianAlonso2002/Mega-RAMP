@@ -2,22 +2,22 @@
   "1_1_1": {
     "name": "Cuadrado1",
     "seconds": 60,
-    "challengeSeconds": 15
+    "challengeSeconds": 25
   },
   "1_1_2": {
     "name": "Piscina",
     "seconds": 60,
-    "challengeSeconds": 15
+    "challengeSeconds": 30
   },
   "1_1_3": {
     "name": "Guitarra",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 30
   },
   "1_1_4": {
     "name": "Río",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "1_1_5": {
     "name": "Objetos1",
@@ -27,32 +27,32 @@
   "1_1_6": {
     "name": "Parque",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "1_1_7": {
     "name": "Toros",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 45
   },
   "1_1_8": {
     "name": "Membrillo",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "1_1_9": {
     "name": "Blue",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "1_1_10": {
     "name": "Garaje",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 45
   },
   "1_2_1": {
     "name": "Autobús a Santa Catalina",
-    "seconds": 90,
-    "challengeSeconds": 60
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "1_2_2": {
     "name": "Salto1",
@@ -92,7 +92,7 @@
   "1_2_9": {
     "name": "Tirolina",
     "seconds": 60,
-    "challengeSeconds": 20
+    "challengeSeconds": 30
   },
   "1_2_10": {
     "name": "Fuegos Artificiales",

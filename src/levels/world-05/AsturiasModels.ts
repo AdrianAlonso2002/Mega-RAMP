@@ -103,12 +103,16 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
         const radius = ridge ? 0.50 + 0.12 * Math.sin(i * 4.2 + seed) : 1;
         return [Math.cos(t) * radius, ridge ? 0.47 + 0.15 * Math.sin(i * 2.5 + seed) : 0, Math.sin(t) * radius];
       };
+      const moss=new THREE.Color(0x687b61), limestone=new THREE.Color(0xb9bdb0), tint=new THREE.Color();
       const face = (a: number[], b: number[], c: number[], shade: number) => {
         positions.push(...a, ...b, ...c);
-        const tint = new THREE.Color(shade);
-        for (let i = 0; i < 3; i++) colors.push(tint.r, tint.g, tint.b);
+        // Continuous altitude tint prevents alternating triangles looking like separate stones.
+        for(const vertex of [a,b,c]){
+          tint.copy(moss).lerp(limestone,vertex[1]).multiplyScalar(shade);
+          colors.push(tint.r,tint.g,tint.b);
+        }
       };
-      const rock = [0x727b7b,0x8c8f85,0x9b9d90,0x687372,0xb1b4a8];
+      const rock = [.96,1.04,1.01,.92,1.06];
       for (let i = 0; i < n; i++) {
         const a = point(i,false), b = point(i+1,false), c = point(i,true), d = point(i+1,true);
         face(a,c,b,rock[i%5]); face(b,c,d,rock[(i+1)%5]);
@@ -340,7 +344,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
     const merged = mergeGeometries(parts);
     for (const geometry of parts) geometry.dispose();
     if (merged) {
-      const mesh = new THREE.Mesh(character ? indexCharacterGeometry(merged) : merged, new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const mesh = new THREE.Mesh(indexCharacterGeometry(merged), new THREE.MeshLambertMaterial({ vertexColors: true }));
       group.add(mesh);
       meshes.push(mesh);
     }

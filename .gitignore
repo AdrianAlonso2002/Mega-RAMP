@@ -3,3 +3,13 @@ dist/
 *.local
 .DS_Store
 Thumbs.db
+
+# Regenerable QA captures and logs; keep fixtures, harnesses and exported saves.
+reports/**/*.png
+reports/**/*.jpg
+reports/**/*.jpeg
+reports/**/*.webp
+reports/**/*.log
+
+# Level gallery published in README.
+!reports/ui-review/M[1-8]-N[1-4].png

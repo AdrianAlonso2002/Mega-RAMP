@@ -1,0 +1,125 @@
+{
+  "candidates": [
+    {
+      "path": "reports/qa/ambient-effects-tests.json",
+      "bytes": 502995
+    },
+    {
+      "path": "reports/qa/ambient-presence-tests.json",
+      "bytes": 503359
+    },
+    {
+      "path": "reports/qa/boarding-review.json",
+      "bytes": 15138
+    },
+    {
+      "path": "reports/qa/collectible-stage-tests.json",
+      "bytes": 517103
+    },
+    {
+      "path": "reports/qa/contracts-review.json",
+      "bytes": 166925
+    },
+    {
+      "path": "reports/qa/current-layout-review.json",
+      "bytes": 37753
+    },
+    {
+      "path": "reports/qa/depth-tests.json",
+      "bytes": 500813
+    },
+    {
+      "path": "reports/qa/editor-environment-tests.json",
+      "bytes": 504870
+    },
+    {
+      "path": "reports/qa/finale-audio-tests.json",
+      "bytes": 507802
+    },
+    {
+      "path": "reports/qa/full-test-final.json",
+      "bytes": 486739
+    },
+    {
+      "path": "reports/qa/graphics-tests.json",
+      "bytes": 517557
+    },
+    {
+      "path": "reports/qa/infrastructure-review.json",
+      "bytes": 76665
+    },
+    {
+      "path": "reports/qa/lava-cleanup-tests.json",
+      "bytes": 500535
+    },
+    {
+      "path": "reports/qa/mega-wide-goal-tests.json",
+      "bytes": 34180
+    },
+    {
+      "path": "reports/qa/remaining-review.json",
+      "bytes": 51451
+    },
+    {
+      "path": "reports/qa/resource-cleanup-tests.json",
+      "bytes": 512334
+    },
+    {
+      "path": "reports/qa/route-pilot-review.json",
+      "bytes": 28985
+    },
+    {
+      "path": "reports/qa/routes-current-review.json",
+      "bytes": 36442
+    },
+    {
+      "path": "reports/qa/scenery-fog-tests.json",
+      "bytes": 501574
+    },
+    {
+      "path": "reports/qa/sella-current-route.json",
+      "bytes": 20134
+    },
+    {
+      "path": "reports/qa/sella-goal-review.json",
+      "bytes": 19347
+    },
+    {
+      "path": "reports/qa/sella-safe-rock-tests.json",
+      "bytes": 25692
+    },
+    {
+      "path": "reports/qa/stage-challenge-tests.json",
+      "bytes": 8801
+    },
+    {
+      "path": "reports/qa/tests-current.json",
+      "bytes": 449713
+    },
+    {
+      "path": "reports/qa/tests-features.json",
+      "bytes": 13431
+    },
+    {
+      "path": "reports/qa/tokyo-current-review.json",
+      "bytes": 15858
+    },
+    {
+      "path": "reports/qa/world-one-tests.json",
+      "bytes": 14015
+    },
+    {
+      "path": "reports/qa/world-rain-fabada-tests.json",
+      "bytes": 505890
+    }
+  ],
+  "removedReports": 28,
+  "removedReportBytes": 7076101,
+  "removedCacheBytes": 7820989,
+  "gallery": {
+    "images": 32,
+    "worlds": 8,
+    "levels": 32,
+    "verified": true
+  }
+}

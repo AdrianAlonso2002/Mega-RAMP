@@ -1,0 +1,18 @@
+{
+  "modules": [
+    "dist/assets/index-B2ZGJlrK.js",
+    "dist/assets/world-5-Czu7UIYc.js",
+    "dist/assets/WaterSimulator-BYDGy5Mj.js",
+    "dist/assets/three-Cafj28bE.js",
+    "dist/assets/world-6-Cany3fiX.js",
+    "dist/assets/TowerClockPortal-DlinTt0m.js",
+    "dist/assets/AudioManager-CZqx0kQS.js",
+    "dist/assets/PlanarRibbon-BhjL9erV.js",
+    "dist/assets/StageResources-DnhaUf29.js",
+    "dist/assets/world-7-D9I3eWty.js",
+    "dist/assets/stage-index-DdfyLQSk.js",
+    "dist/assets/preload-helper-PPVm8Dsz.js"
+  ],
+  "bytes": 1706199,
+  "gzipBytes": 449664
+}

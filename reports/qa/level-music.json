@@ -1,0 +1,206 @@
+{
+  "assignedLevels": 32,
+  "checkedTracks": 33,
+  "valid": true,
+  "E5Automatic": false,
+  "results": [
+    {
+      "level": "M1-N1",
+      "track": "/audio/levels/M1-N1.mp3",
+      "valid": true,
+      "bytes": 3058559
+    },
+    {
+      "level": "M1-N2",
+      "track": "/audio/levels/M1-N2.mp3",
+      "valid": true,
+      "bytes": 4926566
+    },
+    {
+      "level": "M1-N3",
+      "track": "/audio/levels/M1-N3.mp3",
+      "valid": true,
+      "bytes": 3177052
+    },
+    {
+      "level": "M1-N4",
+      "track": "/audio/levels/M1-N4.mp3",
+      "valid": true,
+      "bytes": 1863971
+    },
+    {
+      "level": "M2-N1",
+      "track": "/audio/levels/M2-N1.mp3",
+      "valid": true,
+      "bytes": 2470069
+    },
+    {
+      "level": "M2-N2",
+      "track": "/audio/levels/M2-N2.mp3",
+      "valid": true,
+      "bytes": 3271283
+    },
+    {
+      "level": "M2-N3",
+      "track": "/audio/levels/M2-N3.mp3",
+      "valid": true,
+      "bytes": 2875098
+    },
+    {
+      "level": "M2-N4",
+      "track": "/audio/levels/M2-N4.mp3",
+      "valid": true,
+      "bytes": 3269880
+    },
+    {
+      "level": "M3-N1",
+      "track": "/audio/levels/M3-N1.mp3",
+      "valid": true,
+      "bytes": 2131896
+    },
+    {
+      "level": "M3-N2",
+      "track": "/audio/levels/M3-N2.mp3",
+      "valid": true,
+      "bytes": 2270968
+    },
+    {
+      "level": "M3-N3",
+      "track": "/audio/levels/M3-N3.mp3",
+      "valid": true,
+      "bytes": 2816594
+    },
+    {
+      "level": "M3-N4",
+      "track": "/audio/levels/M3-N4.mp3",
+      "valid": true,
+      "bytes": 2826218
+    },
+    {
+      "level": "M4-N1",
+      "track": "/audio/levels/M4-N1.mp3",
+      "valid": true,
+      "bytes": 2626921
+    },
+    {
+      "level": "M4-N2",
+      "track": "/audio/levels/M4-N2.mp3",
+      "valid": true,
+      "bytes": 2104444
+    },
+    {
+      "level": "M4-N3",
+      "track": "/audio/levels/M4-N3.mp3",
+      "valid": true,
+      "bytes": 3400250
+    },
+    {
+      "level": "M4-N4",
+      "track": "/audio/levels/M4-N4.mp3",
+      "valid": true,
+      "bytes": 2396720
+    },
+    {
+      "level": "M5-N1",
+      "track": "/audio/levels/M5-N1.mp3",
+      "valid": true,
+      "bytes": 2181892
+    },
+    {
+      "level": "M5-N2",
+      "track": "/audio/levels/M5-N2.mp3",
+      "valid": true,
+      "bytes": 3139999
+    },
+    {
+      "level": "M5-N3",
+      "track": "/audio/levels/M5-N3.mp3",
+      "valid": true,
+      "bytes": 2424994
+    },
+    {
+      "level": "M5-N4",
+      "track": "/audio/levels/M5-N4.mp3",
+      "valid": true,
+      "bytes": 3412555
+    },
+    {
+      "level": "M6-N1",
+      "track": "/audio/levels/M6-N1.mp3",
+      "valid": true,
+      "bytes": 3384398
+    },
+    {
+      "level": "M6-N2",
+      "track": "/audio/levels/M6-N2.mp3",
+      "valid": true,
+      "bytes": 2742344
+    },
+    {
+      "level": "M6-N3",
+      "track": "/audio/levels/M6-N3.mp3",
+      "valid": true,
+      "bytes": 4007065
+    },
+    {
+      "level": "M6-N4",
+      "track": "/audio/levels/M6-N4.mp3",
+      "valid": true,
+      "bytes": 3083368
+    },
+    {
+      "level": "M7-N1",
+      "track": "/audio/levels/M7-N1.mp3",
+      "valid": true,
+      "bytes": 2005282
+    },
+    {
+      "level": "M7-N2",
+      "track": "/audio/levels/M7-N2.mp3",
+      "valid": true,
+      "bytes": 6315245
+    },
+    {
+      "level": "M7-N3",
+      "track": "/audio/levels/M7-N3.mp3",
+      "valid": true,
+      "bytes": 3643187
+    },
+    {
+      "level": "M7-N4",
+      "track": "/audio/levels/M7-N4.mp3",
+      "valid": true,
+      "bytes": 3279221
+    },
+    {
+      "level": "M8-N1",
+      "track": "/audio/levels/M8-N1.mp3",
+      "valid": true,
+      "bytes": 3062314
+    },
+    {
+      "level": "M8-N2",
+      "track": "/audio/levels/M8-N2.mp3",
+      "valid": true,
+      "bytes": 3727563
+    },
+    {
+      "level": "M8-N3",
+      "track": "/audio/levels/M8-N3.mp3",
+      "valid": true,
+      "bytes": 3869991
+    },
+    {
+      "level": "M8-N4",
+      "track": "/audio/levels/M8-N4.mp3",
+      "valid": true,
+      "bytes": 3746999
+    },
+    {
+      "level": "optional-E5",
+      "track": "/audio/levels/E5.mp3",
+      "valid": true,
+      "bytes": 3778371
+    }
+  ]
+}

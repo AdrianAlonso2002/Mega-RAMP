@@ -7,6 +7,7 @@ import {
 } from "./GraphicsQuality";
 import { SceneQuality } from "./SceneQuality";
 import { HighQualityShadows } from "./HighQualityShadows";
+import {holdSceneMaterials} from './MaterialDisposalGuard';
 
 export class Renderer {
   readonly object: THREE.WebGLRenderer;
@@ -101,7 +102,9 @@ export class Renderer {
   async prepareScene(scene:THREE.Scene,camera:THREE.Camera):Promise<void>{
     if(this.contextLost)throw new Error('El contexto gráfico se está recuperando.');
     this.prepareVisuals(scene,camera);
-    await this.object.compileAsync(scene,camera);
+    const releaseMaterials=holdSceneMaterials(scene);
+    try{await this.object.compileAsync(scene,camera);}
+    finally{releaseMaterials();}
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera): void {

@@ -1,0 +1,52 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/favicon.png"></head><body><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';import '/src/styles/interface-motion.css';
+import {Game} from '/src/game/Game.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
+const checks=[],errors=[],resources=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+window.addEventListener('error',e=>errors.push(e.message));window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason?.stack??e.reason)));
+const game=new Game(document.querySelector('#app'));game.start();
+const check=(name,pass,details)=>{checks.push({name,pass:!!pass,details});if(!pass)throw Error(name);};
+async function until(test){for(let i=0;i<600;i++){if(test())return;await wait(100);}throw Error('Timed out waiting for screen '+game.state.screen);}
+async function settled(screen){await until(()=>game.state.screen===screen&&!game.ui.clouds.active&&!game.ui.root.inert);await wait(80);}
+async function click(selector,screen){const button=document.querySelector(selector);if(!button)throw Error('Missing button '+selector);button.click();if(screen)await settled(screen);}
+try{
+ await settled('title');check('Fresh save has no editor or unlocked stages',!document.querySelector('#btn-open-editor')&&!game.progression.isStageUnlocked(1,1,2));
+ check('Physics remains deferred on entry',!game.physics.isReady());
+ await click('#btn-enter-menu');await until(()=>!document.querySelector('.title-menu-panel').inert);await wait(850);
+ await click('#btn-options','options');await click('#backup-reset');check('Reset asks for confirmation',document.querySelector('#save-reset-dialog').open);await click('#save-reset-no');
+ const progress=game.progression;for(let s=1;s<=10;s++)progress.completeStage(1,1,s,10,progress.getStageMaxCollectibles(1,1,s));
+ progress.recordLevelCompletion(1,1,100,100,'rony',{fullRun:true,deaths:0});
+ const backup=progress.exportBackup();progress.resetProgress();
+ const input=document.querySelector('#backup-file'),transfer=new DataTransfer();transfer.items.add(new File([backup],'qa-save.json',{type:'application/json'}));input.files=transfer.files;input.dispatchEvent(new Event('change'));
+ await until(()=>!document.querySelector('#backup-apply').hidden);await click('#backup-apply');
+ check('Import via Options restores independent records and medals',progress.getLevelRecord(1,1).totalCollectibles===100&&progress.getLevelMedals(1,1).length===4&&progress.isLevelUnlocked(1,2));
+ await click('#btn-back','title');
+ for(let cycle=0;cycle<2;cycle++){
+  await click('#btn-char-select','character-select');
+  const preview=game.ui.characterPreview,owned=new Set(),released=new Set();
+  preview.scene.traverse(node=>{if(node.geometry&&node.isMesh)owned.add(node.geometry);if(node.material)for(const m of Array.isArray(node.material)?node.material:[node.material])owned.add(m);});
+  for(const resource of owned)resource.addEventListener('dispose',()=>released.add(resource));
+  await click('#btn-back','title');check('Character preview releases all owned geometry/materials, cycle '+cycle,released.size===owned.size,{owned:owned.size,released:released.size});
+  await click('#btn-world-select','world-select');check('World map mounts a single map',!!game.ui.overworldMap);await click('#btn-map-back','title');
+  await click('#btn-minigames','minigames');
+  for(const id of ['sota','bombas','buscados']){
+   await click('[data-mini="'+id+'"]');const image=document.querySelector('.mini-preview img');check('Preview ready '+id+' cycle '+cycle,image?.complete&&image.naturalWidth>0);
+   await click('[data-mini-start]');await until(()=>!!game.ui.minigameHub?.session&&!game.ui.clouds.active);
+   const session=game.ui.minigameHub.session;check('Minigame starts behind completed transition '+id,!!document.querySelector('.mini-board'));
+   session.finish(false);await click('[data-mini-exit]');await until(()=>!!document.querySelector('.mini-hub')&&!game.ui.clouds.active);
+  }
+  await click('[data-mini-back]','title');check('Menu cycles leave no stale canvas',!document.querySelector('.char-preview-canvas,.mini-board'));
+ }
+ // Visit the same demanding stages twice; report software-renderer timings as diagnostics only.
+ for(let round=0;round<2;round++)for(const [w,l,s] of [[1,1,1],[5,2,9],[6,1,4],[8,4,10]]){
+  await game.startStage(w,l,s);check('Ready before gameplay '+[round,w,l,s],game.state.screen==='gameplay'&&!game.stageLoading);
+  game.pauseGame();if(round===0&&w===1){await click('#btn-pause-char','character-select');await click('#btn-back','pause');await click('#btn-resume','gameplay');game.pauseGame();}
+  game.ui.showScreen('level-clear');await click('#btn-return-levels',w===8&&l===4?'game-clear':'level-select');check('Completed level releases stage before map or credits',!game.scenes.currentLevel&&!game.scenes.player);
+  const info=game.renderer.object.info;resources.push({round,stage:`${w}-${l}-${s}`,geometries:info.memory.geometries,textures:info.memory.textures,programs:info.programs.length,cache:SpriteTextures.cacheStats()});
+  game.returnToTitle();await settled('title');
+ }
+ for(let i=0;i<4;i++){const first=resources[i],second=resources[i+4];check('Repeated visit has stable geometry '+first.stage,second.geometries===first.geometries,{first,second});}
+ check('Collected-item caches remain bounded',SpriteTextures.cacheStats().textures<=120);
+}catch(error){errors.push(error.stack??String(error));}
+game.destroy();
+window.qaResult={checks,errors,resources,loading:window.megaRampDiagnostics.loading(),viewport:{width:innerWidth,height:innerHeight},renderer:'Headless Chrome SwiftShader; not physical-device GPU performance'};
+</script></body></html>

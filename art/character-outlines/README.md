@@ -12,10 +12,13 @@ La migración desde la revisión 1 vuelve al respaldo original antes de suavizar
 no suaviza las imágenes que tenían el borde reducido. Nuevas ejecuciones omiten
 los archivos ya procesados para no acumular desenfoque.
 
-npm run outline:characters aplica el proceso; optimize-media también lo utiliza.
-Las fuentes antiguas en art/source/media/assets/characters no se modifican.
-Actualizar esas fuentes si se retocan a mano los PNG antes de usar optimize-media.
+npm run outline:characters aplica el proceso explícitamente; optimize:media ya no lo ejecuta.
+Las fuentes antiguas sin consumidor de art/source/media/assets/characters se han
+retirado; los originales de este proceso siguen en originals/. Las revisiones aprobadas se documentan en
+art/character-skins/current-art.json y tienen sus propias pruebas.
 No se añade una segunda línea por shader. La revisión de URL renueva la caché.
 
-compare-heads.png y compare-adri.png: original a la izquierda, suavizado a la derecha.
+Las comparativas compare-heads.png, compare-adri.png y contact-sheet.png eran
+montajes de revisión sin consumidores en juego, editor, herramientas ni pruebas.
+Se han retirado. Los 72 originales recuperables y su manifiesto se conservan.
 

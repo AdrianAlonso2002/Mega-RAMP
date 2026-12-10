@@ -1,20 +1,17 @@
 import {describe,expect,it} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
-import {inflateSync} from 'node:zlib';
+import sharp from 'sharp';
+import {createHash} from 'node:crypto';
+const approved=JSON.parse(readFileSync('art/character-skins/current-art.json','utf8'));
 import {CHARACTERS} from '../src/player/Characters';
 import {getCharacterSkins,characterSpritePath} from '../src/player/CharacterSkins';
 describe('Production character skin assets',()=>{
-  it('keeps every scared face and torso pixel identical while alternating both legs/paws',()=>{
+  it('preserves locked scared artwork for original sets and registers approved revised frames',async()=>{
     const manifest=JSON.parse(readFileSync('art/character-skins/generation-v4.json','utf8'));
-    function pixels(file) {
-      const bytes=readFileSync(file),chunks=[];
-      for(let p=8;p<bytes.length;){const n=bytes.readUInt32BE(p);if(bytes.toString('ascii',p+4,p+8)==='IDAT')chunks.push(bytes.subarray(p+8,p+8+n));p+=12+n;}
-      const scan=inflateSync(Buffer.concat(chunks)),out=Buffer.alloc(512*512*4);
-      for(let y=0;y<512;y++){expect(scan[y*2049]).toBe(0);scan.copy(out,y*2048,y*2049+1,y*2049+2049);}
-      return out;
-    }
+    async function pixels(file) { return sharp(file).ensureAlpha().raw().toBuffer(); }
     for(const {key,lockThrough} of manifest.assets) {
-      const a=pixels(`public/assets/characters/${key}_scary1.png`),b=pixels(`public/assets/characters/${key}_scary2.png`);
+      if(approved[key])continue; // Revised sets have their own seven-frame contract below.
+      const a=await pixels(`public/assets/characters/${key}_scary1.png`),b=await pixels(`public/assets/characters/${key}_scary2.png`);
       expect(a.subarray(0,lockThrough*2048).equals(b.subarray(0,lockThrough*2048)),`${key} fixed face and torso`).toBe(true);
       const changes=[0,0];
       for(let y=lockThrough;y<512;y++)for(let x=0;x<512;x++) {
@@ -25,7 +22,7 @@ describe('Production character skin assets',()=>{
       expect(changes[1],`${key} right step`).toBeGreaterThan(80);
     }
   });
-  it('ships all 48 nonempty, distinct, padded RGBA animations and valid portrait crops',()=>{
+  it('ships all 48 nonempty, distinct, padded RGBA animations and valid portrait crops',async()=>{
     const states=['normal','move1','move2','scary1','scary2','happy'];
     for(const c of CHARACTERS)for(const skin of getCharacterSkins(c.id)) {
       expect(skin.avatar[2]).toBeLessThan(.38);
@@ -38,18 +35,20 @@ describe('Production character skin assets',()=>{
       }
       const heads=[];
       for(const file of files) {
-        const bytes=readFileSync(file);expect(bytes.readUInt32BE(16)).toBe(512);expect(bytes.readUInt32BE(20)).toBe(512);expect(bytes[25]).toBe(6);
-        const chunks=[];for(let p=8;p<bytes.length;) {const len=bytes.readUInt32BE(p);if(bytes.toString('ascii',p+4,p+8)==='IDAT')chunks.push(bytes.subarray(p+8,p+8+len));p+=12+len;}
-        const raw=inflateSync(Buffer.concat(chunks)),stride=2049;let filled=0,minY=512,maxY=0,edgeAlpha=0;
-        for(let y=0;y<512;y++)for(let x=0;x<512;x++) {const alpha=raw[y*stride+1+x*4+3];
-          if(x<12||x>=500||y<12||y>=500)edgeAlpha+=alpha;
+        const {data:raw,info}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+        const expected=approved[skin.spriteBase]?.width??512;
+        expect(info.width).toBe(expected);expect(info.height).toBe(expected);expect(info.channels).toBe(4);
+        const size=info.width,stride=size*4,margin=12;let filled=0,minY=size,maxY=0,edgeAlpha=0;
+        for(let y=0;y<size;y++)for(let x=0;x<size;x++) {const alpha=raw[y*stride+x*4+3];
+          if(x<margin||x>=size-margin||y<margin||y>=size-margin)edgeAlpha+=alpha;
           if(alpha>=24){filled++;minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
         }
-        expect(edgeAlpha).toBe(0);expect(filled).toBeGreaterThan(12000);expect(maxY).toBeGreaterThanOrEqual(463);expect(maxY).toBeLessThanOrEqual(484);
-        if(skin.id==='bebe')expect(maxY-minY).toBeLessThan(360);
-        let left=512,right=0;
-        for(let y=minY;y<minY+(maxY-minY)*.48;y++)for(let x=0;x<512;x++)if(raw[y*stride+1+x*4+3]>=24){left=Math.min(left,x);right=Math.max(right,x);}
-        heads.push({x:(left+right)/2,y:minY});
+        expect(edgeAlpha).toBe(0);expect(filled).toBeGreaterThan(12000*(size/512)**2);
+        expect(maxY).toBeGreaterThanOrEqual(463*size/512);
+        expect(maxY).toBeLessThanOrEqual(approved[skin.spriteBase]?size-margin-1:484);        if(skin.id==='bebe')expect(maxY-minY).toBeLessThan(360);
+        let left=size,right=0;
+        for(let y=minY;y<minY+(maxY-minY)*.48;y++)for(let x=0;x<size;x++)if(raw[y*stride+x*4+3]>=24){left=Math.min(left,x);right=Math.max(right,x);}
+        heads.push({x:(left+right)/2*512/size,y:minY*512/size});
       }
       expect(Math.max(...heads.map(h=>h.x))-Math.min(...heads.map(h=>h.x)),skin.spriteBase+' horizontal registration').toBeLessThanOrEqual(3);
       // The thinner anti-aliased outline can move the topmost alpha pixel by one
@@ -57,4 +56,33 @@ describe('Production character skin assets',()=>{
       expect(Math.max(...heads.map(h=>h.y))-Math.min(...heads.map(h=>h.y)),skin.spriteBase+' vertical registration').toBeLessThanOrEqual(4);
     }
   });
+  it('validates every approved SSJ expression, current source, registered head and exact walking face',async()=>{
+    const set=approved.adri_ssj,heads=new Map();
+    expect(Object.keys(set.frames).sort()).toEqual(['normal','move1','move2','scary1','scary2','happy','sleep'].sort());
+    for(const [state,frame]of Object.entries(set.frames)){
+      expect(createHash('sha256').update(readFileSync(frame.published)).digest('hex')).toBe(frame.sha256);
+      expect(createHash('sha256').update(readFileSync(frame.source)).digest('hex')).toBe(frame.sourceSha256);
+      const {data,info}=await sharp(frame.published).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+      const source=await sharp(frame.source).ensureAlpha().raw().toBuffer();
+      expect(info.width).toBe(set.width);expect(info.height).toBe(set.height);
+      let left=info.width,right=0,top=info.height,gold=0,blue=0,changedPixels=0;
+      for(let y=0;y<info.height;y++)for(let x=0;x<info.width;x++){
+        const i=(y*info.width+x)*4;
+        if(data[i+3]!==source[i+3])changedPixels++;
+        if(data[i+3]>0)for(let c=0;c<3;c++)if(data[i+c]!==source[i+c])changedPixels++;
+        if(y>=520||data[i+3]<64)continue;
+        left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);
+        if(data[i]>150&&data[i+1]>100&&data[i+1]>data[i+2]*1.3)gold++;
+        if(data[i+1]>data[i]*1.4&&data[i+2]>data[i]*1.4)blue++;
+      }
+      expect(changedPixels,state+' matches current source').toBe(0);
+      expect(Math.abs(right-left+1-set.headWidth),state+' head width').toBeLessThanOrEqual(1);
+      expect(Math.abs(top-set.headTop),state+' head top').toBeLessThanOrEqual(1);
+      expect(gold,state+' blonde hair').toBeGreaterThan(5000);
+      if(state!=='sleep')expect(blue,state+' blue eyes').toBeGreaterThan(100);
+      heads.set(state,data.subarray(0,set.width*set.walkingHeadThrough*4));
+    }
+    expect(heads.get('move1').equals(heads.get('normal'))).toBe(true);
+    expect(heads.get('move2').equals(heads.get('normal'))).toBe(true);
+  },30000);
 });

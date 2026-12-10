@@ -1,264 +1,84 @@
-# Game Architecture
+# Arquitectura de Mega RAMP
 
-## Objective
+Estado documentado: 9 de diciembre de 2026. La descripción funcional y los comandos están en [README.md](README.md).
 
-Build a browser-based 3D platform game inspired by the classic
-ball-platform gameplay of Super Monkey Ball DS.
+## Flujo de ejecución
 
-The project must work correctly on:
+1. `src/main.ts` carga los estilos, crea `Game` y gestiona el título de la pestaña.
+2. `Game` coordina renderizador, cámara, entrada, físicas, progreso, HUD y menús. El bucle principal respeta 30/60 FPS y renderiza la escena 3D durante juego/editor.
+3. `UIManager` muestra pantallas y mantiene la transición de nubes mientras se preparan sus recursos. `LevelEditor` y el hub de minijuegos se importan al abrirlos.
+4. Rapier se importa e inicializa bajo demanda en `PhysicsWorld.waitForReady()`. Entrar al mapa anticipa la preparación del juego.
+5. `LevelLoader` combina la definición registrada y los guardados locales/publicados según su versión. `PreparedLevel` mantiene los datos de un nivel de diez etapas y detecta cambios locales.
+6. `LevelBuilder` construye la etapa; el editor utiliza el mismo constructor y los mismos modelos. `Renderer.prepareScene()` prepara materiales y compila antes de descubrir la escena.
 
-- Desktop browsers
-- Mobile browsers
-- Tablets
-- Touch devices
-- Gamepads
-- Keyboard
+Durante esa compilación asíncrona, `MaterialDisposalGuard` aplaza las solicitudes de liberar materiales hasta que finalice el sondeo de programas de Three.js. Así se puede cancelar la carga y volver al menú inmediatamente sin invalidar un programa que el compilador aún consulta. Las solicitudes se liberan al terminar, también si la preparación falla; no añade trabajo por fotograma.
 
-The game is not a native mobile application.
+Los modelos de decoraciones quedan en la carga diferida de `LevelBuilder`, fuera de la entrada del menú. Las pequeñas funciones compartidas se separan de los modelos al compilar: no se agrupan todos los archivos de un mundo en el mismo chunk. Entrar al mapa anticipa esa carga mientras se elige nivel; las definiciones de cada uno de los 32 niveles siguen siendo independientes. `scripts/check-level-bundles.mjs` comprueba ambas fronteras en la compilación.
 
-## Core technologies
+## Contenido y publicación de etapas
 
-- TypeScript
-- Three.js
-- Rapier 3D
-- Vite
-- HTML
-- CSS
-- JSON
+Hay 8 mundos × 4 niveles × 10 etapas. Las definiciones están en `src/levels/world-WW/level-NN-stages.ts`; los diseños guardados se publican en 32 JSON de `src/levels/editor-saved/`.
 
-## Architecture
+`StageRegistry` importa cada nivel por separado y registra sus etapas. `BakedStages.ts` conserva una agregación estática usada por las pruebas; el juego y el editor usan el registro diferido.
 
-The project must maintain strict separation between:
+Los plugins de Vite tienen responsabilidades distintas:
 
-- Rendering
-- Physics
-- Input
-- Gameplay
-- UI
-- Audio
-- Level data
-- Progression
-- Editor
+- `editor-stage-sync`: añade el puente de guardado en desarrollo y escribe los diseños locales en el proyecto. El endpoint de escritura acepta la conexión local; no existe en la compilación publicada.
+- `editor-stage-fragments`: permite compartir fragmentos concretos sin importar otro nivel completo.
+- `music-catalog`: construye el catálogo de archivos de audio disponibles sin empaquetar el contenido binario dentro del JavaScript.
 
-Gameplay code must not directly manipulate DOM elements.
+`ProjectStageSync.ts` es una entrada inyectada en HTML por el plugin de desarrollo: que no aparezca importada desde `main.ts` no la convierte en código sin uso.
 
-UI code must not directly implement physics.
+## Renderizado y físicas
 
-Level JSON must contain data only.
+Three.js dibuja los modelos y los sprites; Rapier mantiene cuerpos, colisiones y mecanismos. Los objetos visuales no sustituyen por sí solos a sus colliders. Los cambios en un modelo compartido deben conservar la correspondencia física y verificarse en juego y editor.
 
-Levels must never be hardcoded into gameplay classes.
+| Perfil | Sombras | Límites de salida |
+|---|---|---|
+| Bajo | Sin sombras dinámicas | Hasta 1280 × 720, ratio máximo 0,75 |
+| Medio | Una direccional de 1024 px | Hasta 1600 × 900, ratio máximo 1 |
+| Alto | Tres cascadas de 2048 px | Hasta 1920 × 1080, ratio máximo 2 |
 
-## Rendering
+Son techos de presupuesto, no una resolución fija garantizada: `graphicsPixelRatio` tiene en cuenta el tamaño de pantalla y `PerformanceManager` puede reducir la escala de resolución.
 
-Three.js is responsible for:
+`SceneQuality` registra altas, bajas y cambios de material sin recorrer todos los materiales en cada fotograma. `StaticInstances` agrupa únicamente decoraciones estáticas compatibles; conserva sus fuentes de raycast y las colisiones. Algunos modelos complejos disponen de índice espacial para raycasts.
 
-- Scene rendering
-- Camera
-- Meshes
-- Sprites
-- Materials
-- Lighting
+Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D está reservada a calidad alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
 
-Graphics must prioritize performance.
+## Memoria y carga
 
-Avoid unnecessary:
+- Las diez etapas se preparan como datos y recursos comunes; sus diez escenas físicas no se mantienen construidas simultáneamente.
+- Cada etapa se construye y compila durante su propia transición.
+- `disposeStageResources` libera materiales, geometrías, instancias y texturas propias, preservando las compartidas.
+- Las cachés de texturas, retratos, panoramas e imágenes tienen políticas y límites; las referencias activas y algunos recursos pequeños permanecen protegidos.
+- Los módulos ya importados de los niveles permanecen en la caché del navegador. La memoria no debe interpretarse como una única escena completamente descargada al cambiar de mundo.
+- Una pérdida del contexto WebGL principal pausa la partida y prepara de nuevo los recursos. El área de prueba de personajes tiene un renderizador independiente y merece su propia comprobación de recuperación.
 
-- Dynamic shadows
-- High polygon models
-- Large textures
-- Post-processing
-- Excessive transparency
-- Excessive draw calls
+El diagnóstico local de entradas de etapa se consulta con:
 
-Use sprites where appropriate.
+```js
+console.table(window.megaRampDiagnostics.loading())
+```
 
-## Physics
+Incluye tiempos de construcción/compilación y contadores de recursos; no mide por sí solo el coste GPU por fotograma ni las pausas de una sesión larga.
 
-Rapier is responsible for:
+## Progreso, tiempos y audio
 
-- Dynamic bodies
-- Static colliders
-- Collision detection
-- Gravity
-- Movement physics
+`ProgressionManager`, `ProgressionData` y `ProgressBackup` gestionan récords, medallas, skins, minijuegos y JSON exportados. La clave heredada `monkey-ball-progress-v1` se conserva para no perder compatibilidad con partidas existentes.
 
-Physics must be independent from rendering.
+Los récords de tiempo y colección son independientes. Los tiempos bomba y retos por etapa están en `StageTimeLimits.json`; los de platino por nivel completo, en `src/config/medal-times.json`. El campo `admin` habilita herramientas de desarrollo locales.
 
-## Player
+`AudioManager` coordina música de archivos, alternativa sintetizada y efectos. `AudioMix` contiene los ajustes de ganancia. `ResultAudio` mantiene un canal de avisos independiente para que navegar no corte win/lose. La configuración de asignaciones está en `src/config/music.json`; la guía es [docs/musica.md](docs/musica.md).
 
-Characters use 2D sprites inside the 3D environment.
+Los minijuegos tienen un bucle Canvas 2D propio con `FramePacer`; no necesitan crear otro mundo Rapier. La selección de personajes sí utiliza una vista 3D independiente, limitada también a 30/60 FPS. `FrameRateMeter` mide la cadencia de cada bucle activo para el indicador; esta medición es independiente del ajuste automático de resolución. `MotionPreference` observa los cambios de movimiento reducido del sistema y retira su suscripción al destruir el juego. La versión visible se obtiene de `package.json` (1.0.0).
 
-The player physics body must be independent from the visual sprite.
+## Criterios de mantenimiento
 
-## Levels
+- Conservar los diseños guardados, IDs y posiciones al realizar optimizaciones del motor.
+- Compartir geometría y reglas entre editor y juego; comprobar la paridad después de cambios visuales o físicos.
+- Usar pools y temporales reutilizables para efectos continuos; reservar la construcción de geometría para la carga.
+- Medir CPU, GPU, carga y memoria por separado antes de atribuir una mejora a los FPS.
+- Mantener actualizados los contratos de los recursos cuando cambien resolución, encuadre o expresiones de una skin.
+- Ejecutar TypeScript, pruebas, lint y build; conservar los fallos reales en los informes en vez de silenciarlos.
 
-Levels are JSON data.
-
-Structure:
-
-World
-→ Level
-→ Stage
-
-There are:
-
-- 8 worlds
-- 4 levels per world
-- 10 stages per level
-
-Total:
-
-320 stages.
-
-The game engine must use the same level loader for every stage.
-
-## Characters
-
-There are 4 characters.
-
-Character differences must be data-driven.
-
-Do not duplicate gameplay classes for individual characters.
-
-## Collectibles
-
-Each character can have a different visual collectible.
-
-Internally all life collectibles use the same gameplay interface.
-
-10 collectibles grant 1 additional life.
-
-Default starting lives:
-
-5.
-
-## Responsive rendering
-
-The game must support different aspect ratios.
-
-Do not assume:
-
-1920x1080.
-
-The renderer must adapt to:
-
-- 16:9
-- 16:10
-- 4:3
-- mobile landscape
-- tablet landscape
-
-Device pixel ratio must be capped.
-
-Rendering resolution should be dynamically adjustable.
-
-## Mobile
-
-Touch controls must use Pointer Events.
-
-Touch input must not be implemented separately from the gameplay input abstraction.
-
-The game must support:
-
-- virtual joystick
-- touch buttons where necessary
-- landscape orientation
-
-## Performance
-
-Primary target:
-
-60 FPS.
-
-Secondary target:
-
-30 FPS on low-end devices.
-
-Avoid unnecessary allocations inside the game loop.
-
-Do not create objects every frame.
-
-Reuse:
-
-- vectors
-- geometries
-- materials
-- temporary objects
-
-Use object pooling for frequently spawned objects.
-
-## Data
-
-Game progress is stored locally.
-
-Progression must be versioned.
-
-Storage key:
-
-monkey-ball-progress-v1
-
-Future migrations must be supported.
-
-## Code quality
-
-TypeScript strict mode is mandatory.
-
-Avoid:
-
-- any
-- duplicated code
-- global mutable state
-- hardcoded level logic
-- magic numbers
-- unnecessary dependencies
-
-Every new system must have a clear responsibility.
-
-## AI development rules
-
-Never rewrite an entire subsystem to solve a local bug.
-
-Before modifying architecture:
-
-1. Identify the existing system.
-2. Explain the conflict.
-3. Modify the smallest possible surface.
-4. Preserve existing public interfaces.
-5. Run tests.
-6. Verify desktop and mobile behavior.
-
-Never remove existing functionality without explicit justification.
-
-Never create a second system that duplicates an existing responsibility.
-
-Do not add dependencies unless they provide a clear technical benefit.
-
-All new functionality must be modular.
-
-All level content must remain data-driven.
-
-## Production order
-
-1. Architecture
-2. Renderer
-3. Responsive rendering
-4. Input
-5. Physics
-6. Player
-7. Level loader
-8. Level builder
-9. Editor
-10. Collectibles
-11. Lives
-12. Goal
-13. Progression
-14. Menus
-15. Audio
-16. Optimization
-17. PWA
-18. Testing
-19. Content
-20. Final polish
-## Recompensas y comprobaciones
-
-La configuración y las reglas de medallas, bolas, carga y QA se documentan en [docs/medallas-y-rendimiento.md](docs/medallas-y-rendimiento.md).
+La revisión vigente, sus límites y los problemas encontrados se detallan en [docs/auditoria-2026-12-09.md](docs/auditoria-2026-12-09.md).

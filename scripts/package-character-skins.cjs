@@ -8,6 +8,9 @@ const overrides=fs.existsSync('art/character-skins/generation-v3.json') ? JSON.p
 const updated=new Set(overrides.map(asset=>asset.key));
 manifest.assets=manifest.assets.map(asset=>overrides.find(updated=>updated.key===asset.key)??asset);
 const outDir='public/assets/characters',sourceDir=`art/character-skins/sheets${revision===2?'-v2':''}`;fs.mkdirSync(sourceDir,{recursive:true});
+const reviewDir='reports/ui-review/character-packaging';fs.mkdirSync(reviewDir,{recursive:true});
+// Approved replacements must not be overwritten by older generated sheets.
+const approved=fs.existsSync('art/character-skins/current-art.json')?JSON.parse(fs.readFileSync('art/character-skins/current-art.json','utf8')):{};
 // Eye centres measured on neutral source cells; all resulting crop coordinates are normalized.
 const portrait={adri_especial:[256,143,.48],adri_ssj:[273,165,.52],pao_especial:[263,179,.46],pao_hp:[258,137,.64],misi_bebe:[270,188,.48],misi_negra:[258,139,.56],rony_bebe:[284,170,.48],rony_blue:[268,161,.59]};
 const faceV2={adri_especial:[256,167,95,172],adri_ssj:[284,210,132,180],pao_especial:[256,197,105,174],pao_hp:[256,197,105,174],misi_bebe:[256,181,70,210],misi_negra:[255,141,60,172],rony_bebe:[274,156,100,180],rony_blue:[263,161,100,180]};
@@ -54,8 +57,10 @@ function raster(frame,scale,bottom=480,top) {
   return out;
 }
 const crops={},review=Buffer.alloc(4*512*2*512*4);
+const publishedCrops=JSON.parse(fs.readFileSync('src/player/CharacterSkinCrops.json','utf8'));
 for(let index=0;index<manifest.assets.length;index++) {
   const asset=manifest.assets[index],folder=updated.has(asset.key)?'art/character-skins/sheets-v3':sourceDir;
+  if(approved[asset.key]){crops[asset.key]=publishedCrops[asset.key];console.log(`${asset.key}: preserved approved revision`);continue;}
   fs.mkdirSync(folder,{recursive:true});
   const source=path.join(folder,asset.key+'.png');
   if(!fs.existsSync(source))fs.copyFileSync(asset.path,source);
@@ -87,7 +92,7 @@ for(let index=0;index<manifest.assets.length;index++) {
 }
 fs.writeFileSync('art/character-skins/crops.json',JSON.stringify(crops,null,2)+'\n');
 fs.writeFileSync('src/player/CharacterSkinCrops.json',JSON.stringify(crops,null,2)+'\n');
-fs.writeFileSync('art/character-skins/preview.png',encodePNG(2048,1024,review));
+fs.writeFileSync(path.join(reviewDir,'preview.png'),encodePNG(2048,1024,review));
 const portraits=Buffer.alloc(576*768*4),normalFaces={adri:[.33,.225,.34],pao:[.33,.22,.34],misi:[.345,.18,.31],rony:[.34,.255,.32]};
 const skinNames={adri:['especial','ssj'],pao:['especial','hp'],misi:['bebe','negra'],rony:['bebe','blue']};
 Object.keys(normalFaces).forEach((id,row)=>{
@@ -100,7 +105,7 @@ Object.keys(normalFaces).forEach((id,row)=>{
     }
   });
 });
-fs.writeFileSync('art/character-skins/portraits-preview.png',encodePNG(576,768,portraits));
+fs.writeFileSync(path.join(reviewDir,'portraits-preview.png'),encodePNG(576,768,portraits));
 console.log('Packaged 48 transparent 512×512 animation frames; original characters unchanged.');
 // Preserve the reviewed fixed-face running pairs when rebuilding the original sheets.
 if(fs.existsSync('art/character-skins/generation-v4.json'))require('node:child_process').execFileSync(process.execPath,['scripts/package-scary-skins.cjs'],{stdio:'inherit'});

@@ -33,7 +33,7 @@ Se conservan las rutas del editor y de los mundos para mantener su publicación.
 
 ## Carga y memoria
 
-El menú no inicializa Rapier ni importa el constructor 3D. Ambos se preparan al pulsar Jugar/Mundos o solicitar una etapa. Las definiciones se importan por nivel. Se anticipa el siguiente en reposo tras completar el anterior, excepto con ahorro de datos o pestaña oculta.
+El menú no inicializa Rapier ni importa el constructor 3D completo. Ambos se preparan al pulsar Mundos o solicitar una etapa. Esto no excluye que algunos módulos compartidos de modelos ya formen parte de las dependencias iniciales. Las definiciones se importan por nivel. Se anticipa el siguiente en reposo tras completar el anterior, excepto con ahorro de datos o pestaña oculta.
 
 Se precargan los datos de las diez etapas y sus recursos comunes. Cada escena se construye y compila detrás de la transición al entrar. No se conservan diez escenas físicas simultáneas: multiplicaría la memoria móvil. El diagnóstico mantiene cuarenta muestras locales, sin enviar datos:
 
@@ -47,7 +47,7 @@ Límites: doce imágenes compartidas de interfaz, 48 retratos y 96 texturas proc
 
 ## Gráficos
 
-Las paletas diferencian los ocho mundos. Se han retirado las siluetas poligonales añadidas al horizonte. El fondo panorámico conserva el cielo y aplica desenfoque progresivo y bruma sólo hacia la parte inferior; un velo suave refuerza la profundidad sin colisión ni nuevas luces. Las montañas originales de las escenas se conservan. Los efectos de interacción usan un conjunto fijo de 48 partículas. Efectos visuales reducidos disminuye emisiones y partículas ambientales.
+Las paletas diferencian los ocho mundos. Se han retirado las siluetas poligonales añadidas al horizonte. El fondo panorámico conserva el cielo y aplica desenfoque progresivo y bruma sólo hacia la parte inferior; un velo suave refuerza la profundidad sin colisión ni nuevas luces. Las montañas originales de las escenas se conservan. Los efectos de interacción usan un conjunto fijo de 48 partículas. La preferencia del sistema de movimiento reducido disminuye emisiones y partículas ambientales; no hay una opción independiente de efectos visuales en el menú.
 
 Ante una pérdida de WebGL se liberan los recursos GPU antiguos manteniendo físicas y datos de escena. La partida queda pausada. Al restaurarse, se recompila y el jugador decide cuándo reanudar. QA comprueba también el cambio posterior de etapa sin errores del contexto anterior.
 
@@ -68,6 +68,6 @@ QA utiliza el puerto 5178, caché independiente y Chrome oculto con perfil tempo
 
 `reports/qa/tests-comparison.json` compara con el commit anterior: 205 fallos anteriores frente a 104 actuales, sin nuevos casos fallidos. Hay expectativas antiguas de coordenadas, cantidades y revisiones que ya no coinciden con los mapas guardados. No se cambian los mapas para hacerlas pasar.
 
-Esa comparación es histórica. La revisión posterior de aquellos 104 casos está descrita en [revision-pruebas.md](revision-pruebas.md) y el resultado completo actualizado se encuentra en `reports/qa/tests-after-review.json`.
+Esa comparación es histórica. La revisión posterior de aquellos 104 casos está descrita en [revision-pruebas.md](revision-pruebas.md) y aquel resultado se encuentra en `reports/qa/tests-after-review.json`. Para el estado actual consulta [auditoria-2026-12-09.md](auditoria-2026-12-09.md).
 
 La compilación conserva el aviso de tamaño de Rapier compat porque incorpora WebAssembly en un archivo grande. Ahora se carga de forma diferida y no entra con el menú. No se aumenta el umbral para ocultar ese aviso.

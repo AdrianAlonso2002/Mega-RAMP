@@ -94,6 +94,7 @@ function mountain(b: LondonBatch, seed: number) {
       vertices: number[] = [],
       colors: number[] = [],
       color = new THREE.Color();
+    const scree = new THREE.Color(0x829cac);
     const triangle = (
       a: THREE.Vector3,
       c: THREE.Vector3,
@@ -101,8 +102,11 @@ function mountain(b: LondonBatch, seed: number) {
       tone: number,
     ) => {
       vertices.push(...a.toArray(), ...c.toArray(), ...d.toArray());
-      color.setHex(tone);
-      for (let n = 0; n < 3; n++) color.toArray(colors, colors.length);
+      for (const point of [a,c,d]) {
+        color.setHex(tone);
+        if(tone!==snow)color.lerp(scree,.45*point.y/height);
+        color.toArray(colors,colors.length);
+      }
     };
     const base = (j: number) => {
       const angle =

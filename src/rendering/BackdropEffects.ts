@@ -6,10 +6,13 @@ export class BackdropEffects {
   readonly uniforms={
     ambientSkyMode:{value:0},ambientSkyTime:{value:0},ambientSkyAmount:{value:0},
     ambientSunDirection:{value:new THREE.Vector3()},ambientSunColor:{value:new THREE.Color()},
+    collectibleSkyAmount:{value:0},collectibleSkyRotation:{value:new THREE.Vector2(1,0)},
   };
   private quality='medium';private intensity=1;private enabled=false;private elapsed=0;
-  configure(art:ArtDirection):void {
+  private collectibles=false;
+  configure(art:ArtDirection,stage=0):void {
     this.elapsed=0;this.enabled=art.environmentEffect!=='interior'&&art.environmentEffect!=='none'&&!art.dark;
+    this.collectibles=stage===5&&!art.dark;
     this.uniforms.ambientSkyMode.value=art.environmentEffect==='sunrays'?1:art.environmentEffect==='aurora'?2:art.environmentEffect==='neon'?3:0;
     this.uniforms.ambientSunDirection.value.set(...art.sunOffset).normalize();this.uniforms.ambientSunColor.value.setHex(art.sun);
     this.update(0);
@@ -20,10 +23,24 @@ export class BackdropEffects {
     if(this.quality!=='low'&&this.intensity>.3)this.elapsed+=Math.min(.05,Math.max(0,delta));
     this.uniforms.ambientSkyTime.value=this.elapsed;
     this.uniforms.ambientSkyAmount.value=this.enabled&&this.quality!=='low'?this.intensity:0;
+    this.uniforms.collectibleSkyAmount.value=this.collectibles?this.intensity*(this.quality==='low'?.10:.30):0;
+    const angle=this.elapsed*.18;
+    this.uniforms.collectibleSkyRotation.value.set(Math.cos(angle),Math.sin(angle));
   }
 }
 
 export const BACKDROP_EFFECT_FRAGMENT=`
+  if(collectibleSkyAmount>0.0){
+    vec2 festiveDirection=vec2(
+      ambientSkyDirection.x*collectibleSkyRotation.x-ambientSkyDirection.z*collectibleSkyRotation.y,
+      ambientSkyDirection.x*collectibleSkyRotation.y+ambientSkyDirection.z*collectibleSkyRotation.x);
+    vec3 festiveWeights=max(vec3(0.0),vec3(festiveDirection.x,
+      dot(festiveDirection,vec2(-0.5,0.8660254)),dot(festiveDirection,vec2(-0.5,-0.8660254)))+0.45);
+    festiveWeights*=festiveWeights;
+    vec3 festiveColor=(vec3(1.0,0.30,0.47)*festiveWeights.x+vec3(1.0,0.82,0.23)*festiveWeights.y+
+      vec3(0.18,0.80,0.90)*festiveWeights.z)/max(0.001,festiveWeights.x+festiveWeights.y+festiveWeights.z);
+    diffuseColor.rgb=mix(diffuseColor.rgb,festiveColor,collectibleSkyAmount);
+  }
   if(ambientSkyAmount>0.0){
     if(ambientSkyMode>0.5&&ambientSkyMode<1.5){
       float sunFacing=max(0.0,dot(ambientSkyDirection,ambientSunDirection));

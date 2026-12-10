@@ -49,8 +49,8 @@ export function applyBackdropHaze(
         diffuseColor.rgb=mix(diffuseColor.rgb,artHorizonColor,backdropAmount);`);
     if(effects){
       shader.vertexShader='varying vec3 ambientSkyDirection;\n'+shader.vertexShader.replace('backdropHeight=normalize(position).y;','ambientSkyDirection=normalize(position);backdropHeight=ambientSkyDirection.y;');
-      shader.fragmentShader='varying vec3 ambientSkyDirection;uniform float ambientSkyMode,ambientSkyTime,ambientSkyAmount;uniform vec3 ambientSunDirection,ambientSunColor;\n'+shader.fragmentShader.replace('#include <color_fragment>',BACKDROP_EFFECT_FRAGMENT+'\n#include <color_fragment>');
+      shader.fragmentShader='varying vec3 ambientSkyDirection;uniform float ambientSkyMode,ambientSkyTime,ambientSkyAmount,collectibleSkyAmount;uniform vec2 collectibleSkyRotation;uniform vec3 ambientSunDirection,ambientSunColor;\n'+shader.fragmentShader.replace('#include <color_fragment>',BACKDROP_EFFECT_FRAGMENT+'\n#include <color_fragment>');
     }
   };
-  material.customProgramCacheKey = () => key + '|mega-ramp-backdrop-haze-v3'+(effects?'-ambient':'');
+  material.customProgramCacheKey = () => key + '|mega-ramp-backdrop-haze-v4'+(effects?'-ambient':'');
 }

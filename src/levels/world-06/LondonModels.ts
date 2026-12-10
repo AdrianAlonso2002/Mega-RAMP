@@ -33,7 +33,8 @@ class Batch {
       const geometry=mergeGeometries(list);list.forEach(g=>g.dispose());if(!geometry) continue;
       const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:kind==="metal" ? .35:.82,metalness:kind==="metal" ? .5:0,side:THREE.DoubleSide,
         emissive:kind==="glow" ? 0xffd59a:0,emissiveIntensity:kind==="glow" ? .65:0});
-      const mesh=new THREE.Mesh(this.characterDetail ? indexCharacterGeometry(geometry) : geometry,material);mesh.name=`london-${kind}`;group.add(mesh);meshes.push(mesh);
+      if(kind==="metal")material.userData.graphicsSurface="metal";
+      const mesh=new THREE.Mesh(indexCharacterGeometry(geometry),material);mesh.name=`london-${kind}`;group.add(mesh);meshes.push(mesh);
     }
     return meshes;
   }

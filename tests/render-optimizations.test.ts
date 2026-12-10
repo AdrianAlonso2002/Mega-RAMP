@@ -5,6 +5,23 @@ import {SharedTextureCache,disposeStageResources} from '../src/rendering/StageRe
 import {instanceStaticDecorations} from '../src/rendering/StaticInstances';
 
 describe('Bounded render work',()=>{
+ it('shares one grain program across surface families while retaining independent uniforms and finishes',()=>{
+  const root=new THREE.Group(),quality=new SceneQuality();
+  const meshes=['wood','stone','food'].map(family=>{
+   const material=new THREE.MeshStandardMaterial({color:0xc9a075});material.userData.graphicsSurface=family;
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(),material);root.add(mesh);return mesh;
+  });
+  quality.setQuality('high');quality.prepare(root);
+  const programs=meshes.map(mesh=>mesh.material.customProgramCacheKey());expect(new Set(programs).size).toBe(1);
+  const shaders=meshes.map(mesh=>{
+   const shader={uniforms:{},vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader};
+   mesh.material.onBeforeCompile(shader as any,{} as THREE.WebGLRenderer);return shader as any;
+  });
+  expect(new Set(shaders.map(s=>s.fragmentShader)).size).toBe(1);
+  expect(new Set(shaders.map(s=>s.uniforms.qualityGrainScale.value.toArray().join(','))).size).toBe(3);
+  expect(meshes.every(mesh=>mesh.material.color.getHex()===0xc9a075)).toBe(true);
+  quality.dispose();
+ });
  it('handles a changed material immediately at the next preparation without reading every static material',()=>{
   const root=new THREE.Group();for(let i=0;i<1000;i++)root.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshPhongMaterial()));
   const quality=new SceneQuality();quality.prepare(root);

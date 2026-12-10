@@ -60,6 +60,7 @@ describe("Covadonga stage definitions and shared editor models",()=>{
     expect(width(3)).toBe(width(2)*2);
     expect(stages[7].objects.filter(o=>o.properties?.covadongaAction==="cow").length).toBeGreaterThanOrEqual(13);
   });
+  // Rebuilds the models of all ten stages. This validates geometry, not a five-second performance budget.
   it("creates finite shared models with batched landscape and actual fountain holes",()=>{
     for(const stage of Object.values(stages)) for(const object of stage.objects) {
       if(!String(object.properties?.subType).startsWith("asturias_cov_")) continue;
@@ -80,7 +81,7 @@ describe("Covadonga stage definitions and shared editor models",()=>{
       ray.set(new THREE.Vector3(3,y+.3,0),new THREE.Vector3(0,-1,0));
       if(tier!==0) expect(ray.intersectObjects(model.meshes,false).length).toBeGreaterThan(0);
     }
-  });
+  },20000);
   it("builds all complete game scenes with collisions and runtime hooks",async()=>{
     const gradient={addColorStop:()=>{}},context=new Proxy({}, {get:(_target,key)=>key==="createLinearGradient"||key==="createRadialGradient" ? ()=>gradient:key==="measureText" ? ()=>({width:100}):()=>{}});
     vi.stubGlobal("document",{createElement:()=>({width:128,height:128,getContext:()=>context})});

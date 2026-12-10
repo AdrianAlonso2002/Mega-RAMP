@@ -1,0 +1,25 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0"><div id="app"></div><script type="module">
+import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';import '/src/styles/interface-motion.css';
+import {Game} from '/src/game/Game.ts';
+const errors=[],checks=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
+window.addEventListener('error',e=>errors.push(e.message));
+const game=new Game(document.querySelector('#app'));window.qaGame=game;game.start();
+try{
+ for(let i=0;i<100&&game.ui.root.inert;i++)await wait(100);
+ game.ui.titleEntered=true;game.ui.renderScreen('title');
+ checks.push({name:'Menu uses package version 1.0.0',pass:document.querySelector('.title-panel-footer').textContent.includes('1.0.0')});
+ game.progression.setShowFPS(true);game.progression.setFPSLimit('30');await wait(1800);
+ const fps30=Number(document.querySelector('[data-fps-val]').textContent);
+ checks.push({name:'Menu reads measured 30 FPS',pass:fps30>0&&fps30<=33,fps30});
+ game.progression.setFPSLimit('60');await wait(1800);
+ const fps60=Number(document.querySelector('[data-fps-val]').textContent);
+ checks.push({name:'Menu updates after switching to 60 FPS',pass:fps60>fps30+10&&fps60<=65,fps60});
+ for(let i=0;i<100&&window.qaMotionRestored===undefined;i++)await wait(100);
+ checks.push({name:'OS reduced motion applied without reload',pass:window.qaMotionReduced===true,details:window.qaReducedDetails});
+ checks.push({name:'OS normal motion restored without reload',pass:window.qaMotionRestored===true});
+ game.ui.renderScreen('character-select');await Promise.all(game.ui.screenReadiness);await wait(2200);
+ const preview=game.ui.characterPreview.getFrameFPS(),display=Number(document.querySelector('[data-fps-val]').textContent);
+ checks.push({name:'Character preview supplies live FPS',pass:preview>0&&Math.abs(preview-display)<=Math.max(5,preview*.25),preview,display});
+}catch(error){errors.push(error.stack||String(error));}
+const result=document.createElement('script');result.id='runtime-result';result.type='application/json';result.textContent=JSON.stringify({errors,checks});document.body.append(result);
+</script></body></html>

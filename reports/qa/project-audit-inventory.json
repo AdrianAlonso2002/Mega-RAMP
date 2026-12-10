@@ -1,0 +1,1600 @@
+{
+  "generatedAt": "2026-12-09T21:54:44.993Z",
+  "folders": {
+    "src": {
+      "files": 315,
+      "bytes": 7960653,
+      "largest": [
+        {
+          "path": "src/levels/LevelBuilder.ts",
+          "bytes": 805173
+        },
+        {
+          "path": "src/levels/CollectibleLayouts.json",
+          "bytes": 309795
+        },
+        {
+          "path": "src/levels/editor-saved/world-07-01.json",
+          "bytes": 260498
+        },
+        {
+          "path": "src/editor/LevelEditor.ts",
+          "bytes": 260266
+        },
+        {
+          "path": "src/levels/editor-saved/world-07-03.json",
+          "bytes": 253784
+        },
+        {
+          "path": "src/levels/editor-saved/world-08-03.json",
+          "bytes": 241142
+        },
+        {
+          "path": "src/levels/editor-saved/world-08-01.json",
+          "bytes": 224080
+        },
+        {
+          "path": "src/levels/editor-saved/world-07-04.json",
+          "bytes": 210218
+        },
+        {
+          "path": "src/levels/editor-saved/world-07-02.json",
+          "bytes": 169558
+        },
+        {
+          "path": "src/levels/editor-saved/world-08-04.json",
+          "bytes": 165770
+        },
+        {
+          "path": "src/rendering/SpriteTextures.ts",
+          "bytes": 148882
+        },
+        {
+          "path": "src/levels/editor-saved/world-08-02.json",
+          "bytes": 147810
+        }
+      ]
+    },
+    "public": {
+      "files": 202,
+      "bytes": 185110845,
+      "largest": [
+        {
+          "path": "public/audio/levels/M7-N2.mp3",
+          "bytes": 6315245
+        },
+        {
+          "path": "public/audio/minigames/minijuego3.mp3",
+          "bytes": 5852875
+        },
+        {
+          "path": "public/audio/levels/M1-N2.mp3",
+          "bytes": 4926566
+        },
+        {
+          "path": "public/audio/minigames/minijuego1.mp3",
+          "bytes": 4664024
+        },
+        {
+          "path": "public/audio/minigames/minijuego2.mp3",
+          "bytes": 4018776
+        },
+        {
+          "path": "public/audio/levels/M6-N3.mp3",
+          "bytes": 4007065
+        },
+        {
+          "path": "public/audio/levels/M8-N3.mp3",
+          "bytes": 3869991
+        },
+        {
+          "path": "public/audio/levels/E5.mp3",
+          "bytes": 3778371
+        },
+        {
+          "path": "public/audio/menu1.mp3",
+          "bytes": 3749952
+        },
+        {
+          "path": "public/audio/levels/M8-N4.mp3",
+          "bytes": 3746999
+        },
+        {
+          "path": "public/audio/levels/M8-N2.mp3",
+          "bytes": 3727563
+        },
+        {
+          "path": "public/assets/maps/overworld_master_loop.mp4",
+          "bytes": 3660964
+        }
+      ]
+    },
+    "art": {
+      "files": 107,
+      "bytes": 61812475,
+      "largest": [
+        {
+          "path": "art/source/media/assets/toys/hermione-113.png",
+          "bytes": 2616552
+        },
+        {
+          "path": "art/source/media/assets/Gameicon.png",
+          "bytes": 2464182
+        },
+        {
+          "path": "art/source/media/assets/toys/kamehameha-2223.png",
+          "bytes": 2354497
+        },
+        {
+          "path": "art/character-skins/sheets-v3/rony_bebe.png",
+          "bytes": 2354078
+        },
+        {
+          "path": "art/character-skins/sheets-v3/rony_blue.png",
+          "bytes": 2275206
+        },
+        {
+          "path": "art/source/media/assets/toys/elliot-et-1252.png",
+          "bytes": 2219008
+        },
+        {
+          "path": "art/source/media/assets/toys/goku-948.png",
+          "bytes": 2196364
+        },
+        {
+          "path": "art/character-skins/sheets-v2/misi_bebe.png",
+          "bytes": 2070302
+        },
+        {
+          "path": "art/character-skins/sheets-v2/pao_hp.png",
+          "bytes": 1995659
+        },
+        {
+          "path": "art/character-skins/sheets-v2/adri_especial.png",
+          "bytes": 1951475
+        },
+        {
+          "path": "art/character-skins/sheets-v2/pao_especial.png",
+          "bytes": 1942777
+        },
+        {
+          "path": "art/character-skins/sheets-v2/misi_negra.png",
+          "bytes": 1914911
+        }
+      ]
+    },
+    "scripts": {
+      "files": 37,
+      "bytes": 137110,
+      "largest": [
+        {
+          "path": "scripts/qa/check-responsive.mjs",
+          "bytes": 10721
+        },
+        {
+          "path": "scripts/qa/check-minigames.mjs",
+          "bytes": 10661
+        },
+        {
+          "path": "scripts/propose-collectibles.mjs",
+          "bytes": 9497
+        },
+        {
+          "path": "scripts/rebalance-all-collectibles.mjs",
+          "bytes": 8987
+        },
+        {
+          "path": "scripts/package-character-skins.cjs",
+          "bytes": 8355
+        },
+        {
+          "path": "scripts/batch_clean_characters.cjs",
+          "bytes": 8025
+        },
+        {
+          "path": "scripts/editor-stage-sync.ts",
+          "bytes": 7845
+        },
+        {
+          "path": "scripts/finalize-collectible-layouts.mjs",
+          "bytes": 6759
+        },
+        {
+          "path": "scripts/qa/audit-project.mjs",
+          "bytes": 6230
+        },
+        {
+          "path": "scripts/build-collectible-layouts.mjs",
+          "bytes": 5915
+        },
+        {
+          "path": "scripts/qa/audit-art.mjs",
+          "bytes": 5374
+        },
+        {
+          "path": "scripts/prepare-stage-times.mjs",
+          "bytes": 4649
+        }
+      ]
+    },
+    "tests": {
+      "files": 161,
+      "bytes": 1087597,
+      "largest": [
+        {
+          "path": "tests/sella-canoe.test.ts",
+          "bytes": 42506
+        },
+        {
+          "path": "tests/world4-level3.test.ts",
+          "bytes": 38495
+        },
+        {
+          "path": "tests/aurora.test.ts",
+          "bytes": 34227
+        },
+        {
+          "path": "tests/world4-levels.test.ts",
+          "bytes": 30613
+        },
+        {
+          "path": "tests/oslo.test.ts",
+          "bytes": 29605
+        },
+        {
+          "path": "tests/nara.test.ts",
+          "bytes": 27656
+        },
+        {
+          "path": "tests/tokyo.test.ts",
+          "bytes": 26683
+        },
+        {
+          "path": "tests/minigames.test.ts",
+          "bytes": 26060
+        },
+        {
+          "path": "tests/world4-level2.test.ts",
+          "bytes": 23156
+        },
+        {
+          "path": "tests/museum.test.ts",
+          "bytes": 22559
+        },
+        {
+          "path": "tests/oxford.test.ts",
+          "bytes": 22270
+        },
+        {
+          "path": "tests/world3-levels.test.ts",
+          "bytes": 21112
+        }
+      ]
+    },
+    "reports": {
+      "files": 231,
+      "bytes": 52649463,
+      "largest": [
+        {
+          "path": "reports/ui-review/M4-N4.png",
+          "bytes": 2372767
+        },
+        {
+          "path": "reports/ui-review/M6-N2.png",
+          "bytes": 2073236
+        },
+        {
+          "path": "reports/ui-review/M2-N2.png",
+          "bytes": 1982346
+        },
+        {
+          "path": "reports/ui-review/M2-N4.png",
+          "bytes": 1975482
+        },
+        {
+          "path": "reports/ui-review/M4-N3.png",
+          "bytes": 1929942
+        },
+        {
+          "path": "reports/ui-review/M3-N2.png",
+          "bytes": 1877039
+        },
+        {
+          "path": "reports/ui-review/M7-N4.png",
+          "bytes": 1830458
+        },
+        {
+          "path": "reports/ui-review/M3-N3.png",
+          "bytes": 1790293
+        },
+        {
+          "path": "reports/ui-review/M4-N1.png",
+          "bytes": 1729863
+        },
+        {
+          "path": "reports/collectible-layouts.json",
+          "bytes": 1728419
+        },
+        {
+          "path": "reports/ui-review/M4-N2.png",
+          "bytes": 1670819
+        },
+        {
+          "path": "reports/ui-review/M3-N4.png",
+          "bytes": 1643469
+        }
+      ]
+    }
+  },
+  "publicGroups": {
+    "audio": {
+      "files": 43,
+      "bytes": 126503771
+    },
+    "assets/maps": {
+      "files": 42,
+      "bytes": 22701664
+    },
+    "assets/characters": {
+      "files": 84,
+      "bytes": 32016303
+    },
+    "assets/minigames": {
+      "files": 16,
+      "bytes": 1119606
+    }
+  },
+  "duplicatePublicAssets": [
+    [
+      {
+        "path": "public/audio/levels/.gitkeep",
+        "bytes": 0
+      },
+      {
+        "path": "public/audio/minigames/.gitkeep",
+        "bytes": 0
+      }
+    ]
+  ],
+  "images": [
+    {
+      "path": "public/assets/maps/overworld_master.jpg",
+      "bytes": 2212139,
+      "width": 4128,
+      "height": 2304,
+      "rgbaBytes": 38043648
+    },
+    {
+      "path": "public/assets/maps/world1.jpg",
+      "bytes": 504909,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world1level1.jpg",
+      "bytes": 357111,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world1level2.jpg",
+      "bytes": 334043,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world1level3.jpg",
+      "bytes": 376182,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world1level4.jpg",
+      "bytes": 368116,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world2level1.jpg",
+      "bytes": 372659,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world2level2.jpg",
+      "bytes": 497070,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world2level3.jpg",
+      "bytes": 363488,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world2level4.jpg",
+      "bytes": 339024,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world3level1.jpg",
+      "bytes": 356320,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world3level2.jpg",
+      "bytes": 505081,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world3level3.jpg",
+      "bytes": 429516,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world3level4.jpg",
+      "bytes": 499082,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world4level1.jpg",
+      "bytes": 436728,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world4level2.jpg",
+      "bytes": 415837,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world4level3.jpg",
+      "bytes": 281155,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world4level4.jpg",
+      "bytes": 512722,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world5level1.jpg",
+      "bytes": 329855,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world5level2.jpg",
+      "bytes": 314790,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world5level3.jpg",
+      "bytes": 406059,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world5level4.jpg",
+      "bytes": 339691,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world6level1.jpg",
+      "bytes": 335440,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world6level2.jpg",
+      "bytes": 613718,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world6level3.jpg",
+      "bytes": 475543,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world6level4.jpg",
+      "bytes": 347992,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world7level1.jpg",
+      "bytes": 574628,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world7level2.jpg",
+      "bytes": 562157,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world7level3.jpg",
+      "bytes": 672430,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world7level4.jpg",
+      "bytes": 544301,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world8level1.jpg",
+      "bytes": 360003,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world8level2.jpg",
+      "bytes": 327651,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world8level3.jpg",
+      "bytes": 550991,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world8level4.jpg",
+      "bytes": 357973,
+      "width": 1200,
+      "height": 896,
+      "rgbaBytes": 4300800
+    },
+    {
+      "path": "public/assets/maps/world2.jpg",
+      "bytes": 416863,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world3.jpg",
+      "bytes": 436498,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world4.jpg",
+      "bytes": 375650,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world5.jpg",
+      "bytes": 372723,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world6.jpg",
+      "bytes": 376293,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world7.jpg",
+      "bytes": 448463,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/maps/world8.jpg",
+      "bytes": 339806,
+      "width": 1376,
+      "height": 768,
+      "rgbaBytes": 4227072
+    },
+    {
+      "path": "public/assets/characters/adri_especial_sleep.webp",
+      "bytes": 86698,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_happy.png",
+      "bytes": 596770,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_move1.png",
+      "bytes": 553194,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_move2.png",
+      "bytes": 557671,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_normal.png",
+      "bytes": 548141,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_scary1.png",
+      "bytes": 631820,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_scary2.png",
+      "bytes": 634295,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_sleep.webp",
+      "bytes": 91646,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_happy.png",
+      "bytes": 707518,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_move1.png",
+      "bytes": 698909,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_move2.png",
+      "bytes": 675526,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_normal.png",
+      "bytes": 689485,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_scary1.png",
+      "bytes": 738299,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_scary2.png",
+      "bytes": 730212,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/adri_ssj_sleep.webp",
+      "bytes": 429870,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_sleep.webp",
+      "bytes": 79592,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_happy.png",
+      "bytes": 803747,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_move1.png",
+      "bytes": 743142,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_move2.png",
+      "bytes": 777064,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_negra_sleep.webp",
+      "bytes": 77770,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_normal.png",
+      "bytes": 683407,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_scary1.png",
+      "bytes": 752064,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_scary2.png",
+      "bytes": 779739,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/misi_sleep.webp",
+      "bytes": 107766,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_especial_sleep.webp",
+      "bytes": 86572,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_happy.png",
+      "bytes": 724729,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_hp_sleep.webp",
+      "bytes": 96668,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_move1.png",
+      "bytes": 713970,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_move2.png",
+      "bytes": 716348,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_normal.png",
+      "bytes": 652808,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_scary1.png",
+      "bytes": 700856,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_scary2.png",
+      "bytes": 703992,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/pao_sleep.webp",
+      "bytes": 106500,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_sleep.webp",
+      "bytes": 111334,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_blue_sleep.webp",
+      "bytes": 137972,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_happy.png",
+      "bytes": 852859,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_move1.png",
+      "bytes": 965818,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_move2.png",
+      "bytes": 958409,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_normal.png",
+      "bytes": 916826,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_scary1.png",
+      "bytes": 928837,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_scary2.png",
+      "bytes": 926756,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/characters/rony_sleep.webp",
+      "bytes": 154016,
+      "width": 1024,
+      "height": 1024,
+      "rgbaBytes": 4194304
+    },
+    {
+      "path": "public/assets/signs/popeye-pizzeria.webp",
+      "bytes": 126322,
+      "width": 1536,
+      "height": 572,
+      "rgbaBytes": 3514368
+    },
+    {
+      "path": "public/assets/toys/kamehameha-2223.webp",
+      "bytes": 216654,
+      "width": 1280,
+      "height": 640,
+      "rgbaBytes": 3276800
+    },
+    {
+      "path": "public/assets/drawings/coloring_page_1.jpg",
+      "bytes": 290942,
+      "width": 723,
+      "height": 1024,
+      "rgbaBytes": 2961408
+    },
+    {
+      "path": "public/assets/drawings/coloring_page_2.jpg",
+      "bytes": 328650,
+      "width": 723,
+      "height": 1024,
+      "rgbaBytes": 2961408
+    },
+    {
+      "path": "public/assets/drawings/coloring_page_3.jpg",
+      "bytes": 369259,
+      "width": 723,
+      "height": 1024,
+      "rgbaBytes": 2961408
+    },
+    {
+      "path": "public/assets/toys/elliot-et-1252.webp",
+      "bytes": 153386,
+      "width": 768,
+      "height": 960,
+      "rgbaBytes": 2949120
+    },
+    {
+      "path": "public/assets/toys/goku-948.webp",
+      "bytes": 153454,
+      "width": 768,
+      "height": 960,
+      "rgbaBytes": 2949120
+    },
+    {
+      "path": "public/assets/toys/hermione-113.webp",
+      "bytes": 191012,
+      "width": 768,
+      "height": 960,
+      "rgbaBytes": 2949120
+    },
+    {
+      "path": "public/assets/minigames/bodies.webp",
+      "bytes": 252588,
+      "width": 896,
+      "height": 704,
+      "rgbaBytes": 2523136
+    },
+    {
+      "path": "public/assets/minigames/previews/bombas.webp",
+      "bytes": 70048,
+      "width": 940,
+      "height": 440,
+      "rgbaBytes": 1654400
+    },
+    {
+      "path": "public/assets/minigames/previews/buscados.webp",
+      "bytes": 186516,
+      "width": 940,
+      "height": 440,
+      "rgbaBytes": 1654400
+    },
+    {
+      "path": "public/assets/minigames/previews/sota.webp",
+      "bytes": 71590,
+      "width": 940,
+      "height": 440,
+      "rgbaBytes": 1654400
+    },
+    {
+      "path": "public/assets/characters/adri_especial_happy.png",
+      "bytes": 184338,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/adri_especial_move1.png",
+      "bytes": 177627,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/adri_especial_move2.png",
+      "bytes": 175887,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/adri_especial_normal.png",
+      "bytes": 181330,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/adri_especial_scary1.png",
+      "bytes": 188572,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/adri_especial_scary2.png",
+      "bytes": 188582,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_happy.png",
+      "bytes": 150300,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_move1.png",
+      "bytes": 155774,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_move2.png",
+      "bytes": 155335,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_normal.png",
+      "bytes": 155861,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_scary1.png",
+      "bytes": 154325,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_bebe_scary2.png",
+      "bytes": 154337,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_happy.png",
+      "bytes": 200706,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_move1.png",
+      "bytes": 203132,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_move2.png",
+      "bytes": 203201,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_normal.png",
+      "bytes": 204394,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_scary1.png",
+      "bytes": 200041,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/misi_negra_scary2.png",
+      "bytes": 200036,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_happy.png",
+      "bytes": 179555,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_move1.png",
+      "bytes": 182623,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_move2.png",
+      "bytes": 182420,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_normal.png",
+      "bytes": 184936,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_scary1.png",
+      "bytes": 186532,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_especial_scary2.png",
+      "bytes": 186436,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_happy.png",
+      "bytes": 225146,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_move1.png",
+      "bytes": 227707,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_move2.png",
+      "bytes": 226084,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_normal.png",
+      "bytes": 226811,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_scary1.png",
+      "bytes": 227615,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/pao_hp_scary2.png",
+      "bytes": 227534,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_happy.png",
+      "bytes": 185178,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_move1.png",
+      "bytes": 183909,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_move2.png",
+      "bytes": 183897,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_normal.png",
+      "bytes": 186217,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_scary1.png",
+      "bytes": 179192,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_bebe_scary2.png",
+      "bytes": 179440,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_happy.png",
+      "bytes": 271717,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_move1.png",
+      "bytes": 264709,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_move2.png",
+      "bytes": 264593,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_normal.png",
+      "bytes": 266456,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_scary1.png",
+      "bytes": 262075,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/characters/rony_blue_scary2.png",
+      "bytes": 262128,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/icons/game-icon-512.png",
+      "bytes": 661867,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/icons/icon-512.png",
+      "bytes": 24686,
+      "width": 512,
+      "height": 512,
+      "rgbaBytes": 1048576
+    },
+    {
+      "path": "public/assets/toys/scarlet-witch-1034.webp",
+      "bytes": 47802,
+      "width": 333,
+      "height": 424,
+      "rgbaBytes": 564768
+    },
+    {
+      "path": "public/assets/minigames/faces-adri.webp",
+      "bytes": 45814,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-adri_especial.webp",
+      "bytes": 45572,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-adri_ssj.webp",
+      "bytes": 57520,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-misi.webp",
+      "bytes": 55764,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-misi_bebe.webp",
+      "bytes": 34908,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-misi_negra.webp",
+      "bytes": 30652,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-pao.webp",
+      "bytes": 42932,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-pao_especial.webp",
+      "bytes": 38998,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-pao_hp.webp",
+      "bytes": 35642,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-rony.webp",
+      "bytes": 63226,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-rony_bebe.webp",
+      "bytes": 38986,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/minigames/faces-rony_blue.webp",
+      "bytes": 48850,
+      "width": 896,
+      "height": 128,
+      "rgbaBytes": 458752
+    },
+    {
+      "path": "public/assets/icons/game-icon-192.png",
+      "bytes": 107727,
+      "width": 192,
+      "height": 192,
+      "rgbaBytes": 147456
+    },
+    {
+      "path": "public/assets/icons/icon-192.png",
+      "bytes": 6899,
+      "width": 192,
+      "height": 192,
+      "rgbaBytes": 147456
+    },
+    {
+      "path": "public/assets/icons/game-apple-touch-180.png",
+      "bytes": 86311,
+      "width": 180,
+      "height": 180,
+      "rgbaBytes": 129600
+    },
+    {
+      "path": "public/assets/favicon.png",
+      "bytes": 1898,
+      "width": 64,
+      "height": 64,
+      "rgbaBytes": 16384
+    }
+  ],
+  "largestSourceModules": [
+    {
+      "path": "src/levels/LevelBuilder.ts",
+      "lines": 17781
+    },
+    {
+      "path": "src/levels/world-01/level-03-stages.ts",
+      "lines": 6715
+    },
+    {
+      "path": "src/levels/world-01/level-01-stages.ts",
+      "lines": 6463
+    },
+    {
+      "path": "src/editor/LevelEditor.ts",
+      "lines": 4829
+    },
+    {
+      "path": "src/rendering/SpriteTextures.ts",
+      "lines": 4603
+    },
+    {
+      "path": "src/levels/world-01/level-02-stages.ts",
+      "lines": 2627
+    },
+    {
+      "path": "src/game/SceneManager.ts",
+      "lines": 1881
+    },
+    {
+      "path": "src/ui/OverworldMap.ts",
+      "lines": 1436
+    },
+    {
+      "path": "src/features/minigames/MinigameSession.ts",
+      "lines": 1351
+    },
+    {
+      "path": "src/levels/world-01/level-04-stages.ts",
+      "lines": 1337
+    },
+    {
+      "path": "src/levels/world-02/level-01-stages.ts",
+      "lines": 1323
+    },
+    {
+      "path": "src/ui/UIManager.ts",
+      "lines": 1237
+    }
+  ],
+  "runtimeUnreachableCandidates": [
+    "src/editor/ProjectStageSync.ts",
+    "src/levels/BakedStages.ts",
+    "src/rendering/ShadowTexelGrid.ts"
+  ],
+  "importAnalysisNote": "Candidates only: type imports are included; dev HTML injection and test/tool entry points are not rooted at main.ts. Do not delete based on this list.",
+  "editorSaved": {
+    "levels": 32,
+    "stages": 302
+  },
+  "music": {
+    "levels": 32,
+    "assignedLevels": 32,
+    "minigames": {
+      "sota": "/audio/minigames/minijuego1.mp3",
+      "bombas": "/audio/minigames/minijuego2.mp3",
+      "buscados": "/audio/minigames/minijuego3.mp3"
+    }
+  },
+  "timings": {
+    "stages": 320,
+    "minimum": 15,
+    "maximum": 420
+  },
+  "initialJavaScript": {
+    "modules": [
+      "dist/assets/index-C_AbxYAL.js",
+      "dist/assets/PinballLayout-C3MqCJJb.js",
+      "dist/assets/three-58oa2GqP.js",
+      "dist/assets/stage-index-lSM_bTDA.js",
+      "dist/assets/preload-helper-PPVm8Dsz.js"
+    ],
+    "bytes": 1403601,
+    "gzipBytes": 337205
+  },
+  "bundles": [
+    {
+      "path": "dist/assets/physics-B-hRpDW-.js",
+      "bytes": 2145490,
+      "gzipBytes": 784198
+    },
+    {
+      "path": "dist/assets/index-C_AbxYAL.js",
+      "bytes": 800559,
+      "gzipBytes": 182126
+    },
+    {
+      "path": "dist/assets/LevelBuilder-Dm--Z6gY.js",
+      "bytes": 637628,
+      "gzipBytes": 195579
+    },
+    {
+      "path": "dist/assets/three-58oa2GqP.js",
+      "bytes": 581428,
+      "gzipBytes": 148125
+    },
+    {
+      "path": "dist/assets/stages-07-01-Ct1pyXQq.js",
+      "bytes": 263218,
+      "gzipBytes": 54857
+    },
+    {
+      "path": "dist/assets/stages-07-03-CRz74JKs.js",
+      "bytes": 261403,
+      "gzipBytes": 48137
+    },
+    {
+      "path": "dist/assets/stages-08-03-B_o7kqat.js",
+      "bytes": 254047,
+      "gzipBytes": 44028
+    },
+    {
+      "path": "dist/assets/stages-08-01-B_EOwntC.js",
+      "bytes": 233864,
+      "gzipBytes": 41887
+    },
+    {
+      "path": "dist/assets/stages-07-04-DMD2yILL.js",
+      "bytes": 218071,
+      "gzipBytes": 31720
+    },
+    {
+      "path": "dist/assets/stages-07-02-BnsdRGaL.js",
+      "bytes": 176596,
+      "gzipBytes": 33411
+    },
+    {
+      "path": "dist/assets/editor-CEINQpu1.js",
+      "bytes": 174016,
+      "gzipBytes": 45812
+    },
+    {
+      "path": "dist/assets/stages-08-04-CWDAmVp0.js",
+      "bytes": 169524,
+      "gzipBytes": 32164
+    }
+  ]
+}

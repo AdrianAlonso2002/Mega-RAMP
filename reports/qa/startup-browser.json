@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "name": "intro",
+      "pass": true
+    },
+    {
+      "name": "main menu",
+      "pass": true
+    },
+    {
+      "name": "options",
+      "pass": true
+    },
+    {
+      "name": "character preview",
+      "pass": true
+    },
+    {
+      "name": "models and physics prepared on world map",
+      "pass": true
+    },
+    {
+      "name": "first level loaded from production bundle",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "scripts": [
+    "index-RMuyH58c.js",
+    "preload-helper-PPVm8Dsz.js",
+    "stage-index-CtjEe4Id.js",
+    "three-58oa2GqP.js",
+    "PinballLayout-C3MqCJJb.js",
+    "LevelBuilder-DhVVSvtn.js",
+    "KyotoModels-DT3LZd__.js",
+    "LondonRoutes-Cp1aeWTX.js",
+    "SellaRiver-A6Mu8Ukp.js",
+    "KyotoRoutes-BQGh837p.js",
+    "ToyPlanetArtwork-DIOHQGVj.js",
+    "CoastalFinale-BoBU23tw.js",
+    "AuroraDescent-DMGNMs-u.js",
+    "NaraRoutes-B3Rd2fPd.js",
+    "NorwayRoutes-CkP4DS7n.js",
+    "FjordRoutes-DO09Riqf.js",
+    "OsloHairpin-Da5PaFID.js",
+    "OsloRoutes-CTCTSgJI.js",
+    "RequestedStageUpdates-_VVRuRsw.js",
+    "FjordMechanics-OMiLDCBN.js",
+    "WheelTrainRoute-mkpbR5BC.js",
+    "PlazaFinale-DZFmdo8Y.js",
+    "MuseumRoutes-C3Cl9lZH.js",
+    "OxfordRoutes-D44KFSZ8.js",
+    "BigBenRoutes-CIpY4WGh.js",
+    "BikeCourse-d23qsqhT.js",
+    "TokyoRoutes-DaaaOYqA.js",
+    "CovadongaPath-DsfE52EO.js",
+    "OsakaRoutes-DH_QKZMw.js",
+    "physics-B-hRpDW-.js",
+    "stages-01-01-W6aLW7qm.js"
+  ],
+  "loading": [
+    {
+      "world": 1,
+      "level": 1,
+      "stage": 1,
+      "buildMs": 140.59999999962747,
+      "compileMs": 289.90000000037253,
+      "totalMs": 668.7000000011176,
+      "drawCalls": 162,
+      "geometries": 151,
+      "textures": 11,
+      "savedDecorationDraws": 0
+    }
+  ]
+}

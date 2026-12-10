@@ -1,3 +1,7 @@
+> Historial de revisiones. El estado actual y sus comprobaciones están en [auditoria-2026-12-09.md](auditoria-2026-12-09.md).
+>
+> Las capturas y los logs citados en este historial se retiraron durante la limpieza autorizada del 9 de diciembre de 2026. Las herramientas de comprobación se conservan para regenerarlos; los resultados JSON y las entradas de pruebas permanecen disponibles.
+
 # Revisión de las 104 pruebas fallidas
 
 Se han conservado los archivos de mundos y los JSON publicados desde el editor. No se han cambiado recorridos, coleccionables, dificultad ni físicas para satisfacer expectativas antiguas.

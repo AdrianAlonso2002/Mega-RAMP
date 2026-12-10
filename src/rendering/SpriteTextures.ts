@@ -3796,15 +3796,15 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
 
     // Dark rustic slate background
-    ctx.fillStyle = "#1e293b";
+    ctx.fillStyle = "#424c4b";
     ctx.fillRect(0, 0, 256, 256);
 
     // Natural interlocking slate slabs (4 quadrants of 128px)
     const slabs = [
-      { x: 4, y: 4, w: 120, h: 120, c: "#334155" },
-      { x: 132, y: 4, w: 120, h: 120, c: "#475569" },
-      { x: 4, y: 132, w: 120, h: 120, c: "#475569" },
-      { x: 132, y: 132, w: 120, h: 120, c: "#334155" }
+      { x: 4, y: 4, w: 120, h: 120, c: "#586563" },
+      { x: 132, y: 4, w: 120, h: 120, c: "#63716c" },
+      { x: 4, y: 132, w: 120, h: 120, c: "#63716c" },
+      { x: 132, y: 132, w: 120, h: 120, c: "#586563" }
     ];
 
     slabs.forEach(s => {
@@ -3815,9 +3815,9 @@ export class SpriteTextures {
 
       // Slate cleavage lines
       const sGrad = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h);
-      sGrad.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+      sGrad.addColorStop(0, "rgba(255, 255, 255, 0.10)");
       sGrad.addColorStop(0.5, "rgba(255, 255, 255, 0.02)");
-      sGrad.addColorStop(1, "rgba(0, 0, 0, 0.35)");
+      sGrad.addColorStop(1, "rgba(0, 0, 0, 0.14)");
       ctx.fillStyle = sGrad;
       ctx.beginPath();
       ctx.roundRect(s.x, s.y, s.w, s.h, 4);
@@ -3825,13 +3825,13 @@ export class SpriteTextures {
     });
 
     // Forest moss along the stone crevices
-    ctx.fillStyle = "rgba(77, 124, 15, 0.75)";
+    ctx.fillStyle = "rgba(86, 108, 61, 0.48)";
     ctx.fillRect(124, 0, 8, 256);
     ctx.fillRect(0, 124, 256, 8);
 
-    ctx.fillStyle = "#84cc16";
+    ctx.fillStyle = "#748255";
     ctx.beginPath();
-    ctx.arc(128, 128, 12, 0, Math.PI * 2);
+    ctx.arc(128, 128, 7, 0, Math.PI * 2);
     ctx.fill();
 
     return this.finalizeBlockTexture(canvas, key);
@@ -3923,11 +3923,11 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
 
     // Madrid granite adoquines sidewalk mortar
-    ctx.fillStyle = "#4b5563";
+    ctx.fillStyle = "#62666b";
     ctx.fillRect(0, 0, 256, 256);
 
     // Granite cobblestones in running bond (4 rows of 64px, cobblestone width 64px)
-    const tones = ["#9ca3af", "#cbd5e1", "#848d9a", "#b0b8c4"];
+    const tones = ["#aaaeb1", "#bac0c3", "#9da5aa", "#b0b5b8"];
     for (let row = 0; row < 4; row++) {
       const y = row * 64;
       const xOffset = (row % 2) * 32;
@@ -3942,9 +3942,9 @@ export class SpriteTextures {
 
         // Bevel lighting
         const grad = ctx.createLinearGradient(x + 2, y + 2, x + 62, y + 62);
-        grad.addColorStop(0, "rgba(255, 255, 255, 0.35)");
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.18)");
         grad.addColorStop(0.35, "rgba(255, 255, 255, 0.05)");
-        grad.addColorStop(1, "rgba(0, 0, 0, 0.25)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0.14)");
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.roundRect(x + 2, y + 2, 60, 60, 4);
@@ -3953,11 +3953,11 @@ export class SpriteTextures {
     }
 
     // Granite feldspar mineral specks
-    ctx.fillStyle = "#1f2937";
+    ctx.fillStyle = "#656e75";
     for (let i = 0; i < 16; i++) {
       ctx.fillRect((i * 47 + 10) % 256, (i * 31 + 15) % 256, 3, 3);
     }
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#d8dcdd";
     for (let i = 0; i < 16; i++) {
       ctx.fillRect((i * 59 + 25) % 256, (i * 41 + 8) % 256, 2, 2);
     }
@@ -4051,14 +4051,14 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
 
     // Ultra-lush emerald green alpine turf
-    ctx.fillStyle = "#16a34a";
+    ctx.fillStyle = "#43894c";
     ctx.fillRect(0, 0, 256, 256);
 
     // Natural undulating lawn turf variation (seamless periodic waves)
     for (let y = 0; y < 256; y += 32) {
       for (let x = 0; x < 256; x += 32) {
         const factor = Math.sin((x * Math.PI * 4) / 256) * Math.cos((y * Math.PI * 4) / 256);
-        ctx.fillStyle = factor > 0 ? "rgba(34, 197, 94, 0.45)" : "rgba(21, 128, 61, 0.4)";
+        ctx.fillStyle = factor > 0 ? "rgba(112, 160, 76, 0.20)" : "rgba(43, 107, 66, 0.18)";
         ctx.beginPath();
         ctx.arc(x + 16, y + 16, 18, 0, Math.PI * 2);
         ctx.fill();
@@ -4066,7 +4066,7 @@ export class SpriteTextures {
     }
 
     // Delicate alpine clover and microscopic wildflower blossoms
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.fillStyle = "rgba(246, 245, 215, 0.65)";
     const blossoms = [
       { x: 40, y: 50 }, { x: 190, y: 70 }, { x: 110, y: 170 }, { x: 220, y: 210 }
     ];
@@ -4158,18 +4158,18 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
 
     // Pristine winter snow blanket
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = "#edf2f5";
     ctx.fillRect(0, 0, 256, 256);
 
     // Victorian flagstones showing through snow (seamless 128px quadrants)
-    ctx.fillStyle = "rgba(203, 213, 225, 0.55)";
+    ctx.fillStyle = "rgba(188, 201, 216, 0.32)";
     ctx.beginPath();
     ctx.roundRect(16, 16, 96, 96, 8);
     ctx.roundRect(144, 144, 96, 96, 8);
     ctx.fill();
 
     // Soft blue snow drift shadows
-    ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+    ctx.fillStyle = "rgba(190, 210, 230, 0.26)";
     ctx.beginPath();
     ctx.arc(64, 192, 48, 0, Math.PI * 2);
     ctx.arc(192, 64, 48, 0, Math.PI * 2);

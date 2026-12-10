@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {DecalGeometry} from 'three/addons/geometries/DecalGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {decorationHasCollision} from '../levels/DecorationCollision';
 import type {LevelData} from '../levels/LevelTypes';
 import type {GraphicsQuality} from './GraphicsQuality';
 
@@ -38,10 +40,30 @@ export class ContactShadows {
     this.group.name='visual-contact-shadows';this.group.userData.graphicsOnly=true;this.group.add(this.staticShadows,this.playerShadow);
   }
   bind(data:LevelData,root:THREE.Group,receivers:THREE.Mesh[],deferStatic=false):void {this.clear();this.deferredStatic=deferStatic;this.data=data;this.levelRoot=root;this.receivers=receivers.filter(m=>m.geometry.getAttribute('position').count<=60000);this.buildStatic();}
+  bindPreview(data:LevelData,root:THREE.Group):void {
+    const receivers:THREE.Mesh[]=[];
+    root.traverse(node=>{
+      if(!(node instanceof THREE.Mesh))return;
+      const object=data.objects[node.userData.objectIndex];
+      if(!object)return;
+      if(['platform','ramp','cylinder'].includes(object.type)||
+        (object.type==='decoration'&&decorationHasCollision(object)))receivers.push(node);
+    });
+    this.bind(data,root,receivers,true);
+  }
   setQuality(quality:GraphicsQuality):void {if(this.quality===quality) return;this.quality=quality;this.buildStatic();}
   private hit(origin:THREE.Vector3,maxDistance:number,exclude?:Set<THREE.Object3D>):THREE.Intersection|undefined {
     this.ray.set(origin,this.normal.set(0,-1,0));this.ray.far=maxDistance;
-    return this.ray.intersectObjects(exclude ? this.receivers.filter(m=>!exclude.has(m)):this.receivers,false).find(h=>h.face&&h.face.normal.y>-.8);
+    return this.ray.intersectObjects(exclude ? this.receivers.filter(m=>!exclude.has(m)):this.receivers,false).find(hit=>{
+      if(!hit.face)return false;
+      const mesh=hit.object as THREE.Mesh;
+      let transform=mesh.matrixWorld;
+      if(mesh instanceof THREE.InstancedMesh&&hit.instanceId!==undefined){
+        mesh.getMatrixAt(hit.instanceId,this.instanceMatrix);
+        transform=this.instanceMatrix.premultiply(transform);
+      }
+      return this.normal.copy(hit.face.normal).applyNormalMatrix(this.normalMatrix.getNormalMatrix(transform)).y>.25;
+    });
   }
   private project(hit:THREE.Intersection,width:number,depth:number):THREE.BufferGeometry {
     let receiver=hit.object as THREE.Mesh;
@@ -101,7 +123,25 @@ export class ContactShadows {
       if(Math.max(size.x,size.z)>18||Math.min(size.x,size.z)<.3) continue;
       const excluded=new Set<THREE.Object3D>();node.traverse(n=>excluded.add(n));centre.y=bounds.min.y+.08;
       const hit=this.hit(centre,.65,excluded);if(!hit) continue;
-      const shadow=new THREE.Mesh(this.project(hit,Math.max(1,size.x*1.3),Math.max(1,size.z*1.3)),this.objectMaterial);shadow.renderOrder=1;this.staticShadows.add(shadow);count++;
+      const patch=this.project(hit,Math.max(1,size.x*1.3),Math.max(1,size.z*1.3));
+      if(!patch.getAttribute('position').count){patch.dispose();continue;}
+      const shadow=new THREE.Mesh(patch,this.objectMaterial);shadow.renderOrder=1;this.staticShadows.add(shadow);count++;
+    }
+    // Keep distant patches independently cullable. Each cell has one transparent draw.
+    const cells=new Map<string,THREE.Mesh[]>();
+    for(const node of this.staticShadows.children){
+      const mesh=node as THREE.Mesh, center=mesh.geometry.boundingSphere!.center;
+      const key=Math.floor(center.x/24)+','+Math.floor(center.y/24)+','+Math.floor(center.z/24);
+      const cell=cells.get(key);
+      if(cell)cell.push(mesh);else cells.set(key,[mesh]);
+    }
+    for(const cell of cells.values()){
+      if(cell.length<2)continue;
+      const geometry=mergeGeometries(cell.map(mesh=>mesh.geometry));
+      if(!geometry)continue;
+      for(const mesh of cell){mesh.removeFromParent();mesh.geometry.dispose();}
+      const mesh=new THREE.Mesh(geometry,this.objectMaterial);
+      mesh.renderOrder=1;this.staticShadows.add(mesh);
     }
   }
   clear():void {

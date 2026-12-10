@@ -1,4 +1,5 @@
 import {bindMenuSounds} from './MenuSounds';
+import {version as APP_VERSION} from '../../package.json';
 import type {MinigameHub} from '../features/minigames/MinigameHub';
 import {miniBallHint} from '../features/minigames/MinigameData';
 import { assetUrl } from "../core/AssetUrl";
@@ -32,6 +33,7 @@ export interface UICallbacks {
   onNextStage: () => void;
   onReturnToMenu: () => void;
   onFinale?:()=>void;
+  onLeaveLevel?:()=>void;
   onChangeBGM?: (trackId: string) => void;
   onChangeBackground?: (skyThemeId: string) => void;
   onQualityChange?: (quality: "low" | "medium" | "high") => void;
@@ -39,6 +41,7 @@ export interface UICallbacks {
 }
 
 export class UIManager {
+  getFrameFPS(): number | null { return this.characterPreview?.getFrameFPS() ?? this.minigameHub?.getFrameFPS() ?? null; }
   private minigameHub:MinigameHub|null=null;
   private readonly loadingTips=new LoadingTipPicker();
   private readonly root: HTMLElement;
@@ -259,7 +262,7 @@ export class UIManager {
               ${menuIcon('gear')}<span class="menu-action-copy"><strong>Opciones</strong></span>
             </button>
           </nav>
-          <div class="title-panel-footer"><span>MEGA RAMP</span><span>Versión 1.0.0</span></div>
+          <div class="title-panel-footer"><span>MEGA RAMP</span><span>Versión ${APP_VERSION}</span></div>
         </div>
         </div>
       </section>
@@ -856,6 +859,7 @@ export class UIManager {
         cancelAnimationFrame(this.confettiAnimationId);
         this.confettiAnimationId = null;
       }
+      this.callbacks.onLeaveLevel?.();
       this.showScreen(finalLevel?"game-clear":"level-select");
     });
   }

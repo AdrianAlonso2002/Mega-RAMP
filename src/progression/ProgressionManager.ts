@@ -100,7 +100,7 @@ export class ProgressionManager {
     this.data=next;this.collectedIds.clear();this.recoveryPayload=undefined;this.storageWarning='';
     this.resetSeenNodes();
   }
-  importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();this.initializeMinigameRewards();this.initializeSkinNotices();}
+  importBackup(text:string):void{const next=readProgressBackup(text);localStorage.setItem(STORAGE_KEY,JSON.stringify(next));this.data=next;this.collectedIds.clear();this.storageWarning='';this.initializeMinigameRewards();this.initializeSkinNotices();this.resetSeenNodes();}
   getFinalSummary(){
     let completedLevels=0,recordedLevels=0,bestTime=0,collectibles=0,clears=0;
     for(let world=1;world<=8;world++)for(let level=1;level<=4;level++){
@@ -571,7 +571,10 @@ export class ProgressionManager {
     try {
       if (typeof localStorage !== "undefined") {
         const raw = localStorage.getItem("mega-ramp-seen-nodes");
-        if (raw) return JSON.parse(raw) as string[];
+        if (raw) {
+          const seen:unknown=JSON.parse(raw);
+          if(Array.isArray(seen)&&seen.every(node=>typeof node==='string'&&/^w[1-8](-l[1-4])?$/.test(node)))return [...new Set(seen)];
+        }
       }
       return this.seenNodesMemory;
     } catch {

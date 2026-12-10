@@ -1,0 +1,1016 @@
+[
+  {
+    "checks": [
+      {
+        "name": "Fresh save has no editor or unlocked stages",
+        "pass": true
+      },
+      {
+        "name": "Physics remains deferred on entry",
+        "pass": true
+      },
+      {
+        "name": "Reset asks for confirmation",
+        "pass": true
+      },
+      {
+        "name": "Import via Options restores independent records and medals",
+        "pass": true
+      },
+      {
+        "name": "Character preview releases all owned geometry/materials, cycle 0",
+        "pass": true,
+        "details": {
+          "owned": 19,
+          "released": 19
+        }
+      },
+      {
+        "name": "World map mounts a single map",
+        "pass": true
+      },
+      {
+        "name": "Preview ready sota cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition sota",
+        "pass": true
+      },
+      {
+        "name": "Preview ready bombas cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition bombas",
+        "pass": true
+      },
+      {
+        "name": "Preview ready buscados cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition buscados",
+        "pass": true
+      },
+      {
+        "name": "Menu cycles leave no stale canvas",
+        "pass": true
+      },
+      {
+        "name": "Character preview releases all owned geometry/materials, cycle 1",
+        "pass": true,
+        "details": {
+          "owned": 19,
+          "released": 19
+        }
+      },
+      {
+        "name": "World map mounts a single map",
+        "pass": true
+      },
+      {
+        "name": "Preview ready sota cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition sota",
+        "pass": true
+      },
+      {
+        "name": "Preview ready bombas cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition bombas",
+        "pass": true
+      },
+      {
+        "name": "Preview ready buscados cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition buscados",
+        "pass": true
+      },
+      {
+        "name": "Menu cycles leave no stale canvas",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,1,1,1",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,5,2,9",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,6,1,4",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,8,4,10",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,1,1,1",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,5,2,9",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,6,1,4",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,8,4,10",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Repeated visit has stable geometry 1-1-1",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "1-1-1",
+            "geometries": 7,
+            "textures": 11,
+            "programs": 13,
+            "cache": {
+              "textures": 8,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "1-1-1",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 5-2-9",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "5-2-9",
+            "geometries": 7,
+            "textures": 16,
+            "programs": 13,
+            "cache": {
+              "textures": 11,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "5-2-9",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 6-1-4",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "6-1-4",
+            "geometries": 7,
+            "textures": 21,
+            "programs": 13,
+            "cache": {
+              "textures": 14,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "6-1-4",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 8-4-10",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "8-4-10",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "8-4-10",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Collected-item caches remain bounded",
+        "pass": true
+      }
+    ],
+    "errors": [],
+    "resources": [
+      {
+        "round": 0,
+        "stage": "1-1-1",
+        "geometries": 7,
+        "textures": 11,
+        "programs": 13,
+        "cache": {
+          "textures": 8,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "5-2-9",
+        "geometries": 7,
+        "textures": 16,
+        "programs": 13,
+        "cache": {
+          "textures": 11,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "6-1-4",
+        "geometries": 7,
+        "textures": 21,
+        "programs": 13,
+        "cache": {
+          "textures": 14,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "8-4-10",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "1-1-1",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "5-2-9",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "6-1-4",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "8-4-10",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      }
+    ],
+    "loading": [
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 110.5,
+        "compileMs": 295.3000000002794,
+        "totalMs": 594.2000000001863,
+        "drawCalls": 134,
+        "geometries": 123,
+        "textures": 11,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 2,
+        "stage": 9,
+        "buildMs": 134.79999999981374,
+        "compileMs": 114,
+        "totalMs": 337.1999999997206,
+        "drawCalls": 24,
+        "geometries": 27,
+        "textures": 17,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 6,
+        "level": 1,
+        "stage": 4,
+        "buildMs": 473.60000000009313,
+        "compileMs": 123.59999999962747,
+        "totalMs": 697.5,
+        "drawCalls": 38,
+        "geometries": 38,
+        "textures": 23,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 8,
+        "level": 4,
+        "stage": 10,
+        "buildMs": 348,
+        "compileMs": 73.3000000002794,
+        "totalMs": 513.7000000001863,
+        "drawCalls": 52,
+        "geometries": 46,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 22.800000000279397,
+        "compileMs": 73,
+        "totalMs": 138.40000000037253,
+        "drawCalls": 130,
+        "geometries": 124,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 2,
+        "stage": 9,
+        "buildMs": 92.5,
+        "compileMs": 54.89999999990687,
+        "totalMs": 192.70000000018626,
+        "drawCalls": 24,
+        "geometries": 27,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 6,
+        "level": 1,
+        "stage": 4,
+        "buildMs": 437.10000000009313,
+        "compileMs": 59.700000000186265,
+        "totalMs": 535.7000000001863,
+        "drawCalls": 38,
+        "geometries": 38,
+        "textures": 28,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 8,
+        "level": 4,
+        "stage": 10,
+        "buildMs": 294,
+        "compileMs": 49.60000000009313,
+        "totalMs": 394,
+        "drawCalls": 52,
+        "geometries": 46,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      }
+    ],
+    "viewport": {
+      "width": 1366,
+      "height": 726
+    },
+    "renderer": "Headless Chrome SwiftShader; not physical-device GPU performance",
+    "consoleErrors": []
+  },
+  {
+    "checks": [
+      {
+        "name": "Fresh save has no editor or unlocked stages",
+        "pass": true
+      },
+      {
+        "name": "Physics remains deferred on entry",
+        "pass": true
+      },
+      {
+        "name": "Reset asks for confirmation",
+        "pass": true
+      },
+      {
+        "name": "Import via Options restores independent records and medals",
+        "pass": true
+      },
+      {
+        "name": "Character preview releases all owned geometry/materials, cycle 0",
+        "pass": true,
+        "details": {
+          "owned": 19,
+          "released": 19
+        }
+      },
+      {
+        "name": "World map mounts a single map",
+        "pass": true
+      },
+      {
+        "name": "Preview ready sota cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition sota",
+        "pass": true
+      },
+      {
+        "name": "Preview ready bombas cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition bombas",
+        "pass": true
+      },
+      {
+        "name": "Preview ready buscados cycle 0",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition buscados",
+        "pass": true
+      },
+      {
+        "name": "Menu cycles leave no stale canvas",
+        "pass": true
+      },
+      {
+        "name": "Character preview releases all owned geometry/materials, cycle 1",
+        "pass": true,
+        "details": {
+          "owned": 19,
+          "released": 19
+        }
+      },
+      {
+        "name": "World map mounts a single map",
+        "pass": true
+      },
+      {
+        "name": "Preview ready sota cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition sota",
+        "pass": true
+      },
+      {
+        "name": "Preview ready bombas cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition bombas",
+        "pass": true
+      },
+      {
+        "name": "Preview ready buscados cycle 1",
+        "pass": true
+      },
+      {
+        "name": "Minigame starts behind completed transition buscados",
+        "pass": true
+      },
+      {
+        "name": "Menu cycles leave no stale canvas",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,1,1,1",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,5,2,9",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,6,1,4",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 0,8,4,10",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,1,1,1",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,5,2,9",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,6,1,4",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Ready before gameplay 1,8,4,10",
+        "pass": true
+      },
+      {
+        "name": "Completed level releases stage before map or credits",
+        "pass": true
+      },
+      {
+        "name": "Repeated visit has stable geometry 1-1-1",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "1-1-1",
+            "geometries": 7,
+            "textures": 11,
+            "programs": 13,
+            "cache": {
+              "textures": 8,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "1-1-1",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 5-2-9",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "5-2-9",
+            "geometries": 7,
+            "textures": 16,
+            "programs": 13,
+            "cache": {
+              "textures": 11,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "5-2-9",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 6-1-4",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "6-1-4",
+            "geometries": 7,
+            "textures": 21,
+            "programs": 13,
+            "cache": {
+              "textures": 14,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "6-1-4",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Repeated visit has stable geometry 8-4-10",
+        "pass": true,
+        "details": {
+          "first": {
+            "round": 0,
+            "stage": "8-4-10",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          },
+          "second": {
+            "round": 1,
+            "stage": "8-4-10",
+            "geometries": 7,
+            "textures": 26,
+            "programs": 13,
+            "cache": {
+              "textures": 17,
+              "coloring": 0,
+              "portraits": 23,
+              "eyes": 12
+            }
+          }
+        }
+      },
+      {
+        "name": "Collected-item caches remain bounded",
+        "pass": true
+      }
+    ],
+    "errors": [],
+    "resources": [
+      {
+        "round": 0,
+        "stage": "1-1-1",
+        "geometries": 7,
+        "textures": 11,
+        "programs": 13,
+        "cache": {
+          "textures": 8,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "5-2-9",
+        "geometries": 7,
+        "textures": 16,
+        "programs": 13,
+        "cache": {
+          "textures": 11,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "6-1-4",
+        "geometries": 7,
+        "textures": 21,
+        "programs": 13,
+        "cache": {
+          "textures": 14,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 0,
+        "stage": "8-4-10",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "1-1-1",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "5-2-9",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "6-1-4",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      },
+      {
+        "round": 1,
+        "stage": "8-4-10",
+        "geometries": 7,
+        "textures": 26,
+        "programs": 13,
+        "cache": {
+          "textures": 17,
+          "coloring": 0,
+          "portraits": 23,
+          "eyes": 12
+        }
+      }
+    ],
+    "loading": [
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 68.6999999997206,
+        "compileMs": 93.10000000009313,
+        "totalMs": 286.60000000009313,
+        "drawCalls": 134,
+        "geometries": 123,
+        "textures": 11,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 2,
+        "stage": 9,
+        "buildMs": 131.79999999981374,
+        "compileMs": 65.29999999981374,
+        "totalMs": 273.5,
+        "drawCalls": 24,
+        "geometries": 27,
+        "textures": 17,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 6,
+        "level": 1,
+        "stage": 4,
+        "buildMs": 523.2000000001863,
+        "compileMs": 66.20000000018626,
+        "totalMs": 697.7999999998137,
+        "drawCalls": 38,
+        "geometries": 38,
+        "textures": 23,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 8,
+        "level": 4,
+        "stage": 10,
+        "buildMs": 376.89999999990687,
+        "compileMs": 60.39999999990687,
+        "totalMs": 528.8000000002794,
+        "drawCalls": 52,
+        "geometries": 46,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 1,
+        "level": 1,
+        "stage": 1,
+        "buildMs": 22.5,
+        "compileMs": 70.5,
+        "totalMs": 147.39999999990687,
+        "drawCalls": 131,
+        "geometries": 124,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 5,
+        "level": 2,
+        "stage": 9,
+        "buildMs": 103.8000000002794,
+        "compileMs": 59.299999999813735,
+        "totalMs": 209.5,
+        "drawCalls": 24,
+        "geometries": 27,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 6,
+        "level": 1,
+        "stage": 4,
+        "buildMs": 608.7000000001863,
+        "compileMs": 57.39999999990687,
+        "totalMs": 721.6000000000931,
+        "drawCalls": 38,
+        "geometries": 38,
+        "textures": 28,
+        "savedDecorationDraws": 0
+      },
+      {
+        "world": 8,
+        "level": 4,
+        "stage": 10,
+        "buildMs": 303.90000000037253,
+        "compileMs": 74.1999999997206,
+        "totalMs": 415.10000000009313,
+        "drawCalls": 52,
+        "geometries": 46,
+        "textures": 27,
+        "savedDecorationDraws": 0
+      }
+    ],
+    "viewport": {
+      "width": 780,
+      "height": 360
+    },
+    "renderer": "Headless Chrome SwiftShader; not physical-device GPU performance",
+    "consoleErrors": []
+  }
+]
