@@ -81,7 +81,7 @@ export class UIManager {
   showScreen(screen: GameScreen): void {
     if(this.destroyed)return;
     // Test/render-only consumers can keep using the synchronous screen renderer.
-    if(!this.clouds){this.renderScreen(screen);return;}
+    if(!this.clouds){this.renderScreen(screen);this.root.inert=false;this.root.removeAttribute('inert');return;}
     const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options','minigames','game-clear'];
     const initial=this.displayedScreen===undefined;
     const characterReturn=screen==='pause'&&this.displayedScreen==='character-select';
@@ -107,6 +107,8 @@ export class UIManager {
       return;
     }
     this.renderScreen(screen);
+    this.root.inert=false;
+    this.root.removeAttribute('inert');
   }
 
   async prepareEditor(prepare:()=>Promise<void>):Promise<void>{
@@ -327,7 +329,7 @@ export class UIManager {
 
   beginStageTransition():void {
     // Keep the victory view in place for the short swap; never insert the level loading cover.
-    this.state.screen='loading';this.audio.updateRoll(0);this.root.setAttribute('aria-busy','true');
+    this.state.screen='loading';this.audio.updateRoll(0);this.root.inert=true;this.root.setAttribute('aria-busy','true');
     this.root.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{button.disabled=true;});
   }
 

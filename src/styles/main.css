@@ -685,9 +685,12 @@ button:active {
 
 @media (max-width: 960px) {
   .char-screen {
+    justify-content: flex-start;
+    align-items: stretch;
     overflow-y: auto;
     height: auto;
     min-height: 100vh;
+    min-height: 100dvh;
   }
   .char-screen-layout {
     flex-direction: column;

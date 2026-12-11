@@ -16,9 +16,10 @@ function setup(){
   const screen=makeNode(),panel=makeNode(),entry=makeNode(),play=makeNode(),avatar=makeNode(),backdrop=makeNode();
   let writes=0,html='';
   const root={
+    inert:false,
     get innerHTML(){return html;},set innerHTML(value:string){html=value;writes++;panel.inert=value.includes('inert aria-hidden="true"');},
     querySelector:(selector:string)=>({'#btn-enter-menu':html.includes('id="btn-enter-menu"')?entry:null,'#btn-world-select':play,'.title-screen-refined':screen,'.title-menu-panel':panel,'#title-char-avatar':avatar,'.menu-landscape':backdrop}[selector]??null),
-    querySelectorAll:()=>[],removeAttribute:vi.fn(),remove:vi.fn(),
+    querySelectorAll:()=>[],removeAttribute:vi.fn(),setAttribute:vi.fn(),remove:vi.fn(),
   };
   const ui=Object.create(UIManager.prototype) as any;
   Object.assign(ui,{root,state,audio,titleEntered:false,progression:{getSelectedSkin:()=> 'normal',isSkinUnlocked:()=>true,isAdmin:()=>false},overworldMap:null,characterPreview:null,charSelectOrigin:'title'});
@@ -47,6 +48,15 @@ describe('First website entry',()=>{
     const f=setup();f.ui.showScreen('title');f.ui.enterTitleMenu();f.ui.showScreen('gameplay');vi.advanceTimersByTime(1000);expect(f.play.focus).not.toHaveBeenCalled();
     vi.stubGlobal('window',{matchMedia:()=>({matches:true})});
     const reduced=setup();reduced.ui.showScreen('title');reduced.ui.enterTitleMenu();vi.advanceTimersByTime(0);expect(reduced.play.focus).toHaveBeenCalledOnce();
+  });
+
+  it('disables the victory screen during a stage swap and restores interaction on the next screen',()=>{
+    const f=setup();f.ui.displayedScreen='victory';f.ui.beginStageTransition();
+    expect(f.root.inert).toBe(true);
+    expect(f.root.setAttribute).toHaveBeenCalledWith('aria-busy','true');
+    f.ui.showScreen('gameplay');
+    expect(f.root.inert).toBe(false);
+    expect(f.root.removeAttribute).toHaveBeenCalledWith('inert');
   });
 });
 
