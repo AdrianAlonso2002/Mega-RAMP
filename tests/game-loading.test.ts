@@ -12,6 +12,7 @@ beforeEach(()=>{
   vi.useFakeTimers();
   vi.stubGlobal('requestAnimationFrame',(callback:FrameRequestCallback)=>setTimeout(()=>callback(0),0));
   vi.spyOn(SpriteTextures,'waitForCharacterSkin').mockResolvedValue();
+  vi.spyOn(SpriteTextures,'prepareCharacterAvatar').mockResolvedValue({} as HTMLCanvasElement);
   vi.spyOn(SpriteTextures,'prepareLevelAssets').mockResolvedValue();
 });
 afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
@@ -20,8 +21,8 @@ function setup(){
   const game=Object.create(Game.prototype) as any,state=new GameState();
   state.selectedCharacter='pao';state.selectedSkin='hp';
   const ui={showLevelLoading:vi.fn(()=>{state.screen='loading';}),beginStageTransition:vi.fn(()=>{state.screen='loading';}),showScreen:vi.fn(screen=>{state.screen=screen;}),showLoadingError:vi.fn()};
-  const scenes={scene:new THREE.Scene(),prepareLevel:vi.fn(async()=>{}),loadStage:vi.fn(async()=>{}),loadCustomLevel:vi.fn(),applyLevelEnvironment:vi.fn(async()=>{}),beginStageIntro:vi.fn()};
-  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn()},touchControls:{setVisible:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{}),object:{info:{render:{calls:0},memory:{geometries:0,textures:0}}}},camera:{object:{}},editor:null});
+  const scenes={scene:new THREE.Scene(),prepareLevel:vi.fn(async()=>{}),loadStage:vi.fn(async()=>{}),loadCustomLevel:vi.fn(),applyLevelEnvironment:vi.fn(async()=>{}),beginStageIntro:vi.fn(),cleanupCurrentStage:vi.fn()};
+  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn(),setSpectatorMode:vi.fn()},touchControls:{setVisible:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{}),object:{info:{render:{calls:0},memory:{geometries:0,textures:0}}}},camera:{object:{}},editor:null});
   return {game,state,ui,scenes};
 }
 describe('Game entry is covered until ready',()=>{

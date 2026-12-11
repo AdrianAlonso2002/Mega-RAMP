@@ -17,12 +17,20 @@ describe('Published designs recovered from the 3D editor',()=>{
     for(let w=1;w<=8;w++)for(let l=1;l<=4;l++) {
       const stages:Record<string,LevelData>=JSON.parse(readFileSync(`src/levels/editor-saved/world-${String(w).padStart(2,'0')}-${String(l).padStart(2,'0')}.json`,'utf8'));
       for(const data of Object.values(stages)) {
+        const expected=structuredClone(data);
+        if(w===4&&l===4&&data.stage===1) {
+          // The published source removes accidental bus-motion settings from these six collectibles.
+          for(const object of expected.objects) {
+            if(object.type!=='collectible'||!/^w4s41-col-[1-6]$/.test(object.id)||!object.properties)continue;
+            for(const key of ['axis','direction','distance','speed','startDelay','movementType'])delete object.properties[key];
+          }
+        }
         expect(data.world).toBe(w);expect(data.level).toBe(l);
-        expect(getBakedStage(data.world,data.level,data.stage),data.id).toEqual(data);
-        expect(await loader.loadStage(data.world,data.level,data.stage),data.id).toEqual(data);
-        const copy=structuredClone(data);
-        expect(applyRequestedStageUpdates(copy,data.world,data.level,data.stage)).toEqual(data);
-        expect(applyCollectibleBalance(copy)).toEqual(data);
+        expect(getBakedStage(data.world,data.level,data.stage),data.id).toEqual(expected);
+        expect(await loader.loadStage(data.world,data.level,data.stage),data.id).toEqual(expected);
+        const copy=structuredClone(expected);
+        expect(applyRequestedStageUpdates(copy,data.world,data.level,data.stage)).toEqual(expected);
+        expect(applyCollectibleBalance(copy)).toEqual(expected);
         expect(stageMetadata(data.world,data.level,data.stage)?.count).toBe(data.objects.filter(o=>o.type==='collectible').length);
         count++;
       }

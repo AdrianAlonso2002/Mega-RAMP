@@ -5,7 +5,10 @@ import {
   type Token,
 } from "../src/features/minigames/ArcadeGames";
 import { MinigameSession } from "../src/features/minigames/MinigameSession";
-import { applyBallFinish } from "../src/features/rewards/BallAppearance";
+import {
+  applyBallFinish,
+  BALL_FINISH_APPEARANCE,
+} from "../src/features/rewards/BallAppearance";
 import { BALL_FINISHES } from "../src/features/rewards/Medals";
 import { MeshPhongMaterial } from "three";
 
@@ -146,15 +149,16 @@ describe("One wanted layout on every screen", () => {
   });
 });
 
-it("keeps coloured balls translucent but more visible and restores clear appearance", () => {
+it("uses texture-baked coloured finishes and restores the translucent clear appearance", () => {
   const m = new MeshPhongMaterial({ transparent: true });
-  const colors = new Set<number>();
+  const colors = new Set<string>();
   for (const finish of BALL_FINISHES.filter((f) => f !== "clear")) {
     applyBallFinish(m, finish);
-    colors.add(m.color.getHex());
+    colors.add(BALL_FINISH_APPEARANCE[finish].tint);
     expect(m.transparent).toBe(true);
-    expect(m.opacity).toBeGreaterThan(0.55);
-    expect(m.opacity).toBeLessThan(0.8);
+    expect(m.opacity).toBe(1);
+    expect(m.color.getHex()).toBe(0xffffff);
+    expect(m.userData.ballFinish).toBe(finish);
   }
   expect(colors.size).toBe(7);
   applyBallFinish(m, "clear");

@@ -1,7 +1,7 @@
 import { AUDIO_MIX } from "../src/audio/AudioMix";
 import {afterEach,describe,expect,it,vi} from 'vitest';
 
-afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.restoreAllMocks();});
 async function setup(suspended=false) {
   vi.resetModules();
   const handlers=new Map<string,(event:{isTrusted:boolean})=>void>(),add=vi.fn((name:string,handler:(event:{isTrusted:boolean})=>void)=>handlers.set(name,handler));
@@ -17,17 +17,18 @@ async function setup(suspended=false) {
   const interval=vi.fn(()=>1),clearInterval=vi.fn();
   const media:FakeAudio[]=[];
   class FakeAudio {
-    paused=true;ended=false;loop=false;preload='';volume=1;currentTime=0;
+    paused=true;ended=false;loop=false;preload='';volume=1;currentTime=0;error:MediaError|null=null;networkState=1;
     events=new Map<string,()=>void>();
     addEventListener=(name:string,callback:()=>void)=>{this.events.set(name,callback);};
-    play=vi.fn(()=>{this.paused=false;return Promise.resolve();});
+    load=vi.fn();removeAttribute=vi.fn();
+    play=vi.fn(()=>{this.paused=false;this.ended=false;return Promise.resolve();});
     pause=vi.fn(()=>{this.paused=true;});
     constructor(readonly src:string){media.push(this);}
   }
   vi.stubGlobal('Audio',FakeAudio);
   vi.stubGlobal('window',{AudioContext:FakeContext,addEventListener:add,setInterval:interval,clearInterval});
   const visibility={hidden:false,addEventListener:add};vi.stubGlobal('document',visibility);
-  const activation={isActive:true};vi.stubGlobal('navigator',{userActivation:activation});
+  const activation={isActive:true};  vi.stubGlobal('navigator',{userActivation:activation,onLine:true});
   vi.stubGlobal('localStorage',{getItem:()=>null});
   const {AudioManager}=await import('../src/audio/AudioManager');
   return {audio:AudioManager.getInstance(),handlers,instances,add,interval,activation,media,visibility};
@@ -64,7 +65,7 @@ describe('Audio activation in the browser gesture',()=>{
     handlers.get('keydown')!({isTrusted:true});expect(media[0].play).toHaveBeenCalledTimes(3);expect(media[0].paused).toBe(true);
   });
   it('creates audio inside the first trusted gesture and remembers music requested before it',async()=>{
-    const {audio,handlers,instances,add,interval,activation}=await setup();
+    const {audio,handlers,instances,add,activation}=await setup();
     audio.playClick();audio.startBGM('arcade_rush');audio.updateRoll(8);
     expect(instances).toHaveLength(0);
     handlers.get('keydown')!({isTrusted:false});expect(instances).toHaveLength(0);
@@ -72,8 +73,7 @@ describe('Audio activation in the browser gesture',()=>{
     activation.isActive=true;
     handlers.get('pointerdown')!({isTrusted:true});
     expect(instances).toHaveLength(1);expect(instances[0].resume).not.toHaveBeenCalled();
-    expect(add.mock.calls.filter(call=>(call as unknown[])[0]!=='visibilitychange').every(call=>(call as unknown[])[2]&&((call as unknown[])[2] as {capture:boolean}).capture)).toBe(true);
-    expect(interval).toHaveBeenCalledTimes(1);
+    expect(add.mock.calls.filter(call=>['pointerdown','keydown'].includes((call as unknown[])[0] as string)).every(call=>(call as unknown[])[2]&&((call as unknown[])[2] as {capture:boolean}).capture)).toBe(true);
     const scheduled=instances[0].createOscillator.mock.calls.length;
     audio.playClick();expect(instances[0].createOscillator).toHaveBeenCalledTimes(scheduled+1);
     audio.stopBGM();
@@ -107,17 +107,36 @@ describe('menu music recovery',()=>{
     expect(media[0].paused).toBe(false);expect(media[0].currentTime).toBe(90);
     audio.stopBGM();
   });
-  it('restarts an unexpected end and recovers a paused track without starting after leaving menus',async()=>{
-    const {audio,handlers,media,interval}=await setup();
-    audio.startMenuBGM();handlers.get('pointerdown')!({isTrusted:true});
+  it.each(['main','minigames'] as const)('restarts and recovers the %s menu track, but stops retrying after leaving menus',async track=>{
+    vi.useFakeTimers();
+    const {audio,handlers,media}=await setup();
+    audio.startMenuBGM(false,track);handlers.get('pointerdown')!({isTrusted:true});
     await Promise.resolve();await Promise.resolve();
     media[0].paused=true;media[0].ended=true;media[0].currentTime=360;
     media[0].events.get('ended')!();expect(media[0].currentTime).toBe(0);expect(media[0].paused).toBe(false);
     await Promise.resolve();await Promise.resolve();
-    const recover=(interval.mock.calls.find(call=>(call as unknown[])[1]===2500) as unknown[])[0] as ()=>void;
-    media[0].paused=true;recover();expect(media[0].paused).toBe(false);
-    audio.stopBGM();const plays=media[0].play.mock.calls.length;recover();media[0].events.get('ended')!();
+    media[0].paused=true;
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(media[0].play).toHaveBeenCalledTimes(3);expect(media[0].paused).toBe(false);
+    audio.stopMenuBGM();const plays=media[0].play.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);media[0].events.get('ended')!();
     expect(media[0].play).toHaveBeenCalledTimes(plays);
+  });
+  it('waits while offline and reloads a failed menu source when the browser comes back online',async()=>{
+    vi.useFakeTimers();
+    const {audio,handlers,media}=await setup();
+    audio.startMenuBGM();handlers.get('pointerdown')!({isTrusted:true});
+    await Promise.resolve();await Promise.resolve();
+    Object.assign(navigator,{onLine:false});
+    media[0].paused=true;media[0].error={code:2,message:'Network error'} as MediaError;
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(media[0].play).toHaveBeenCalledOnce();
+    Object.assign(navigator,{onLine:true});
+    handlers.get('online')!({isTrusted:false});
+    expect(media[0].removeAttribute).toHaveBeenCalledWith('src');
+    expect(media[0].load).toHaveBeenCalled();
+    expect(media[0].play).toHaveBeenCalledTimes(2);
+    audio.stopMenuBGM();
   });
 });
 

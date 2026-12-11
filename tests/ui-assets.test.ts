@@ -27,15 +27,26 @@ describe('Screen image readiness',()=>{
   it('falls back to the world image and allows retrying a missing image',async()=>{
     const {loadFirstUIImage,loadUIImage,FakeImage}=await setup();
     const pending=loadFirstUIImage(['/missing.jpg','/world.jpg']);FakeImage.instances[0].onerror!();
-    await vi.advanceTimersByTimeAsync(0);FakeImage.instances[1].onload!();await expect(pending).resolves.toBe(FakeImage.instances[1]);
-    loadUIImage('/missing.jpg');expect(FakeImage.instances).toHaveLength(3);
-    FakeImage.instances[2].onerror!();await vi.advanceTimersByTimeAsync(0);expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(900);FakeImage.instances[1].onerror!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakeImage.instances).toHaveLength(3);
+    FakeImage.instances[2].onload!();await expect(pending).resolves.toBe(FakeImage.instances[2]);
+    const retry=loadUIImage('/missing.jpg');expect(FakeImage.instances).toHaveLength(4);
+    FakeImage.instances[3].onerror!();await vi.advanceTimersByTimeAsync(900);
+    FakeImage.instances[4].onerror!();await vi.advanceTimersByTimeAsync(0);
+    await expect(retry).rejects.toThrow('No se pudo cargar la imagen requerida');
+    expect(vi.getTimerCount()).toBe(0);
   });
   it('times out a stuck image and never repaints a detached screen',async()=>{
     const {revealUIBackdrop,loadUIImage,FakeImage}=await setup();
     const element={isConnected:false,style:{backgroundImage:''},classList:{add:vi.fn()}} as unknown as HTMLElement;
     const pending=revealUIBackdrop(element,['/late.jpg']);FakeImage.instances[0].onload!();await pending;
     expect(element.style.backgroundImage).toBe('');expect(element.classList.add).not.toHaveBeenCalled();
-    const stuck=loadUIImage('/stuck.jpg');await vi.advanceTimersByTimeAsync(8000);await expect(stuck).resolves.toBe(null);expect(vi.getTimerCount()).toBe(0);
+    const stuck=loadUIImage('/stuck.jpg');
+    await vi.advanceTimersByTimeAsync(8900);
+    expect(FakeImage.instances).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(stuck).rejects.toThrow('No se pudo cargar la imagen requerida');
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

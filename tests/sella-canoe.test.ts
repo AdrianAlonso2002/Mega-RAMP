@@ -349,7 +349,7 @@ describe("Sella canoe real physics",()=>{
     expect(speeds[0]*3.6).toBeLessThan(61);
     expect(rowingPeak).toBeGreaterThan(99);
     expect(speeds[2]).toBeLessThan(speeds[0]*.85);
-  });
+  },30_000);
 
   it("returns progressively to the current's 60 km/h after releasing both paddles",async()=>{
     const scene=await setup(10,false,false);

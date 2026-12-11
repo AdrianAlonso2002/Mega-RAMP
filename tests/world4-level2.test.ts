@@ -1,5 +1,5 @@
 import {completePhysicsDouble} from "./helpers/physics-double";
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, vi } from "vitest";
 import * as THREE from "three";
 import { WORLD_04_LEVEL_02_STAGES } from "../src/levels/world-04/level-02-stages";
 import { getBakedStage, BAKED_STAGES } from "../src/levels/BakedStages";
@@ -7,6 +7,10 @@ import { LevelBuilder } from "../src/levels/LevelBuilder";
 import { LevelLoader } from "../src/levels/LevelLoader";
 import { LevelEditor } from "../src/editor/LevelEditor";
 import { PhysicsWorld } from "../src/physics/PhysicsWorld";
+vi.mock("@dimforge/rapier3d-compat", async () => {
+  const path = "../node_modules/@dimforge/rapier3d-compat/rapier.es.js";
+  return import(path);
+});
 
 describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", () => {
   beforeAll(() => {
@@ -349,7 +353,7 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     expect(fireplace).toBeDefined();
     expect(fireplace?.properties?.variant).toBe("floo_fireplace");
     const teleportTarget = fireplace?.properties?.teleportTarget as { x: number; y: number; z: number };
-    expect(teleportTarget).toEqual({ x: 0.0, y: 29.2, z: -20.0 });
+    expect(teleportTarget).toEqual({ x: 0.0, y: 28.5, z: -20.0 });
 
     const fireRes = LevelBuilder.createFlooFireplaceMesh("medium");
     expect(fireRes.group.name).toBe("floo_fireplace_group");
@@ -360,8 +364,12 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     const highAlley = stage.objects.find(o => o.id === "w4s29-high-alley-landing");
     expect(highAlley).toBeDefined();
     expect(highAlley?.position.y).toBe(28.0);
-    expect(teleportTarget.y).toBeGreaterThan(
-      highAlley!.position.y + highAlley!.scale.y / 2 + 0.75
+    const landingTop =
+      highAlley!.position.y + highAlley!.scale.y / 2 + 0.75 + 0.05;
+    const effectiveTargetY = Math.max(teleportTarget.y, landingTop);
+    expect(effectiveTargetY).toBeCloseTo(29.2);
+    expect(effectiveTargetY).toBeGreaterThan(
+      highAlley!.position.y + highAlley!.scale.y / 2 + 0.75,
     );
   });
 

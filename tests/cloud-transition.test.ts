@@ -6,6 +6,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 function setup(reduce = false) {
+  const container = { appendChild: vi.fn() };
   const frames: Keyframe[][] = [];
   const wings = Array.from({ length: 2 }, () => ({
     style: { transform: "" },
@@ -27,19 +28,22 @@ function setup(reduce = false) {
   }));
   const overlay = {
     id: "startup-clouds",
+    parentElement: container,
     className: "",
     innerHTML: "",
     style: { background: "#eaf8fc" },
     children: wings,
     isConnected: true,
     hidden: false,
+    classList: { add: vi.fn(), remove: vi.fn() },
+    querySelector: vi.fn(() => null),
     setAttribute: vi.fn(),
     remove: vi.fn(),
   };
-  vi.stubGlobal("document", { getElementById: () => overlay });
+  vi.stubGlobal("document", { body: container, getElementById: () => overlay });
   vi.stubGlobal("window", { matchMedia: () => ({ matches: reduce }) });
-  const appendChild = vi.fn(),
-    clouds = new CloudTransition({ appendChild } as unknown as HTMLElement);
+  const appendChild = container.appendChild,
+    clouds = new CloudTransition(container as unknown as HTMLElement);
   return { clouds, overlay, wings, frames, appendChild };
 }
 describe("Cloud curtain navigation", () => {

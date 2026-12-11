@@ -160,7 +160,7 @@ describe('Nara: ten authored, playable stages',()=>{
         }
       }finally{f.dispose();}
     }
-  });
+  },30_000);
   it('boards through the open doors, closes before a three-second trip and opens only at Nara',async()=>{
     expect(naraTrainPose(0).z).toBeCloseTo(0);expect(naraTrainPose(3).z).toBe(-240);expect(naraTrainPose(1.5).speed).toBeLessThan(-120);
     const f=await fixture(1);

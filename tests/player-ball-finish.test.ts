@@ -76,7 +76,7 @@ it("changes characters and finishes with live low, medium and high quality ball 
           quality.prepare(root);
           const material = ball.material as THREE.MeshPhongMaterial;
           expect(material.map).toBe(textures[CHARACTERS.indexOf(character)]);
-          expect(material.opacity).toBe(finish === "clear" ? 0.55 : 0.63);
+          expect(material.opacity).toBe(finish === "clear" ? 0.55 : 1);
           expect(material.color.getHex()).toBe(
             (
               player as unknown as { ballMaterial: THREE.MeshPhongMaterial }

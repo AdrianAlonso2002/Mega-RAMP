@@ -4,7 +4,8 @@ import { Camera } from "../src/rendering/Camera";
 import { SpeedTrail } from "../src/rendering/SpeedTrail";
 import { MediumQualityShadows } from "../src/rendering/MediumQualityShadows";
 import { SceneQuality } from "../src/rendering/SceneQuality";
-import { BALL_FINISHES, MEDAL_COLORS } from "../src/features/rewards/Medals";
+import { BALL_FINISHES } from "../src/features/rewards/Medals";
+import { BALL_FINISH_APPEARANCE } from "../src/features/rewards/BallAppearance";
 
 describe("Bounded motion effects and medium shadows", () => {
   it.each([30, 60, 120])(
@@ -63,9 +64,7 @@ describe("Bounded motion effects and medium shadows", () => {
         trail.setFinish(finish);
         expect(material.uniforms.tint.value).toBe(tint);
         expect(tint.getHex()).toBe(
-          new THREE.Color(
-            finish === "clear" ? 0xffffff : MEDAL_COLORS[finish],
-          ).getHex(),
+          new THREE.Color(BALL_FINISH_APPEARANCE[finish].trailAccent).getHex(),
         );
         expect(material.version).toBe(version);
       }

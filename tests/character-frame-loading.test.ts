@@ -9,7 +9,7 @@ function setup() {
     const context={clearRect:vi.fn(),drawImage:vi.fn()},canvas={width:0,height:0,getContext:()=>context} as unknown as HTMLCanvasElement;
     contexts.set(canvas,context);return canvas;
   }});
-  return {cache,callbacks,contexts,load,fallback};
+  return {cache,callbacks,contexts,load};
 }
 describe('Stable character frame uploads',()=>{
   it('waits for every selected skin pose before declaring it ready, including fallback on a missing frame',async()=>{
@@ -20,10 +20,10 @@ describe('Stable character frame uploads',()=>{
     callbacks.get('/assets/characters/adri_ssj_sleep.webp')!.loaded(image);
     await Promise.resolve();expect(ready).toBe(false);callbacks.get('/assets/characters/adri_ssj_happy.png')!.failed();await pending;expect(ready).toBe(true);
   });
-  it('paints a visible image immediately and keeps the GPU image and dimensions when larger images arrive',()=>{
-    const {cache,callbacks,contexts,fallback}=setup(),normal=cache.get('adri','normal','ssj'),canvas=normal.image;
+  it('keeps the GPU image dimensions stable and uploads the real image when it arrives',()=>{
+    const {cache,callbacks,contexts}=setup(),normal=cache.get('adri','normal','ssj'),canvas=normal.image;
     expect(canvas.width).toBe(1024);expect(canvas.height).toBe(1024);
-    expect(contexts.get(canvas)!.drawImage).toHaveBeenLastCalledWith(fallback,0,0,1024,1024);
+    expect(contexts.get(canvas)!.drawImage).not.toHaveBeenCalled();
     const before=normal.version,image={width:2048,height:2048} as HTMLCanvasElement;
     callbacks.get('/assets/characters/adri_ssj_normal.png')!.loaded(image);
     expect(normal.image).toBe(canvas);expect(normal.image.width).toBe(1024);expect(normal.image.height).toBe(1024);

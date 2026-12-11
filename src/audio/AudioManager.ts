@@ -5,6 +5,8 @@ import { musicFileForId } from "./MusicLibrary";
 import {MusicCrossfade,type MusicStream} from './MusicCrossfade';
 import {MusicDucking} from './MusicDucking';
 import {levelSound,soundFromId,type LevelSound} from './LevelSound';
+const MENU_AUDIO_RECOVERY_DELAY=2500;
+const MENU_AUDIO_RECOVERY_MAX_DELAY=30_000;
 /**
  * Retro Web Audio API sound synthesizer & BGM Sequencer.
  * Produces Nintendo DS style 8-bit / 16-bit sound effects and looped background music
@@ -47,6 +49,10 @@ export class AudioManager {
   private menuSource?:MediaElementAudioSourceNode;private menuGain?:GainNode;
   private menuPlayback?:Promise<void>;
   private menuLevel=1;
+  private menuRecoveryTimer?:ReturnType<typeof setTimeout>;
+  private menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+  private menuRetryNeedsGesture=false;
+  private menuPlaybackStalled=false;
   private applyMenuVolume():void{
     const volume=this.bgmVolume*AUDIO_MIX.menuMusic*(this.menuLevel??1)*this.musicAttenuation();
     if(this.menuAudio)this.menuAudio.volume=this.menuGain?1:volume;
@@ -201,7 +207,6 @@ export class AudioManager {
   private failedFileTrack?: string;
   private menuPlayPending = false;
   private audioUnlocked = false;
-  private menuRecoveryTimer?: number;
 
   private constructor() {
     // Restore saved volume preferences
@@ -219,14 +224,22 @@ export class AudioManager {
       if (!event.isTrusted || this.isMuted) return;
       if(typeof navigator!=='undefined'&&navigator.userActivation&&!navigator.userActivation.isActive)return;
       this.audioUnlocked = true;
+      this.menuRetryNeedsGesture=false;
+      this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
       this.unlockContext();
       this.playMenuAudio();
       this.playAssignedAudio();this.resultAudio?.connect(this.ctx,this.masterGain);this.resultAudio?.resume();
     };
 
     if(typeof document!=='undefined')document.addEventListener?.('visibilitychange',()=>{
-      if(document.hidden){this.crossfade?.finish();this.resultAudio?.setHidden(true);this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
+      if(document.hidden){this.clearMenuRecoveryTimer();this.crossfade?.finish();this.resultAudio?.setHidden(true);this.menuAudio?.pause();this.assignedAudio?.pause();void this.ctx?.suspend().catch(()=>{});}
       else if(this.audioUnlocked){this.resultAudio?.setHidden(false);this.playMenuAudio();this.playAssignedAudio();}
+    });
+    window.addEventListener("online",()=>{
+      if(!this.menuRequested)return;
+      this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+      this.clearMenuRecoveryTimer();
+      this.retryMenuAudio();
     });
     // Capture creates/resumes audio inside the gesture, before button handlers and async scene loads.
     window.addEventListener("pointerdown", unlock, { passive: true, capture: true });
@@ -618,10 +631,51 @@ export class AudioManager {
   // BGM: Background Music Sequencer
   // -------------------------------------------------------------
 
+  private menuAudioNeedsReload(audio:HTMLAudioElement):boolean {
+    return Boolean(audio.error)||(typeof HTMLMediaElement!=='undefined'&&audio.networkState===HTMLMediaElement.NETWORK_NO_SOURCE);
+  }
+  private clearMenuRecoveryTimer():void {
+    if(this.menuRecoveryTimer!==undefined){clearTimeout(this.menuRecoveryTimer);this.menuRecoveryTimer=undefined;}
+  }
+  private scheduleMenuRecovery(delay=this.menuRecoveryDelay):void {
+    if(this.menuRecoveryTimer!==undefined||!this.menuRequested||this.menuRetryNeedsGesture)return;
+    this.menuRecoveryTimer=setTimeout(()=>{
+      this.menuRecoveryTimer=undefined;
+      this.retryMenuAudio();
+    },delay);
+  }
+  private scheduleMenuRetryAfterFailure():void {
+    const delay=this.menuRecoveryDelay;
+    this.menuRecoveryDelay=Math.min(this.menuRecoveryDelay*2,MENU_AUDIO_RECOVERY_MAX_DELAY);
+    this.scheduleMenuRecovery(delay);
+  }
+  private retryMenuAudio():void {
+    if(!this.menuRequested||this.isMuted||!this.audioUnlocked||this.menuRetryNeedsGesture||
+      (typeof document!=='undefined'&&document.hidden))return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+    const audio=this.menuAudio;
+    if(audio&&!audio.paused&&!audio.ended&&!audio.error&&!this.menuPlaybackStalled) {
+      this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+      this.scheduleMenuRecovery();
+      return;
+    }
+    if(this.menuPlayPending)return;
+    if(audio&&(this.menuAudioNeedsReload(audio)||this.menuPlaybackStalled))this.reloadMenuAudio(this.menuTrack);
+    this.playMenuAudio();
+  }
+  private handleMenuAudioFailure():void {
+    if(!this.menuRequested)return;
+    this.menuPlaybackStalled=true;
+    this.menuPlayPending=false;
+    this.menuPlayback=undefined;
+    this.clearMenuRecoveryTimer();
+    this.scheduleMenuRetryAfterFailure();
+  }
   startMenuBGM(fromGesture = false,track:'main'|'minigames'='main'): void {
     const changed=this.menuTrack!==track;this.menuTrack=track;
-    if(changed&&this.menuAudio){this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
-    else if(fromGesture&&this.menuAudio?.paused&&(this.menuAudio.error||this.menuAudio.networkState===HTMLMediaElement.NETWORK_NO_SOURCE))this.reloadMenuAudio(track);
+    if(fromGesture)this.menuRetryNeedsGesture=false;
+    if(changed&&this.menuAudio){this.clearMenuRecoveryTimer();this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;this.menuPlaybackStalled=false;this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
+    else if(fromGesture&&this.menuAudio?.paused&&this.menuAudioNeedsReload(this.menuAudio))this.reloadMenuAudio(track);
     if(this.menuRequested){if(this.audioUnlocked)this.playMenuAudio();return;}
     this.stopBGM();
     this.menuRequested=true;
@@ -631,7 +685,7 @@ export class AudioManager {
 
   private reloadMenuAudio(track:'main'|'minigames'):void {
     const audio=this.menuAudio;if(!audio)return;
-    this.menuPlayPending=false;this.menuPlayback=undefined;audio.pause();
+    this.menuPlayPending=false;this.menuPlayback=undefined;this.menuPlaybackStalled=false;audio.pause();
     try{audio.currentTime=0;}catch{/* The failed source may not have metadata yet. */}
     audio.removeAttribute('src');audio.load();
     audio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');
@@ -639,13 +693,20 @@ export class AudioManager {
   }
 
   private playMenuAudio(): void {
-    if(!this.menuRequested||this.isMuted||this.menuPlayPending)return;
+    if(!this.menuRequested||this.isMuted||this.menuPlayPending||this.menuRetryNeedsGesture)return;
     if(typeof document!=='undefined'&&document.hidden)return;
     if(!this.menuAudio){
       this.menuAudio=new Audio(assetUrl(this.menuTrack==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3'));
       this.menuAudio.loop=true;
       this.menuAudio.preload='auto';
       this.applyMenuVolume();
+      this.menuAudio.addEventListener?.('playing',()=>{
+        this.menuPlaybackStalled=false;
+        this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+        this.scheduleMenuRecovery();
+      });
+      this.menuAudio.addEventListener?.('stalled',()=>this.handleMenuAudioFailure());
+      this.menuAudio.addEventListener?.('error',()=>this.handleMenuAudioFailure());
       this.menuAudio.addEventListener?.('ended',()=>{
         if(!this.menuRequested)return;
         this.menuAudio!.currentTime=0;
@@ -655,11 +716,21 @@ export class AudioManager {
     this.connectMenuAudio();
     this.menuAudio.loop=true;
     if(this.menuAudio.ended)this.menuAudio.currentTime=0;
-    if(!this.menuAudio.paused)return;
+    if(!this.menuAudio.paused){this.scheduleMenuRecovery();return;}
     this.menuPlayPending=true;
     const playback=this.menuAudio.play();this.menuPlayback=playback;
-    void playback.catch(()=>{
-      // Autoplay denial or an interrupted play can be retried on the next gesture.
+    void playback.then(()=>{
+      if(this.menuPlayback!==playback)return;
+      this.menuPlaybackStalled=false;
+      this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+      this.clearMenuRecoveryTimer();
+      this.scheduleMenuRecovery();
+    },error=>{
+      if(this.menuPlayback!==playback)return;
+      if(error instanceof Error&&error.name==='NotAllowedError') {
+        this.menuRetryNeedsGesture=true;
+        this.clearMenuRecoveryTimer();
+      } else this.scheduleMenuRetryAfterFailure();
     }).finally(()=>{if(this.menuPlayback===playback){this.menuPlayPending=false;this.menuPlayback=undefined;}});
   }
 
@@ -690,7 +761,7 @@ export class AudioManager {
     if(signal?.aborted)return;
     if(this.isMuted)return;
     if(this.menuRequested&&this.menuTrack===track){
-      if(this.menuAudio?.paused&&(this.menuAudio.error||this.menuAudio.networkState===HTMLMediaElement.NETWORK_NO_SOURCE))this.reloadMenuAudio(track);
+      if(this.menuAudio?.paused&&this.menuAudioNeedsReload(this.menuAudio))this.reloadMenuAudio(track);
       this.playMenuAudio();await this.waitForMusic(this.menuPlayback,signal);return;
     }
     if(!this.audioUnlocked){this.startMenuBGM(true,track);await this.waitForMusic(this.menuPlayback,signal);return;}
@@ -706,7 +777,10 @@ export class AudioManager {
   }
   stopMenuBGM(): void {
     this.menuRequested=false;
-    if(this.menuRecoveryTimer!==undefined){window.clearInterval(this.menuRecoveryTimer);this.menuRecoveryTimer=undefined;}
+    this.clearMenuRecoveryTimer();
+    this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
+    this.menuRetryNeedsGesture=false;
+    this.menuPlaybackStalled=false;
     if(this.menuAudio){this.menuAudio.pause();this.menuAudio.currentTime=0;}
   }
 
