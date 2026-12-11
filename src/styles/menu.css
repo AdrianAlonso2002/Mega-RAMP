@@ -104,6 +104,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #a0edeb;outline-offset:4p
 .loading-trail span{display:block;width:40%;height:100%;background:#9ceadd;animation:loading-trail 1.3s ease-in-out infinite;}
 .loading-stage{position:absolute;bottom:30px;right:clamp(24px,5vw,80px);font-size:10px;color:#98aebb;letter-spacing:2px;}
 .loading-error-actions{display:flex;gap:12px;justify-content:center;margin-top:24px;}
+@media(max-width:600px){.loading-error-actions{flex-wrap:wrap;width:min(100%,360px);margin:16px auto 0}.loading-error-actions button{flex:1 1 140px;min-width:0}.level-loading-screen .loading-content:has(.loading-error-actions){max-height:100%;overflow:auto;padding:8px}}
 .has-load-error .loading-avatar-spin,.has-load-error .loading-trail span{animation:none;}
 @keyframes loading-spin{to{transform:rotate(360deg)}}
 @keyframes loading-trail{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}

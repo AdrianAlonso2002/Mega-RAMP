@@ -621,11 +621,21 @@ export class AudioManager {
   startMenuBGM(fromGesture = false,track:'main'|'minigames'='main'): void {
     const changed=this.menuTrack!==track;this.menuTrack=track;
     if(changed&&this.menuAudio){this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
+    else if(fromGesture&&this.menuAudio?.paused&&(this.menuAudio.error||this.menuAudio.networkState===HTMLMediaElement.NETWORK_NO_SOURCE))this.reloadMenuAudio(track);
     if(this.menuRequested){if(this.audioUnlocked)this.playMenuAudio();return;}
     this.stopBGM();
     this.menuRequested=true;
     // The first trusted gesture unlocks playback; page loading never calls resume().
     if(fromGesture||this.ctx?.state==='running')this.playMenuAudio();
+  }
+
+  private reloadMenuAudio(track:'main'|'minigames'):void {
+    const audio=this.menuAudio;if(!audio)return;
+    this.menuPlayPending=false;this.menuPlayback=undefined;audio.pause();
+    try{audio.currentTime=0;}catch{/* The failed source may not have metadata yet. */}
+    audio.removeAttribute('src');audio.load();
+    audio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');
+    audio.load();
   }
 
   private playMenuAudio(): void {
@@ -641,9 +651,6 @@ export class AudioManager {
         this.menuAudio!.currentTime=0;
         this.playMenuAudio();
       });
-    }
-    if(this.menuRecoveryTimer===undefined&&this.audioUnlocked){
-      this.menuRecoveryTimer=window.setInterval(()=>{if(this.audioUnlocked)this.playMenuAudio();},2500);
     }
     this.connectMenuAudio();
     this.menuAudio.loop=true;
@@ -672,15 +679,21 @@ export class AudioManager {
   }
   private async waitForMusic(playback:Promise<void>|undefined,signal?:AbortSignal):Promise<void>{
     if(!playback||signal?.aborted)return;
-    await new Promise<void>(resolve=>{
-      const finish=()=>{clearTimeout(timer);signal?.removeEventListener('abort',finish);resolve();};
-      const timer=setTimeout(finish,10000);signal?.addEventListener('abort',finish,{once:true});void playback.then(finish,finish);
+    await new Promise<void>((resolve,reject)=>{
+      const finish=()=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);resolve();};
+      const abort=()=>{clearTimeout(timer);reject(new DOMException('Carga cancelada','AbortError'));};
+      const timer=setTimeout(()=>{signal?.removeEventListener('abort',abort);reject(new Error('La música todavía no se ha podido cargar.'));},10000);
+      signal?.addEventListener('abort',abort,{once:true});void playback.then(finish,error=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);reject(error);});
     });
   }
   async prepareMenuMusic(track:'main'|'minigames',signal?:AbortSignal):Promise<void>{
     if(signal?.aborted)return;
-    if(this.menuRequested&&this.menuTrack===track){this.playMenuAudio();await this.waitForMusic(this.menuPlayback,signal);return;}
-    if(!this.audioUnlocked||this.isMuted){this.startMenuBGM(false,track);return;}
+    if(this.isMuted)return;
+    if(this.menuRequested&&this.menuTrack===track){
+      if(this.menuAudio?.paused&&(this.menuAudio.error||this.menuAudio.networkState===HTMLMediaElement.NETWORK_NO_SOURCE))this.reloadMenuAudio(track);
+      this.playMenuAudio();await this.waitForMusic(this.menuPlayback,signal);return;
+    }
+    if(!this.audioUnlocked){this.startMenuBGM(true,track);await this.waitForMusic(this.menuPlayback,signal);return;}
     await this.fadeBackground(true,signal);if(signal?.aborted)return;
     this.menuLevel=0;this.startMenuBGM(false,track);this.applyMenuVolume();
     await this.waitForMusic(this.menuPlayback,signal);if(signal?.aborted){this.menuLevel=1;this.applyMenuVolume();return;}

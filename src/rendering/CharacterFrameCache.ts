@@ -40,11 +40,13 @@ export class CharacterFrameCache {
     texture.colorSpace=THREE.SRGBColorSpace;
     texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
     texture.generateMipmaps=true;
-    let resolveReady:()=>void=()=>{};
-    const settled=new Promise<void>(resolve=>{resolveReady=resolve;});
+    let resolveReady:()=>void=()=>{},rejectReady:(error:Error)=>void=()=>{};
+    const settled=new Promise<void>((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
+    void settled.catch(()=>{});
     const frame:Frame={base:skin.spriteBase,canvas,context,texture,ready:false,settled,stableHead:skin.spriteBase==='adri'&&(state==='move1'||state==='move2')};
     this.frames.set(key,frame);
-    this.paint(frame,neutral?.image??this.sources.fallback(character));
+    // Keep an unloaded sprite transparent; never show the procedural stand-in.
+    if(neutral?.image)this.paint(frame,neutral.image);
     this.sources.load(characterSpritePath(character,skin.id,state),image=>{
       if(this.frames.get(key)!==frame){resolveReady();return;}
       if(frame.stableHead&&!this.frames.get(`${frame.base}_normal`)?.ready)frame.source=image;
@@ -59,8 +61,8 @@ export class CharacterFrameCache {
       resolveReady();
     },()=>{
       const normal=this.frames.get(`${skin.spriteBase}_normal`);
-      if(normal&&normal!==frame)this.paint(frame,normal.canvas);
-      resolveReady();
+      if(normal?.ready&&normal!==frame){this.paint(frame,normal.canvas);resolveReady();}
+      else {this.frames.delete(key);frame.texture.dispose();rejectReady(new Error(`No se pudo cargar el sprite ${character}/${skin.id}/${state}.`));}
     });
     return texture;
   }

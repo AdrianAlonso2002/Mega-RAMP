@@ -254,29 +254,42 @@ export class Game {
 
     try {
       const loadStarted=performance.now();let buildMs=0,compileMs=0;
+      const prepareWithRetries=async(signal:AbortSignal):Promise<void>=>{
+        let lastError:unknown;
+        for(let attempt=0;attempt<3;attempt++){
+          if(signal.aborted)throw new DOMException('Carga cancelada','AbortError');
+          try{
+            await Promise.all([
+              this.physics.waitForReady(),
+              SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin),
+              SpriteTextures.prepareCharacterAvatar(this.state.selectedCharacter,128,this.state.selectedSkin).then(avatar=>{if(!avatar)throw new Error('No se pudo cargar el retrato del personaje.');}),
+            ]);
+            if(signal.aborted)return;
+            const buildStarted=performance.now();
+            await prepare(signal);
+            buildMs=performance.now()-buildStarted;
+            if(signal.aborted)return;
+            const compileStarted=performance.now();
+            await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
+            compileMs=performance.now()-compileStarted;
+            if(signal.aborted)return;
+            this.renderer.render(this.scenes.scene,this.camera.object);
+            SpriteTextures.trimCaches(this.scenes.scene);
+            const info=this.renderer.object.info;
+            recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});
+            return;
+          }catch(error){
+            lastError=error;
+            if(signal.aborted)throw error;
+            this.scenes.cleanupCurrentStage();
+            if(attempt<2){this.ui.showLoadingWaiting(attempt+1,3);await new Promise<void>(resolve=>setTimeout(resolve,500*(attempt+1)));}
+          }
+        }
+        throw lastError instanceof Error?lastError:new Error('No se pudo completar la descarga de los recursos del nivel.');
+      };
       await runLoadingTransition(
         async (signal) => {
-          await Promise.all([
-            this.physics.waitForReady(),
-            SpriteTextures.waitForCharacterSkin(
-              this.state.selectedCharacter,
-              this.state.selectedSkin,
-            ),
-          ]);
-          if (signal.aborted) return;
-          const buildStarted=performance.now();
-          await prepare(signal);
-          buildMs=performance.now()-buildStarted;
-          if (signal.aborted) return;
-          const compileStarted=performance.now();
-          await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
-          compileMs=performance.now()-compileStarted;
-          if (signal.aborted) return;
-          // Upload scene resources behind the cover, without advancing physics or the timer.
-          this.renderer.render(this.scenes.scene, this.camera.object);
-          SpriteTextures.trimCaches(this.scenes.scene);
-          const info=this.renderer.object.info;
-          recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});
+          await prepareWithRetries(signal);
         },
         controller.signal,
         continuation ? 0 : 3000,

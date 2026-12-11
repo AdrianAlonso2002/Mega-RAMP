@@ -6,6 +6,7 @@ export class CloudTransition {
   private animations: Animation[] = [];
   private disposed = false;
   private busy = false;
+  private failed = false;
   private controller?: AbortController;
   constructor(container: HTMLElement) {
     this.overlay =
@@ -16,7 +17,8 @@ export class CloudTransition {
     this.overlay.setAttribute("aria-hidden", "true");
     this.overlay.innerHTML =
       '<span class="cloud-transition-wing"></span><span class="cloud-transition-wing"></span>';
-    if (!this.overlay.isConnected) container.appendChild(this.overlay);
+    const host=document.body??container;
+    if (this.overlay.parentElement!==host) host.appendChild(this.overlay);
     this.wings = Array.from(this.overlay.children) as HTMLElement[];
   }
   get active() {
@@ -79,12 +81,16 @@ export class CloudTransition {
   ): Promise<void> {
     if (this.busy || this.disposed) return;
     this.busy = true;
+    const resumeCovered=this.failed;
+    this.overlay.querySelector('.cloud-retry-panel')?.remove();
+    this.overlay.classList.remove('is-waiting');
+    this.overlay.setAttribute('aria-hidden','true');
     this.controller = new AbortController();
     const signal = this.controller.signal;
     this.overlay.hidden = false;
     const sign = direction === "forward" ? 1 : -1;
     try {
-      if (!initial) await this.move([-145 * sign, -145 * sign], [0, 0], signal);
+      if (!initial&&!resumeCovered) await this.move([-145 * sign, -145 * sign], [0, 0], signal);
       if (signal.aborted) return;
       let abort: () => void = () => {};
       const cancelled = new Promise<void>((resolve) => {
@@ -104,13 +110,27 @@ export class CloudTransition {
         initial ? [-145, 145] : [145 * sign, 145 * sign],
         signal,
       );
+      this.failed=false;
+    } catch(error) {
+      this.failed=true;
+      throw error;
     } finally {
       this.animations.forEach((a) => a.cancel());
       this.animations = [];
-      this.overlay.hidden = true;
+      if(!this.failed)this.overlay.hidden = true;
       this.busy = false;
       this.controller = undefined;
     }
+  }
+  showRetry(onRetry:()=>void):void {
+    this.overlay.querySelector('.cloud-retry-panel')?.remove();
+    this.overlay.setAttribute('aria-hidden','false');
+    const panel=document.createElement('div');panel.className='cloud-retry-panel';panel.setAttribute('role','alert');
+    panel.innerHTML='<strong>Esperando conexión…</strong><button class="btn btn-main" type="button">Reintentar</button>';
+    panel.querySelector('button')!.addEventListener('click',()=>{onRetry();},{once:true});
+    this.overlay.append(panel);this.overlay.hidden=false;
+    this.overlay.classList.add('is-waiting');
+    panel.querySelector('button')!.focus({preventScroll:true});
   }
   destroy() {
     this.disposed = true;

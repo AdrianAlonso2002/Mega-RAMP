@@ -41,7 +41,8 @@ export function bindMenuPortraits(root: HTMLElement): MenuPortraitBinding {
           state,
         )
           .then((canvas) => {
-            if (disposed || !canvas) return;
+            if (!canvas) throw new Error(`No se pudo preparar el retrato de ${character}.`);
+            if (disposed) return;
             variants[state] = canvas;
             if (desired === state) {
               if (face.firstChild !== canvas) face.replaceChildren(canvas);
@@ -163,6 +164,6 @@ export function bindMenuPortraits(root: HTMLElement): MenuPortraitBinding {
     controller.abort();
     for (const cancel of cleanups) cancel();
   }) as MenuPortraitBinding;
-  cleanup.ready = Promise.allSettled(jobs).then(() => {});
+  cleanup.ready = Promise.all(jobs).then(() => {});
   return cleanup;
 }

@@ -85,15 +85,18 @@ export class SpriteTextures {
     const canvas=this.getCharacterAvatarCanvas(id,size,skin,state);
     const key=`avatar_${getCharacterSkin(id.toLowerCase(),skin).spriteBase}_${size}_${state}`;
     let timer:ReturnType<typeof setTimeout>|undefined;
-    try { await Promise.race([this.avatarReadiness.get(key),new Promise<void>(resolve=>{timer=setTimeout(resolve,8000);})]); }
+    try { await Promise.race([this.avatarReadiness.get(key),new Promise<void>((_,reject)=>{timer=setTimeout(()=>reject(new Error('El retrato no ha terminado de cargar.')),8000);})]); }
+    catch(error){if(this.cachedAvatarCanvases.get(key)===canvas){this.cachedAvatarCanvases.delete(key);this.avatarReadiness.delete(key);this.realAvatars.delete(key);}throw error;}
     finally {clearTimeout(timer);}
-    return this.realAvatars.has(key)?canvas:null;
+    if(this.realAvatars.has(key))return canvas;
+    // Drop the procedural placeholder after a failed request so a later retry
+    // creates a fresh Image request instead of reusing the failed canvas.
+    if(this.cachedAvatarCanvases.get(key)===canvas){this.cachedAvatarCanvases.delete(key);this.avatarReadiness.delete(key);}
+    return null;
   }
 
   static async waitForUIPortraits():Promise<void>{
-    let timer:ReturnType<typeof setTimeout>|undefined;
-    try{await Promise.race([Promise.all(this.avatarReadiness.values()),new Promise<void>(resolve=>{timer=setTimeout(resolve,8000);})]);}
-    finally{clearTimeout(timer);}
+    await Promise.all(this.avatarReadiness.values());
   }
   private static cachedEyesCanvases = new Map<string, HTMLCanvasElement>();
   private static cachedColoringTextures = new SharedTextureCache<THREE.Texture>();
@@ -229,18 +232,11 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
-    // Immediate fallback while real image loads
-    const fallbackCanvas = this.getCharacterFullCanvas(normId);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(fallbackCanvas, 120, 50, 272, 272, 0, 0, size, size);
-    ctx.restore();
-
     if (typeof Image !== "undefined") {
-      let ready:()=>void=()=>{};
-      this.avatarReadiness.set(cacheKey,new Promise<void>(resolve=>{ready=resolve;}));
+      let ready:()=>void=()=>{},failed:(error:Error)=>void=()=>{};
+      const readiness=new Promise<void>((resolve,reject)=>{ready=resolve;failed=reject;});
+      this.avatarReadiness.set(cacheKey,readiness);
+      void readiness.catch(()=>{});
       const img = new Image();
       img.src = characterSpritePath(normId, skinId, state);
       const renderRealAvatar = () => {
@@ -294,7 +290,7 @@ export class SpriteTextures {
         renderRealAvatar();
       } else {
         img.onload = renderRealAvatar;
-        img.onerror = ()=>ready(); // The already-painted portrait is a complete fallback.
+        img.onerror = ()=>failed(new Error(`No se pudo cargar el retrato ${normId}/${skinId}/${state}.`));
       }
     }
 

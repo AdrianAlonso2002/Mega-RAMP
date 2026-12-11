@@ -97,7 +97,7 @@ export class UIManager {
         this.renderScreen(screen);
         this.root.inert=true;this.root.setAttribute('aria-busy','true');
         await this.waitForScreenAssets(screen,signal);
-      },initial).catch(error=>console.error('No se ha podido preparar el menú.',error)).finally(()=>{
+      },initial).catch(error=>{console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen));}).finally(()=>{
         if(this.destroyed)return;
         this.root.inert=false;this.root.removeAttribute('inert');this.root.removeAttribute('aria-busy');
         const entry=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');
@@ -112,7 +112,9 @@ export class UIManager {
   async prepareEditor(prepare:()=>Promise<void>):Promise<void>{
     if(this.destroyed||this.clouds?.active)return;
     this.state.screen='loading';this.root.inert=true;this.root.setAttribute('aria-busy','true');
-    try{const work=async()=>{if(this.destroyed)return;this.renderScreen('editor');await prepare();};if(this.clouds)await this.clouds.run('forward',work);else await work();}
+    const work=async()=>{if(this.destroyed)return;this.renderScreen('editor');await prepare();};
+    try{if(this.clouds)await this.clouds.run('forward',work);else await work();}
+    catch(error){console.error('No se ha podido preparar el editor.',error);this.clouds?.showRetry(()=>void this.prepareEditor(prepare));}
     finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');}}
   }
   private async waitForScreenAssets(screen:GameScreen,signal:AbortSignal):Promise<void>{
@@ -125,7 +127,7 @@ export class UIManager {
     const pending:Promise<unknown>[]=[...this.screenReadiness,...imagePromises,loadUIImage(assetUrl('/assets/ui/cloud-bank.svg')),SpriteTextures.waitForUIPortraits()];
     if(document.fonts)pending.push(optionalReadiness(document.fonts.ready,signal));
     if(screen==='character-select'||screen==='pause')pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
-    await Promise.allSettled(pending);
+    await Promise.all(pending);
     if(signal.aborted||this.destroyed)return;
     // Allow portraits to repaint and the character preview to upload its first frame.
     await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
@@ -162,6 +164,7 @@ export class UIManager {
             if(this.destroyed||this.clouds?.active)return;
             this.root.inert=true;this.root.setAttribute('aria-busy','true');
             try{if(this.clouds)await this.clouds.run(direction,async()=>{if(!this.destroyed)await prepare();});else await prepare();}
+            catch(error){console.error('No se ha podido preparar el minijuego.',error);this.clouds?.showRetry(()=>{void this.clouds?.run(direction,async()=>{if(!this.destroyed)await prepare();}).catch(nextError=>{console.error('Sigue sin poder cargarse el minijuego.',nextError);this.clouds?.showRetry(()=>{void this.showScreen('minigames');});});});}
             finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');this.root.querySelector<HTMLElement>('.mini-board,button:not([disabled])')?.focus({preventScroll:true});}}
           });
           await this.minigameHub.ready;
@@ -237,8 +240,8 @@ export class UIManager {
           <div class="title-character-orbit" role="group" aria-label="Personajes en órbita">${orbitForms.map(({character,skin},i)=>`
             <button type="button" class="title-character-ball" data-orbit-char="${character.id}" data-orbit-skin="${skin.id}" aria-label="Hacer sonreír a ${character.name}, ${skin.name}" style="--orbit-phase:${i/orbitForms.length*100}%;animation-delay:${-i/orbitForms.length*48}s"><span class="title-ball-shell"><span class="title-ball-face"></span></span></button>`).join('')}</div>
           </div>
-          ${intro?`<button class="btn btn-main title-entry-play" id="btn-enter-menu" type="button" aria-label="Jugar: entrar al menú">${menuIcon('play')}<span>Jugar</span></button>`:''}
         </div>
+        ${intro?`<button class="btn btn-main title-entry-play" id="btn-enter-menu" type="button" aria-label="Jugar: entrar al menú">${menuIcon('play')}<span>Jugar</span></button>`:''}
         <div class="title-menu-panel" ${intro?'inert aria-hidden="true"':''}>
 
           <div class="active-char-preview">
@@ -345,15 +348,11 @@ export class UIManager {
     this.root.querySelector('#loading-tip')!.textContent=this.loadingTips.next(world,level);
     const loadingAvatar=this.root.querySelector<HTMLElement>('.loading-avatar-spin');
     const loadingFace=loadingAvatar?.querySelector<HTMLElement>('.loading-avatar-face');
-    const loadingCanvas=SpriteTextures.getCharacterAvatarCanvas(character.id,128,skin.id);
-    // Do not expose the procedural fallback for one frame while the selected
-    // character artwork is still decoding. Reveal the cached canvas only after
-    // its real portrait has been painted (or the image has definitively failed).
+    // Keep the portrait hidden unless the real sprite has decoded. Never reveal
+    // the procedural preview canvas used internally while the request is pending.
     void SpriteTextures.prepareCharacterAvatar(character.id,128,skin.id).then(canvas=>{
-      if(!loadingAvatar?.isConnected||!loadingFace?.isConnected)return;
-      // On a confirmed asset error, show the already-painted fallback instead
-      // of leaving the rotating badge empty indefinitely.
-      loadingFace.appendChild(canvas??loadingCanvas);
+      if(!canvas||!loadingAvatar?.isConnected||!loadingFace?.isConnected)return;
+      loadingFace.appendChild(canvas);
       loadingAvatar.classList.remove('portrait-pending');
     });
     void revealUIBackdrop(this.root.querySelector<HTMLElement>('.loading-landscape')!,[
@@ -365,10 +364,15 @@ export class UIManager {
     const screen=this.root.querySelector('.level-loading-screen');if(!screen)return;
     screen.setAttribute('aria-busy','false');screen.classList.add('has-load-error');
     const content=this.root.querySelector('.loading-content')!;
-    content.innerHTML='<h1>No se ha podido cargar</h1><p class="loading-tip">Puedes volver a intentarlo o regresar al menú.</p><div class="loading-error-actions"><button id="btn-load-retry" class="btn btn-main">Reintentar</button><button id="btn-load-back" class="btn btn-menu">Volver al menú</button></div>';
-    this.root.querySelector('.loading-status')!.textContent='La carga se ha interrumpido';
+    content.innerHTML='<h1>Esperando conexión…</h1><p class="loading-tip">No se han podido descargar los recursos del nivel. Comprueba tu conexión e inténtalo de nuevo.</p><div class="loading-error-actions"><button id="btn-load-retry" class="btn btn-main">Reintentar</button><button id="btn-load-back" class="btn btn-menu">Volver al menú</button></div>';
+    this.root.querySelector('.loading-status')!.textContent='La carga está en pausa';
     this.root.querySelector('#btn-load-retry')!.addEventListener('click',retry,{once:true});
     this.root.querySelector('#btn-load-back')!.addEventListener('click',back,{once:true});
+  }
+
+  showLoadingWaiting(attempt:number,total:number):void {
+    const status=this.root.querySelector<HTMLElement>('.loading-status');
+    if(status)status.textContent=`Esperando conexión… Reintentando (${attempt}/${total})`;
   }
 
   // 2. Character Select Screen (4 Characters + 3D Interactive Roll Preview)
