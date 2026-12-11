@@ -269,7 +269,7 @@ export class UIManager {
               ${menuIcon('gear')}<span class="menu-action-copy"><strong>Opciones</strong></span>
             </button>
           </nav>
-          <div class="title-panel-footer"><span>MEGA RAMP</span><span>Versión ${APP_VERSION}</span></div>
+          <div class="title-panel-footer"><span>MEGA RAMP</span><span>Beta ${APP_VERSION}</span></div>
         </div>
         </div>
       </section>
