@@ -10,6 +10,66 @@ import type {LevelData} from '../levels/LevelTypes';
 
 export type CharacterState = "normal" | "move1" | "move2" | "scary1" | "scary2" | "happy" | "sleep";
 
+type BallSurfacePattern='none'|'bronze'|'silver'|'gold'|'circles'|'hearts'|'asterisks'|'stars';
+
+/** Small finish-specific stamps are baked once into the cached sphere texture. */
+function drawBallSurfacePattern(ctx:CanvasRenderingContext2D,pattern:BallSurfacePattern,red:number,green:number,blue:number):void {
+  if(pattern==='none')return;
+  const dark=`rgba(${Math.round(red*.46)},${Math.round(green*.46)},${Math.round(blue*.46)},`;
+  ctx.save();
+  ctx.globalCompositeOperation='source-atop';
+  ctx.beginPath();ctx.rect(0,0,128,50);ctx.rect(0,78,128,50);ctx.clip();
+  if(pattern==='bronze'||pattern==='silver'||pattern==='gold'){
+    const strokes=pattern==='bronze'
+      ?[[14,12,2.7],[37,27,2.1],[62,15,3.1],[91,35,2.4],[113,18,2.8],[22,87,2.2],[48,101,2.8],[78,84,2.1],[104,111,3.1],[17,105,2.6],[54,117,2.4],[91,94,2.8]]
+      :pattern==='silver'
+        ?[[12,10,3.2],[28,26,2.5],[49,14,3.5],[72,34,2.8],[96,12,3.4],[115,31,2.5],[18,43,3.1],[43,86,2.7],[66,99,3.8],[91,82,2.8],[111,104,3.4],[25,119,2.7],[51,112,3.6],[78,94,2.8],[103,117,3.2]]
+        :[[10,10,3.4],[27,32,2.8],[45,13,3.8],[63,29,3.2],[83,16,3.7],[102,36,2.9],[118,13,3.4],[16,44,3.2],[38,84,3.8],[58,99,2.8],[78,82,3.6],[99,43,3.1],[115,86,3.8],[20,104,3.5],[45,117,2.9],[70,101,3.8],[92,115,3.2],[109,101,3.6]];
+    const alpha=pattern==='bronze'?.28:pattern==='silver'?.36:.44;
+    ctx.strokeStyle=`${dark}${alpha})`;
+    ctx.lineWidth=pattern==='bronze'?.55:pattern==='silver'?.7:.85;
+    for(let i=0;i<strokes.length;i++){
+      const [x,y,length]=strokes[i],curve=(i%2===0?-.6:.6);
+      ctx.beginPath();ctx.moveTo(x-length*.5,y+curve);ctx.quadraticCurveTo(x,y-curve,x+length*.5,y-curve);ctx.stroke();
+    }
+  }else if(pattern==='circles'){
+    const circles=[[14,19,2.2],[37,15,3.3],[62,28,2.5],[91,16,3.8],[113,29,2.3],[23,43,3.5],[78,43,3.2],[14,84,3.1],[39,99,2.4],[68,84,3.8],[91,105,2.3],[116,91,3.5],[58,118,2.6]];
+    ctx.strokeStyle=`${dark}.58)`;ctx.lineWidth=.85;
+    for(const [x,y,radius] of circles){ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();}
+    const triangles=[[25,17,3.2],[53,12,2.3],[101,37,3.7],[112,10,2.6],[47,41,3.4],[30,88,2.5],[57,105,3.8],[83,86,2.4],[110,114,3.3]];
+    for(const [x,y,size] of triangles){ctx.beginPath();ctx.moveTo(x,y-size);ctx.lineTo(x+size,y+size*.7);ctx.lineTo(x-size,y+size*.7);ctx.closePath();ctx.stroke();}
+    const squares=[[12,38,2.7],[70,17,3.2],[88,29,2.2],[16,106,3.5],[45,87,2.4],[83,116,3.1],[104,99,2.6]];
+    for(const [x,y,size] of squares)ctx.strokeRect(x-size,y-size,size*2,size*2);
+  }else if(pattern==='hearts'){
+    const hearts=[[14,19,3.2],[38,16,4.2],[64,29,3.1],[91,17,4.5],[115,31,3.3],[23,43,4.1],[80,43,4.5],[15,85,4.2],[42,102,3.4],[70,85,4.5],[96,103,3.2],[118,91,4.1],[63,119,3.4]];
+    ctx.fillStyle=`${dark}.5)`;
+    for(const [x,y,size] of hearts){
+      ctx.beginPath();ctx.moveTo(x,y+size*.72);
+      ctx.bezierCurveTo(x-size*1.45,y-size*.12,x-size*.72,y-size*1.18,x,y-size*.44);
+      ctx.bezierCurveTo(x+size*.72,y-size*1.18,x+size*1.45,y-size*.12,x,y+size*.72);ctx.fill();
+    }
+  }else if(pattern==='asterisks'){
+    const marks=[[14,17,2.2],[38,29,3.1],[63,14,2.6],[90,25,3.4],[114,16,2.4],[22,43,3.2],[78,43,3.4],[15,84,3.2],[43,115,2.5],[69,96,3.5],[94,112,2.4],[117,99,3.1]];
+    ctx.strokeStyle=`${dark}.56)`;ctx.lineWidth=.8;ctx.lineCap='round';
+    for(const [x,y,size] of marks){
+      ctx.beginPath();ctx.moveTo(x-size,y);ctx.lineTo(x+size,y);ctx.moveTo(x,y-size);ctx.lineTo(x,y+size);
+      ctx.moveTo(x-size*.72,y-size*.72);ctx.lineTo(x+size*.72,y+size*.72);ctx.moveTo(x-size*.72,y+size*.72);ctx.lineTo(x+size*.72,y-size*.72);ctx.stroke();
+    }
+  }else if(pattern==='stars'){
+    const stars:[number,number,number][]=[[8,8,4.5],[24,24,3.6],[42,10,3.2],[58,44,4.5],[78,17,3.4],[96,37,4.6],[112,9,3.7],[120,44,3.4],[12,82,4.5],[31,101,3.7],[49,84,4.6],[66,118,3.6],[83,96,4.1],[101,119,4.4],[113,83,3.6],[121,105,4.3]];
+    const smallRows=[8,22,40,84,100,118];
+    for(let row=0;row<smallRows.length;row++)for(let column=0;column<8;column++)
+      stars.push([8+column*16,smallRows[row],1.35+((row*3+column*5)%4)*.22]);
+    ctx.fillStyle=`${dark}.64)`;
+    for(const [x,y,size] of stars){
+      ctx.beginPath();ctx.moveTo(x,y-size);ctx.lineTo(x+size*.28,y-size*.28);ctx.lineTo(x+size,y);
+      ctx.lineTo(x+size*.28,y+size*.28);ctx.lineTo(x,y+size);ctx.lineTo(x-size*.28,y+size*.28);
+      ctx.lineTo(x-size,y);ctx.lineTo(x-size*.28,y-size*.28);ctx.closePath();ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 /**
  * Procedural and high-definition sprite generator for characters, collectibles, and textures.
  * Supports character animation states (normal, move1, move2, scary1, scary2, happy) with real artwork.
@@ -1506,8 +1566,9 @@ export class SpriteTextures {
    * Glossy monkey ball sphere texture with crystal-clear translucent body and
    * character-customized equatorial stripe (Adri: Rojo, Misi: Rosa, Pao: Lila, Rony: Amarillo anaranjado).
    */
-  static getSphereTexture(charId?: string): THREE.CanvasTexture {
-    const key = `sphere_${charId ?? "default"}`;
+  static getSphereTexture(charId?: string, shellAppearance?: { tint:string; opacity:number; stripeEffect:'plain'|'metallic'|'platinum'; surfacePattern:BallSurfacePattern }): THREE.CanvasTexture {
+    const appearanceKey=shellAppearance?`_${shellAppearance.tint}_${shellAppearance.opacity}_${shellAppearance.stripeEffect}_${shellAppearance.surfacePattern}`:'';
+    const key = `sphere_${charId ?? "default"}${appearanceKey}`;
     const cached = this.cachedTextures.get(key);
     if (cached) return cached;
 
@@ -1519,13 +1580,22 @@ export class SpriteTextures {
 
     ctx.clearRect(0, 0, 128, 128);
 
-    // Ultra-clear glass body with subtle glossy sheen
-    // Independent of longitude: no visible seam as the sphere rolls.
+    // Tint only the glass shell; leave the character-specific stripe intact.
     const grad = ctx.createLinearGradient(0, 0, 0, 128);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.16)");
-    grad.addColorStop(0.3, "rgba(255, 255, 255, 0.02)");
-    grad.addColorStop(0.7, "rgba(200, 235, 255, 0.04)");
-    grad.addColorStop(1, "rgba(255, 255, 255, 0.14)");
+    if(shellAppearance){
+      const hex=shellAppearance.tint.replace('#','');
+      const red=parseInt(hex.slice(0,2),16),green=parseInt(hex.slice(2,4),16),blue=parseInt(hex.slice(4,6),16);
+      const rgba=(alpha:number)=>`rgba(${red}, ${green}, ${blue}, ${alpha})`;
+      grad.addColorStop(0,rgba(shellAppearance.opacity));
+      grad.addColorStop(.3,rgba(shellAppearance.opacity));
+      grad.addColorStop(.7,rgba(shellAppearance.opacity));
+      grad.addColorStop(1,rgba(shellAppearance.opacity));
+    }else{
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+      grad.addColorStop(0.3, "rgba(255, 255, 255, 0.02)");
+      grad.addColorStop(0.7, "rgba(200, 235, 255, 0.04)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0.14)");
+    }
 
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 128, 128);
@@ -1535,26 +1605,27 @@ export class SpriteTextures {
     // Misi: Rosa radiante
     // Pao: Lila / Púrpura
     // Rony: Amarillo anaranjado
-    let stripeMain = "rgba(229, 57, 53, 0.78)"; // Adri / Default Red
-    let stripeCore = "rgba(255, 82, 82, 0.95)";
+    const stripeOpacityScale=shellAppearance?.opacity===undefined?1:.55;
+    let stripeMain = `rgba(229, 57, 53, ${0.78*stripeOpacityScale})`; // Adri / Default Red
+    let stripeCore = `rgba(255, 82, 82, ${0.95*stripeOpacityScale})`;
 
     switch (charId) {
       case "misi":
-        stripeMain = "rgba(236, 72, 153, 0.78)"; // Rosa
-        stripeCore = "rgba(244, 114, 182, 0.95)";
+        stripeMain = `rgba(236, 72, 153, ${0.78*stripeOpacityScale})`; // Rosa
+        stripeCore = `rgba(244, 114, 182, ${0.95*stripeOpacityScale})`;
         break;
       case "pao":
-        stripeMain = "rgba(168, 85, 247, 0.78)"; // Lila
-        stripeCore = "rgba(192, 132, 252, 0.95)";
+        stripeMain = `rgba(168, 85, 247, ${0.78*stripeOpacityScale})`; // Lila
+        stripeCore = `rgba(192, 132, 252, ${0.95*stripeOpacityScale})`;
         break;
       case "rony":
-        stripeMain = "rgba(245, 158, 11, 0.80)"; // Amarillo anaranjado
-        stripeCore = "rgba(251, 191, 36, 0.95)";
+        stripeMain = `rgba(245, 158, 11, ${0.80*stripeOpacityScale})`; // Amarillo anaranjado
+        stripeCore = `rgba(251, 191, 36, ${0.95*stripeOpacityScale})`;
         break;
       case "adri":
       default:
-        stripeMain = "rgba(229, 57, 53, 0.78)"; // Rojo
-        stripeCore = "rgba(255, 82, 82, 0.95)";
+        stripeMain = `rgba(229, 57, 53, ${0.78*stripeOpacityScale})`; // Rojo
+        stripeCore = `rgba(255, 82, 82, ${0.95*stripeOpacityScale})`;
         break;
     }
 
@@ -1567,9 +1638,34 @@ export class SpriteTextures {
     ctx.fillRect(0, 60, 128, 8);
 
     // Crisp white border rings (top & bottom)
-    ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.90*stripeOpacityScale})`;
     ctx.fillRect(0, 54, 128, 2);
     ctx.fillRect(0, 72, 128, 2);
+
+    if(shellAppearance){
+      const hex=shellAppearance.tint.replace('#','');
+      const red=parseInt(hex.slice(0,2),16),green=parseInt(hex.slice(2,4),16),blue=parseInt(hex.slice(4,6),16);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0,56,128,16);
+      ctx.clip();
+      ctx.globalCompositeOperation='source-atop';
+      ctx.fillStyle=`rgba(${red}, ${green}, ${blue}, .8)`;
+      ctx.fillRect(0,56,128,16);
+      if(shellAppearance.stripeEffect==='metallic'||shellAppearance.stripeEffect==='platinum'){
+        const reflection=ctx.createLinearGradient(0,56,0,72);
+        reflection.addColorStop(0,'rgba(255,255,255,.16)');
+        reflection.addColorStop(.28,'rgba(255,255,255,.08)');
+        reflection.addColorStop(.47,'rgba(255,255,255,.62)');
+        reflection.addColorStop(.58,'rgba(255,255,255,.2)');
+        reflection.addColorStop(1,'rgba(24,30,36,.2)');
+        ctx.globalCompositeOperation='source-atop';
+        ctx.fillStyle=reflection;
+        ctx.fillRect(0,56,128,16);
+      }
+      ctx.restore();
+      drawBallSurfacePattern(ctx,shellAppearance.surfacePattern,red,green,blue);
+    }
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = THREE.RepeatWrapping;

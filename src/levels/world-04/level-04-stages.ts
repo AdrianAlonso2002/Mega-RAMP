@@ -161,12 +161,12 @@ export const WORLD_04_LEVEL_04_STAGES: Record<number, LevelData> = {
       },
 
       // 10 Coleccionables (6 en el autobús, 4 en la calle y llegada)
-      { id: "w4s41-col-1", type: "collectible", position: { x: 0.0, y: 1.1, z: 36.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
-      { id: "w4s41-col-2", type: "collectible", position: { x: 0.0, y: 1.1, z: 35.0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
-      { id: "w4s41-col-3", type: "collectible", position: { x: 0.0, y: 1.1, z: 33.8 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
-      { id: "w4s41-col-4", type: "collectible", position: { x: 0.0, y: 1.1, z: 32.5 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
-      { id: "w4s41-col-5", type: "collectible", position: { x: -0.6, y: 1.1, z: 31.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
-      { id: "w4s41-col-6", type: "collectible", position: { x: 0.6, y: 1.1, z: 31.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 }, properties: { axis: "z", direction: -1, distance: 78.0, speed: 3.2, startDelay: 2.0, movementType: "forward" } },
+      { id: "w4s41-col-1", type: "collectible", position: { x: 0.0, y: 1.1, z: 36.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
+      { id: "w4s41-col-2", type: "collectible", position: { x: 0.0, y: 1.1, z: 35.0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
+      { id: "w4s41-col-3", type: "collectible", position: { x: 0.0, y: 1.1, z: 33.8 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
+      { id: "w4s41-col-4", type: "collectible", position: { x: 0.0, y: 1.1, z: 32.5 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
+      { id: "w4s41-col-5", type: "collectible", position: { x: -0.6, y: 1.1, z: 31.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
+      { id: "w4s41-col-6", type: "collectible", position: { x: 0.6, y: 1.1, z: 31.2 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
       { id: "w4s41-col-7", type: "collectible", position: { x: -4.8, y: 0.8, z: 10.0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
       { id: "w4s41-col-8", type: "collectible", position: { x: 4.8, y: 0.8, z: -10.0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
       { id: "w4s41-col-9", type: "collectible", position: { x: 0.0, y: 0.8, z: -35.0 }, rotation: { x: 0, y: 0, z: 0 }, scale: { x: 0.4, y: 0.4, z: 0.4 } },
@@ -1199,6 +1199,12 @@ export const WORLD_04_LEVEL_04_STAGES: Record<number, LevelData> = {
 // Saved editor designs are the published source of truth.
 for (const [key, saved] of Object.entries(publishedEditorStages)) {
   if (key.startsWith('4_4_')) Object.assign(WORLD_04_LEVEL_04_STAGES[Number(key.split('_')[2])], structuredClone(saved));
+}
+// These six collectibles were accidentally published with the bus movement
+// settings. Keep the editor-saved positions but make their motion static.
+for (const object of WORLD_04_LEVEL_04_STAGES[1].objects) {
+  if (object.type !== "collectible" || !/^w4s41-col-[1-6]$/.test(object.id) || !object.properties) continue;
+  for (const key of ["axis", "direction", "distance", "speed", "startDelay", "movementType"]) delete object.properties[key];
 }
 upgradeToyPlanetArt(WORLD_04_LEVEL_04_STAGES[3]);
 upgradeTGBBounce(WORLD_04_LEVEL_04_STAGES[8]);

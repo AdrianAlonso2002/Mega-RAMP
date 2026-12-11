@@ -12,7 +12,8 @@ import type { ProgressionManager } from "../progression/ProgressionManager";
 import type { GameState, GameScreen } from "../game/GameState";
 import { AudioManager } from "../audio/AudioManager";
 import { SpriteTextures } from "../rendering/SpriteTextures";
-import {MEDALS, BALL_FINISHES, BALL_NAMES, MEDAL_NAMES, MEDAL_COLORS, BALL_UNLOCK_COUNT, medalIcon, type BallFinish} from '../features/rewards/Medals';
+import {MEDALS, BALL_FINISHES, BALL_NAMES, MEDAL_NAMES, BALL_UNLOCK_COUNT, medalIcon, type BallFinish} from '../features/rewards/Medals';
+import {BALL_FINISH_APPEARANCE} from '../features/rewards/BallAppearance';
 import { OverworldMap } from "./OverworldMap";
 import { CharacterPreview } from "./CharacterPreview";
 import {getCharacterSkins, getCharacterSkin} from '../player/CharacterSkins';
@@ -25,6 +26,7 @@ import {exportSaveFile} from './SaveFile';
 
 export interface UICallbacks {
   onStartStage: (world: number, level: number, stage: number) => void;
+  onSpectateLevel: (world: number, level: number) => void;
   onSelectCharacter: (charId: string) => void;
   onOpenEditor: () => void;
   onResume: () => void;
@@ -335,13 +337,25 @@ export class UIManager {
       <div class="loading-heading"><span class="loading-brand">MEGA RAMP</span><span>MUNDO ${world} · NIVEL ${level}</span></div>
       <div class="loading-content"><p class="loading-eyebrow">${worldDef.icon} ${worldDef.name}</p><h1>${levelDef?.name??`Nivel ${level}`}</h1><div class="loading-separator"></div>
       <p class="loading-tip" id="loading-tip"></p></div>
-      <div class="loading-bottom"><div class="loading-avatar-spin" aria-hidden="true"><div class="loading-avatar-face"></div></div>
+      <div class="loading-bottom"><div class="loading-avatar-spin portrait-pending" aria-hidden="true"><div class="loading-avatar-face"></div></div>
       <div class="loading-status" role="status" aria-live="polite">Preparando tu aventura<span aria-hidden="true">…</span></div><div class="loading-character">${character.name} · ${skin.name}</div>
       <div class="loading-trail" aria-hidden="true"><span></span></div></div>
       <span class="loading-stage">ETAPA ${String(stage).padStart(2,'0')}</span>
     </section>`;
     this.root.querySelector('#loading-tip')!.textContent=this.loadingTips.next(world,level);
-    this.root.querySelector('.loading-avatar-face')!.appendChild(SpriteTextures.getCharacterAvatarCanvas(character.id,128,skin.id));
+    const loadingAvatar=this.root.querySelector<HTMLElement>('.loading-avatar-spin');
+    const loadingFace=loadingAvatar?.querySelector<HTMLElement>('.loading-avatar-face');
+    const loadingCanvas=SpriteTextures.getCharacterAvatarCanvas(character.id,128,skin.id);
+    // Do not expose the procedural fallback for one frame while the selected
+    // character artwork is still decoding. Reveal the cached canvas only after
+    // its real portrait has been painted (or the image has definitively failed).
+    void SpriteTextures.prepareCharacterAvatar(character.id,128,skin.id).then(canvas=>{
+      if(!loadingAvatar?.isConnected||!loadingFace?.isConnected)return;
+      // On a confirmed asset error, show the already-painted fallback instead
+      // of leaving the rotating badge empty indefinitely.
+      loadingFace.appendChild(canvas??loadingCanvas);
+      loadingAvatar.classList.remove('portrait-pending');
+    });
     void revealUIBackdrop(this.root.querySelector<HTMLElement>('.loading-landscape')!,[
       levelDef?.image??assetUrl(`/assets/maps/world${world}level${level}.jpg`),worldDef.image??assetUrl(`/assets/maps/world${world}.jpg`)
     ]);
@@ -382,7 +396,7 @@ export class UIManager {
                 ${BALL_FINISHES.map(finish=>{
                   const unlocked=this.progression.isBallUnlocked(finish),name=BALL_NAMES[finish];
                   const hint=MEDALS.includes(finish as typeof MEDALS[number])?`${this.progression.getMedalCount(finish as typeof MEDALS[number])}/${BALL_UNLOCK_COUNT} medallas de ${name}`:miniBallHint(finish);
-                  return `<button type="button" class="ball-finish-option ball-${finish}" data-ball-finish="${finish}" style="--ball-color:${MEDAL_COLORS[finish]}" aria-label="Bola ${name}${unlocked?'':` · ${hint}`}" title="${name}${unlocked?'':` · ${hint}`}" aria-pressed="${this.progression.getBallFinish()===finish}" ${unlocked?'':'disabled'}><span></span></button>`;
+                  return `<button type="button" class="ball-finish-option ball-${finish}" data-ball-finish="${finish}" style="--ball-color:${BALL_FINISH_APPEARANCE[finish].tint}" aria-label="Bola ${name}${unlocked?'':` · ${hint}`}" title="${name}${unlocked?'':` · ${hint}`}" aria-pressed="${this.progression.getBallFinish()===finish}" ${unlocked?'':'disabled'}><span></span></button>`;
                 }).join('')}
               </div>
             </div>
@@ -592,6 +606,7 @@ export class UIManager {
         onStartStage: (world, level, stage) => {
           this.callbacks.onStartStage(world, level, stage);
         },
+        onSpectateLevel: (world, level) => this.callbacks.onSpectateLevel(world, level),
         onBackToTitle: () => {
           this.showScreen("title");
         }
@@ -769,7 +784,7 @@ export class UIManager {
 
             <div class="level-rewards" ${skinRewards.length||rewards.medals.length||rewards.balls.length?'':'hidden'}>
             ${rewards.medals.length?`<div class="medal-reward"><strong>¡${rewards.medals.length===1?'Nueva medalla':`${rewards.medals.length} nuevas medallas`}!</strong><div class="reward-medals">${rewards.medals.map(m=>`<div>${medalIcon(m)}<span>${MEDAL_NAMES[m]}</span></div>`).join('')}</div></div>`:''}
-            ${rewards.balls.length?`<div class="ball-reward"><strong>¡${rewards.balls.length===1?'Nueva bola desbloqueada':'Nuevas bolas desbloqueadas'}!</strong><div>${rewards.balls.map(m=>`<span class="ball-reward-item"><i class="reward-orb ball-${m}" style="--ball-color:${MEDAL_COLORS[m]}"></i>${MEDAL_NAMES[m]}</span>`).join('')}</div></div>`:''}
+            ${rewards.balls.length?`<div class="ball-reward"><strong>¡${rewards.balls.length===1?'Nueva bola desbloqueada':'Nuevas bolas desbloqueadas'}!</strong><div>${rewards.balls.map(m=>`<span class="ball-reward-item"><i class="reward-orb ball-${m}" style="--ball-color:${BALL_FINISH_APPEARANCE[m].tint}"></i>${MEDAL_NAMES[m]}</span>`).join('')}</div></div>`:''}
             ${skinRewards.map(reward=>{
               const rewardCharacter=getCharacterById(reward.characterId),rewardSkin=getCharacterSkin(reward.characterId,reward.skinId);
               return `<div class="skin-reward-card" role="status" aria-live="polite">

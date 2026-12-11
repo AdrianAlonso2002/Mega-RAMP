@@ -123,7 +123,7 @@ export class ProgressionManager {
     let count=0;for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)if(this.getLevelMedals(w,l).includes(medal))count++;
     return count;
   }
-  isBallUnlocked(finish:BallFinish):boolean{return finish==='clear'||(MEDALS.includes(finish as Medal)?this.getMedalCount(finish as Medal)>=BALL_UNLOCK_COUNT:(this.data.minigameRewards??[]).some(ball=>ball===finish));}
+  isBallUnlocked(finish:BallFinish):boolean{return finish==='clear'||this.isAdmin()||(MEDALS.includes(finish as Medal)?this.getMedalCount(finish as Medal)>=BALL_UNLOCK_COUNT:(this.data.minigameRewards??[]).some(ball=>ball===finish));}
   getBallFinish():BallFinish {const finish=this.data.ballFinish??'clear';return this.isBallUnlocked(finish)?finish:'clear';}
   setBallFinish(finish:BallFinish):void {
     if(!BALL_FINISHES.includes(finish))return;

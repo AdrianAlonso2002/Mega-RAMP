@@ -453,6 +453,11 @@ export class HUD {
     if(!visible) {this.cannonPanel.hidden=true;this.cannonFire=false;}
   }
 
+  setSpectatorMode(active:boolean):void {
+    this.root.classList.toggle('is-spectator',active);
+    this.root.setAttribute('aria-label',active?'Modo espectador. Usa pausa para salir.':'HUD de juego');
+  }
+
   updateSpeed(metersPerSecond:number,show:boolean):void {
     this.speedBadge.style.display=show ? "flex" : "none";
     if(!show) return;

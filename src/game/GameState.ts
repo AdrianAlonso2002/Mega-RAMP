@@ -24,6 +24,8 @@ export class GameState {
   selectedWorld = 1;
   selectedLevel = 1;
   selectedStage = 1;
+  /** Runtime-only free-roam session; never persisted or counted as progression. */
+  spectatorMode = false;
 
   lives = 5;
   collectibles = 0;

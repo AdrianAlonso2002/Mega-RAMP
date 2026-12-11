@@ -137,6 +137,11 @@ export class SceneQuality {
       // Character changes update the canonical ball material, including cached quality variants.
       for(const key of ['map','alphaMap',...(material instanceof THREE.MeshPhongMaterial?['specular','shininess']:[])])
         if(key in from&&key in to)Object.defineProperty(material,key,{configurable:true,enumerable:true,get:()=>from[key],set:value=>{from[key]=value;}});
+      if(material instanceof THREE.MeshStandardMaterial) Object.defineProperty(material,'roughness',{
+        configurable:true,enumerable:true,
+        get:()=>THREE.MathUtils.clamp(Math.sqrt(2/(Number(from.shininess??120)+2)),.08,.24),
+        set:value=>{from.shininess=Math.max(0,2/(Number(value)**2)-2);},
+      });
     }
     if(entry.custom) {material.onBeforeCompile=source.onBeforeCompile;material.customProgramCacheKey=source.customProgramCacheKey.bind(source);}
     material.name=`${source.name||source.type} · ${this.quality}`;entry.variants.set(this.quality,material);this.textureSettings(material);return material;

@@ -106,8 +106,8 @@
   },
   "1_3_2": {
     "name": "Callejón",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "1_3_3": {
     "name": "Correr1",
@@ -116,13 +116,13 @@
   },
   "1_3_4": {
     "name": "Feria",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "1_3_5": {
     "name": "Objetos3",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "1_3_6": {
     "name": "Chiringuito",
@@ -142,12 +142,12 @@
   "1_3_9": {
     "name": "Padel",
     "seconds": 60,
-    "challengeSeconds": 15
+    "challengeSeconds": 20
   },
   "1_3_10": {
     "name": "Dana",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "1_4_1": {
     "name": "Bar",
@@ -166,17 +166,17 @@
   },
   "1_4_4": {
     "name": "Muro1",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "1_4_5": {
     "name": "Objetos4",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "1_4_6": {
     "name": "Día",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "1_4_7": {
@@ -186,13 +186,13 @@
   },
   "1_4_8": {
     "name": "Cojera",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "1_4_9": {
     "name": "Concierto",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "1_4_10": {
     "name": "Banderitas",
@@ -216,18 +216,18 @@
   },
   "2_1_4": {
     "name": "Socorrista",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "2_1_5": {
     "name": "Objetos5",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 20
   },
   "2_1_6": {
     "name": "Erizo",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "2_1_7": {
     "name": "Ascensor",
@@ -246,7 +246,7 @@
   },
   "2_1_10": {
     "name": "Ventilador",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "2_2_1": {
@@ -256,8 +256,8 @@
   },
   "2_2_2": {
     "name": "Salto2",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "2_2_3": {
     "name": "Cuesta2",
@@ -266,13 +266,13 @@
   },
   "2_2_4": {
     "name": "Tranvia",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 25,
+    "challengeSeconds": 21
   },
   "2_2_5": {
     "name": "Objetos6",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "2_2_6": {
     "name": "Bici",
@@ -287,12 +287,12 @@
   "2_2_8": {
     "name": "Centro Comercial",
     "seconds": 60,
-    "challengeSeconds": 35
+    "challengeSeconds": 30
   },
   "2_2_9": {
     "name": "Mercadillo",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "2_2_10": {
     "name": "Puerto",
@@ -301,8 +301,8 @@
   },
   "2_3_1": {
     "name": "Kiosko",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "2_3_2": {
     "name": "Bajada",
@@ -321,17 +321,17 @@
   },
   "2_3_5": {
     "name": "Objetos7",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "2_3_6": {
     "name": "Sombrilla",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "2_3_7": {
     "name": "Toalla",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "2_3_8": {
@@ -351,8 +351,8 @@
   },
   "2_4_1": {
     "name": "Tranvia2",
-    "seconds": 90,
-    "challengeSeconds": 45
+    "seconds": 40,
+    "challengeSeconds": 30
   },
   "2_4_2": {
     "name": "Palmeras",
@@ -361,7 +361,7 @@
   },
   "2_4_3": {
     "name": "Mercadona",
-    "seconds": 75,
+    "seconds": 60,
     "challengeSeconds": 35
   },
   "2_4_4": {
@@ -371,8 +371,8 @@
   },
   "2_4_5": {
     "name": "Objetos8",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "2_4_6": {
     "name": "Mercado",
@@ -386,13 +386,13 @@
   },
   "2_4_8": {
     "name": "Ropa",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "2_4_9": {
     "name": "Popeye",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "2_4_10": {
     "name": "Helado",
@@ -401,28 +401,28 @@
   },
   "3_1_1": {
     "name": "Cuadrado3",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 15
   },
   "3_1_2": {
     "name": "Callejuela",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_1_3": {
     "name": "Fuente",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_1_4": {
     "name": "Almacen",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_1_5": {
     "name": "Objetos9",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "3_1_6": {
     "name": "Escaleras2",
@@ -431,33 +431,33 @@
   },
   "3_1_7": {
     "name": "Salamandra",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "3_1_8": {
     "name": "Ventilador2",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 15
   },
   "3_1_9": {
     "name": "Puertas Blancas",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 20
   },
   "3_1_10": {
     "name": "Misina",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "3_2_1": {
     "name": "Callejuela2",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 10
   },
   "3_2_2": {
     "name": "Salto3",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_2_3": {
     "name": "Perros",
@@ -486,43 +486,43 @@
   },
   "3_2_8": {
     "name": "Niñas",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_2_9": {
     "name": "Bajada2",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_2_10": {
     "name": "La Era",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "3_3_1": {
     "name": "Camino",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_3_2": {
     "name": "Polideportivo",
     "seconds": 60,
-    "challengeSeconds": 35
+    "challengeSeconds": 30
   },
   "3_3_3": {
     "name": "Correr3",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_3_4": {
     "name": "Cuatro Caminos",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "3_3_5": {
     "name": "Objetos11",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "3_3_6": {
     "name": "Plaza2",
@@ -531,188 +531,188 @@
   },
   "3_3_7": {
     "name": "Spar",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "3_3_8": {
     "name": "Río Los Ángeles",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "3_3_9": {
     "name": "Turrón",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_3_10": {
     "name": "Mirador",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "3_4_1": {
     "name": "Bazar Gigante",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_2": {
     "name": "Cuesta3",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_3": {
     "name": "Niños",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_4": {
     "name": "Muro3",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_5": {
     "name": "Objetos12",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "3_4_6": {
     "name": "Curvas",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_7": {
     "name": "Sin Cobertura",
-    "seconds": 120,
-    "challengeSeconds": 70
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_8": {
     "name": "Cuesta4",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_9": {
     "name": "Ruta Nocturna",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "3_4_10": {
     "name": "Chorrito",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_1_1": {
     "name": "Cuadrado4",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 15
   },
   "4_1_2": {
     "name": "Bus35",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 26
   },
   "4_1_3": {
     "name": "Día2",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 14
   },
   "4_1_4": {
     "name": "Droguería",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 15
   },
   "4_1_5": {
     "name": "Objetos13",
-    "seconds": 75,
-    "challengeSeconds": 35
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "4_1_6": {
     "name": "Misina2",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_1_7": {
     "name": "vidas tiene el gato",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_1_8": {
     "name": "Litos",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "4_1_9": {
     "name": "Adri",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 20
   },
   "4_1_10": {
     "name": "Pinar",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 10,
+    "challengeSeconds": 5
   },
   "4_2_1": {
     "name": "Bus34",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 25,
+    "challengeSeconds": 20
   },
   "4_2_2": {
     "name": "Salto4",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_2_3": {
     "name": "Padel2",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_2_4": {
     "name": "La Mina",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_2_5": {
     "name": "Objetos14",
     "seconds": 60,
-    "challengeSeconds": 35
+    "challengeSeconds": 15
   },
   "4_2_6": {
     "name": "Galway",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 10,
+    "challengeSeconds": 6
   },
   "4_2_7": {
     "name": "13 2B",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 29
   },
   "4_2_8": {
     "name": "Rony",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_2_9": {
     "name": "Pao",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 20,
+    "challengeSeconds": 15
   },
   "4_2_10": {
     "name": "Ninanos",
-    "seconds": 75,
-    "challengeSeconds": 50
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_3_1": {
     "name": "Bici2",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_3_2": {
     "name": "Alba de Tormes",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "4_3_3": {
     "name": "Correr4",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 20,
+    "challengeSeconds": 10
   },
   "4_3_4": {
     "name": "Padel3",
@@ -722,7 +722,7 @@
   "4_3_5": {
     "name": "Objetos15",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 15
   },
   "4_3_6": {
     "name": "Parque Pirata",
@@ -731,33 +731,33 @@
   },
   "4_3_7": {
     "name": "Carrefour",
-    "seconds": 105,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "4_3_8": {
     "name": "Escaleras Republicanas",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "4_3_9": {
     "name": "Parque Aluche",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 10,
+    "challengeSeconds": 6
   },
   "4_3_10": {
     "name": "Lago",
     "seconds": 60,
-    "challengeSeconds": 25
+    "challengeSeconds": 49
   },
   "4_4_1": {
     "name": "2Bus35",
-    "seconds": 60,
-    "challengeSeconds": 30
+    "seconds": 30,
+    "challengeSeconds": 25
   },
   "4_4_2": {
     "name": "Primark",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "4_4_3": {
     "name": "ToyPlanet",
@@ -766,113 +766,113 @@
   },
   "4_4_4": {
     "name": "Muro4",
-    "seconds": 75,
-    "challengeSeconds": 40
-  },
-  "4_4_5": {
-    "name": "Objetos16",
-    "seconds": 75,
-    "challengeSeconds": 45
-  },
-  "4_4_6": {
-    "name": "Rodilla",
-    "seconds": 105,
-    "challengeSeconds": 60
-  },
-  "4_4_7": {
-    "name": "TacoBell",
     "seconds": 60,
     "challengeSeconds": 30
   },
+  "4_4_5": {
+    "name": "Objetos16",
+    "seconds": 60,
+    "challengeSeconds": 15
+  },
+  "4_4_6": {
+    "name": "Rodilla",
+    "seconds": 60,
+    "challengeSeconds": 30
+  },
+  "4_4_7": {
+    "name": "TacoBell",
+    "seconds": 15,
+    "challengeSeconds": 10
+  },
   "4_4_8": {
     "name": "TGB",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "4_4_9": {
     "name": "YelmoCines",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 10
   },
   "4_4_10": {
     "name": "VivaGYM",
-    "seconds": 105,
-    "challengeSeconds": 75
+    "seconds": 20,
+    "challengeSeconds": 10
   },
   "5_1_1": {
     "name": "Cuadrado5",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "5_1_2": {
     "name": "Bajada Autopista",
-    "seconds": 105,
-    "challengeSeconds": 60
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "5_1_3": {
     "name": "Picos",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "5_1_4": {
     "name": "Aparcamiento",
-    "seconds": 60,
+    "seconds": 30,
     "challengeSeconds": 20
   },
   "5_1_5": {
     "name": "Objetos17",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "5_1_6": {
     "name": "Gijón",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "5_1_7": {
     "name": "Alimerka",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 40
   },
   "5_1_8": {
     "name": "Tallarines",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 60,
+    "challengeSeconds": 15
   },
   "5_1_9": {
     "name": "Mafalda",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 20,
+    "challengeSeconds": 10
   },
   "5_1_10": {
     "name": "Cachopo",
-    "seconds": 75,
+    "seconds": 60,
     "challengeSeconds": 40
   },
   "5_2_1": {
     "name": "Giros Inesperados",
-    "seconds": 120,
-    "challengeSeconds": 75
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "5_2_2": {
     "name": "Salto5",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "5_2_3": {
     "name": "Aire Acondicionado",
-    "seconds": 60,
-    "challengeSeconds": 35
+    "seconds": 20,
+    "challengeSeconds": 15
   },
   "5_2_4": {
     "name": "Imanes",
-    "seconds": 60,
-    "challengeSeconds": 40
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "5_2_5": {
     "name": "Objetos18",
     "seconds": 60,
-    "challengeSeconds": 30
+    "challengeSeconds": 15
   },
   "5_2_6": {
     "name": "Helado2",
@@ -881,23 +881,23 @@
   },
   "5_2_7": {
     "name": "Sendero",
-    "seconds": 75,
-    "challengeSeconds": 45
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "5_2_8": {
     "name": "Hórreo",
-    "seconds": 75,
-    "challengeSeconds": 40
+    "seconds": 60,
+    "challengeSeconds": 30
   },
   "5_2_9": {
     "name": "Fabada",
-    "seconds": 60,
-    "challengeSeconds": 25
+    "seconds": 30,
+    "challengeSeconds": 15
   },
   "5_2_10": {
     "name": "Puente",
-    "seconds": 90,
-    "challengeSeconds": 55
+    "seconds": 30,
+    "challengeSeconds": 20
   },
   "5_3_1": {
     "name": "Canoa",

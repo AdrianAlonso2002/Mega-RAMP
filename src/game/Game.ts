@@ -96,6 +96,7 @@ export class Game {
     // Initialize UI Manager
     this.ui = new UIManager(root, this.state, this.progression, {
       onStartStage: (w, l, s) => void this.startStage(w, l, s),
+      onSpectateLevel: (w, l) => void this.startSpectatorLevel(w, l),
       onSelectCharacter: (charId) => {
         this.state.selectedCharacter = charId;
         this.state.selectedSkin = this.progression.getSelectedSkin(charId);
@@ -210,6 +211,16 @@ export class Game {
     );
   }
 
+  private async startSpectatorLevel(world:number,level:number):Promise<void> {
+    if(this.stageLoading||this.destroyed)return;
+    if(!this.progression.isAdmin()&&!this.progression.isLevelCompleted(world,level))return;
+    this.state.spectatorMode=true;
+    this.hud.setSpectatorMode(true);
+    this.state.selectedWorld=world;this.state.selectedLevel=level;this.state.selectedStage=1;
+    this.state.resetLevelRun();
+    await this.startStage(world,level,1);
+  }
+
   private async enterStage(
     world: number,
     level: number,
@@ -234,6 +245,7 @@ export class Game {
     this.touchControls.setVisible(false);
     if (continuation) this.ui.beginStageTransition();
     else this.ui.showLevelLoading(world, level, stage);
+    this.hud.setSpectatorMode(this.state.spectatorMode);
 
     if (this.editor) {
       this.editor.destroy();
@@ -409,6 +421,12 @@ export class Game {
     let l = this.state.selectedLevel;
     let s = this.state.selectedStage;
 
+    if(this.state.spectatorMode){
+      s=s<10?s+1:1;
+      await this.startStage(w,l,s,s>1);
+      return;
+    }
+
     if (s < 10) {
       s++;
     } else if (l < 4) {
@@ -433,6 +451,7 @@ export class Game {
   }
 
   private onStageClear(): void {
+    if(this.state.spectatorMode){void this.nextStage();return;}
     if (this.state.selectedStage === 10) {
       // Beaten all 10 stages of the Level! Commit all 10 stages and record level statistics
       const w = this.state.selectedWorld;
@@ -487,6 +506,8 @@ export class Game {
     this.scenes.cleanupCurrentStage();
     this.state.selectedStage = 1;
     this.state.lives = 5;
+    this.state.spectatorMode=false;
+    this.hud.setSpectatorMode(false);
     this.state.screen = "title";
     this.hud.setVisible(false);
     this.touchControls.setVisible(false);

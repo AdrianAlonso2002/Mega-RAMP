@@ -25,6 +25,7 @@ export interface MapLevelNode {
 
 export interface OverworldMapCallbacks {
   onStartStage: (world: number, level: number, stage: number) => void;
+  onSpectateLevel: (world: number, level: number) => void;
   onBackToTitle: () => void;
 }
 
@@ -992,6 +993,7 @@ export class OverworldMap {
   private renderSidebar(node: MapLevelNode): void {
     const isUnlocked = this.progression.isLevelUnlocked(node.world, node.level);
     const isCompleted = this.progression.isLevelCompleted(node.world, node.level);
+    const canSpectate = this.progression.isAdmin() || isCompleted;
     const worldDef = getWorldById(node.world);
     const record = this.progression.getLevelRecord(node.world, node.level);
 
@@ -1087,15 +1089,16 @@ export class OverworldMap {
 
       <!-- Main Action JUGAR Button -->
       <div class="sidebar-action-box">
+        ${canSpectate ? `<button class="btn btn-spectator-map" id="btn-spectate-level" type="button">◉ MODO ESPECTADOR</button>` : ''}
         ${
           isUnlocked
             ? `
-            ${this.progression.isAdmin()?`<button class="btn btn-test-clear" id="btn-test-clear-level" title="Superar este nivel instantáneamente para pruebas">
-              Superar nivel (Test)
-            </button>`:''}
             <button class="btn btn-main btn-glow btn-play-map" id="btn-start-level">
               ${mapIcon("play")} JUGAR NIVEL
             </button>
+            ${this.progression.isAdmin()?`<button class="btn btn-test-clear" id="btn-test-clear-level" title="Superar este nivel instantáneamente para pruebas">
+              Superar nivel (Test)
+            </button>`:''}
           `
             : `
             <div class="locked-map-banner">
@@ -1159,6 +1162,13 @@ export class OverworldMap {
       this.state.elapsedTime = 0;
       this.state.stageCollectibles = 0;
       this.callbacks.onStartStage(node.world, node.level, 1);
+    });
+    content.querySelector<HTMLButtonElement>("#btn-spectate-level")?.addEventListener("click", () => {
+      if (!this.progression.isAdmin() && !this.progression.isLevelCompleted(node.world, node.level)) return;
+      this.state.selectedWorld = node.world;
+      this.state.selectedLevel = node.level;
+      this.state.selectedStage = 1;
+      this.callbacks.onSpectateLevel(node.world, node.level);
     });
   }
 

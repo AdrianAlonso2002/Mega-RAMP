@@ -2445,6 +2445,25 @@ button:active {
   padding-top: 10px;
 }
 
+.btn-spectator-map {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid rgba(123, 220, 255, .55);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #163d57, #245c78);
+  color: #d8f6ff;
+  box-shadow: 0 4px 14px rgba(8, 41, 63, .28);
+  font-size: .9rem;
+  font-weight: 850;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.btn-spectator-map:hover { transform: translateY(-1px); background: linear-gradient(135deg, #205775, #317da1); box-shadow: 0 6px 18px rgba(44, 168, 218, .24); }
+.btn-spectator-map:active { transform: translateY(1px); }
+
 /* BOTON SUPERAR NIVEL (TEST) */
 .btn-test-clear {
   width: 100%;

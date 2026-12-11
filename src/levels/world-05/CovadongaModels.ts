@@ -373,6 +373,8 @@ export function createCovadongaModel(obj:LevelObjectData,detail = true,quality =
       }
       case "landscape": {
         const source=(obj.properties?.points as Vector3Data[]|undefined)??[{x:0,y:0,z:0}],path=new CovadongaPath(source.length>1 ? source:[source[0],{...source[0],z:source[0].z-40}]);
+        // M5-N4-E2 has a very long backdrop route. Keep its playable road and
+        // collision untouched while reducing only distant, non-colliding scenery.
         const ground=createCovadongaGround(path.points,Number(obj.properties?.routeWidth??12),Number(obj.properties?.seed??1),obj.properties?.mountainSide==="left",
           (obj.properties?.protectedAreas as {x:number;z:number;radius:number}[]|undefined)??[]);
         group.userData.covadongaGround=ground;

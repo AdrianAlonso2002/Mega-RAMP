@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0"><script type="module">
+import * as THREE from '/node_modules/three/build/three.module.js';
+import {WORLD_01_LEVEL_02_STAGES} from '/src/levels/world-01/level-02-stages.ts';
+import {createBusAssembly} from '/src/levels/world-01/BusAssembly.ts';
+const model=createBusAssembly(WORLD_01_LEVEL_02_STAGES[1].objects.find(o=>o.id==='bus-chassis'));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#a9c5d0');scene.add(model.mesh,new THREE.HemisphereLight(0xffffff,0x444444,2));
+const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(6,10,7);scene.add(light);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(7,7,9);camera.lookAt(0,.6,0);renderer.render(scene,camera);
+const output=document.createElement('script');output.id='runtime-result';output.type='application/json';output.textContent=JSON.stringify({errors:[],triangles:model.mesh.geometry.attributes.position.count/3,drawCalls:renderer.info.render.calls});document.body.append(output);
+</script></body></html>

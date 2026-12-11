@@ -6,6 +6,7 @@ import { getBakedStage, BAKED_STAGES } from "../src/levels/BakedStages";
 import { LevelBuilder } from "../src/levels/LevelBuilder";
 import { LevelLoader } from "../src/levels/LevelLoader";
 import { LevelEditor } from "../src/editor/LevelEditor";
+import { PhysicsWorld } from "../src/physics/PhysicsWorld";
 
 describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", () => {
   beforeAll(() => {
@@ -347,7 +348,8 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     const fireplace = stage.objects.find(o => o.id === "w4s29-floo-fireplace");
     expect(fireplace).toBeDefined();
     expect(fireplace?.properties?.variant).toBe("floo_fireplace");
-    expect(fireplace?.properties?.teleportTarget).toEqual({ x: 0.0, y: 28.5, z: -20.0 });
+    const teleportTarget = fireplace?.properties?.teleportTarget as { x: number; y: number; z: number };
+    expect(teleportTarget).toEqual({ x: 0.0, y: 29.2, z: -20.0 });
 
     const fireRes = LevelBuilder.createFlooFireplaceMesh("medium");
     expect(fireRes.group.name).toBe("floo_fireplace_group");
@@ -358,6 +360,32 @@ describe("World 4: Carabanchel - Level 2: San Melitón (10 Stages Validation)", 
     const highAlley = stage.objects.find(o => o.id === "w4s29-high-alley-landing");
     expect(highAlley).toBeDefined();
     expect(highAlley?.position.y).toBe(28.0);
+    expect(teleportTarget.y).toBeGreaterThan(
+      highAlley!.position.y + highAlley!.scale.y / 2 + 0.75
+    );
+  });
+
+  it("lets the ball settle safely inside the Floo hearth before teleporting", async () => {
+    const physics = new PhysicsWorld();
+    await physics.waitForReady();
+    const built = new LevelBuilder().build(WORLD_04_LEVEL_02_STAGES[9], physics, "churros", "medium");
+    const world = physics.getWorld()!;
+    try {
+      const body = physics.createBallBody(0.75, { x: 0, y: 3, z: -4.35 })!.body;
+      for (let frame = 0; frame < 240; frame++) physics.step(1 / 60);
+
+      const settled = body.translation();
+      expect(settled.x).toBeCloseTo(0, 1);
+      expect(settled.z).toBeCloseTo(-4.35, 1);
+      // Fireplace origin is y=0.4; the hearth top is y=0.75 and the ball
+      // centre should rest one radius above it, within the Floo trigger zone.
+      expect(settled.y).toBeCloseTo(1.5, 1);
+      expect(settled.y - 0.4).toBeGreaterThan(0.9);
+      expect(settled.y - 0.4).toBeLessThan(2.55);
+    } finally {
+      built.destroy();
+      world.free();
+    }
   });
 
   it("should verify M4-N2-E10 ('Ninanos') 6 hooded men and 3 dogs with eliminatesPlayer = true", () => {

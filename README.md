@@ -207,16 +207,6 @@ En `StageTimeLimits.json`, `seconds` indica el límite bomba y `challengeSeconds
 
 Guía de audio: [docs/musica.md](docs/musica.md). Reglas de premios y gráficos: [docs/medallas-y-rendimiento.md](docs/medallas-y-rendimiento.md).
 
-## Publicar en GitHub Pages
-
-1. En GitHub, selecciona **Settings → Pages → Source → GitHub Actions**.
-2. Sube tus cambios a `develop` o ejecuta manualmente **Publicar Mega RAMP** desde Actions.
-3. El flujo [pages.yml](.github/workflows/pages.yml) instala las dependencias, compila y publica únicamente `dist/`.
-
-La base relativa de Vite permite servir el juego bajo `/Mega-RAMP/`. El manifiesto y los iconos permiten añadirlo a la pantalla de inicio cuando el navegador ofrece esa opción. **No hay un service worker ni se garantiza juego sin conexión.**
-
-El flujo de publicación actual compila, pero no ejecuta la suite de pruebas: conviene pasar las comprobaciones antes de subir.
-
 ## Comprobaciones
 
 ```bash
@@ -272,7 +262,3 @@ reports/           Resultados y capturas de comprobación
 ```
 
 Tecnologías: TypeScript, Three.js, Rapier, Vite, Web Audio y Canvas 2D. Más detalle en [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Autoría y recursos
-
-Creado por **Adrián Alonso Sánchez**. El repositorio no incluye actualmente una licencia general propia. Las librerías y los recursos de terceros conservan sus condiciones: antes de distribuir o monetizar, revisa los permisos y las atribuciones de música, imágenes y demás contenido. Publicar en GitHub no convierte automáticamente todos los recursos en material de libre uso.

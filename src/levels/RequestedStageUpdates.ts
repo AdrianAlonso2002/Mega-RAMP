@@ -1,4 +1,5 @@
 import {upgradeOsloPolish} from './world-08/OsloPolish';
+import {upgradeBusAssembly} from './world-01/BusAssembly';
 import {upgradeAuroraStairs} from './world-08/AuroraStairs';
 import {upgradeAuroraDescent} from './world-08/AuroraDescent';
 import {upgradeAuroraBypass} from './world-08/AuroraBypass';
@@ -46,6 +47,7 @@ import {TOKYO_POLISH_REVISION,TOKYO_MACHINE_REVISION,TOKYO_ARCADE_REVISION,TOKYO
 
 /** Apply requested adjustments to both the game and editor, including saved stages. */
 export function applyRequestedStageUpdates(data: LevelData, world: number, level: number, stage: number): LevelData {
+  upgradeBusAssembly(data);
   data=rebuildWheelTrain(data);
   upgradeCoastalFinale(data);
   polishLasCruces(data);

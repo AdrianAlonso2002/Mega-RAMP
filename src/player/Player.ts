@@ -1,5 +1,5 @@
 import {SleepEffect} from './SleepEffect';
-import {applyBallFinish} from '../features/rewards/BallAppearance';
+import {applyBallFinish,BALL_FINISH_APPEARANCE} from '../features/rewards/BallAppearance';
 import type {BallFinish} from '../features/rewards/Medals';
 import * as THREE from "three";
 import type RAPIER from "@dimforge/rapier3d-compat";
@@ -103,7 +103,8 @@ export class Player {
 
     // 2. Transparent Glossy Outer Ball Mesh (created second so id is higher, blends over inner sprite)
     const sphereGeometry = new THREE.SphereGeometry(this.radius, 32, 24);
-    const sphereTexture = SpriteTextures.getSphereTexture(character.id);
+    const shellAppearance=finish==='clear'?undefined:BALL_FINISH_APPEARANCE[finish];
+    const sphereTexture = SpriteTextures.getSphereTexture(character.id,shellAppearance);
     const sphereMaterial = new THREE.MeshPhongMaterial({
       map: sphereTexture,
       transparent: true,
@@ -133,7 +134,11 @@ export class Player {
     }
   }
   getBallFinish():BallFinish {return this.ballMaterial.userData.ballFinish as BallFinish;}
-  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMaterial,finish);}
+  setBallFinish(finish:BallFinish):void {
+    applyBallFinish(this.ballMaterial,finish);
+    this.ballMaterial.map=SpriteTextures.getSphereTexture(this.character.id,finish==='clear'?undefined:BALL_FINISH_APPEARANCE[finish]);
+    this.ballMaterial.needsUpdate=true;
+  }
 
   private frozen = false;
 
@@ -191,7 +196,8 @@ export class Player {
   setCharacter(newChar: CharacterDefinition): void {
     this.character = newChar;
     SpriteTextures.preloadCharacterSkin(newChar.id, newChar.skinId);
-    const sphereTexture = SpriteTextures.getSphereTexture(newChar.id);
+    const finish=this.getBallFinish();
+    const sphereTexture = SpriteTextures.getSphereTexture(newChar.id,finish==='clear'?undefined:BALL_FINISH_APPEARANCE[finish]);
     this.ballMaterial.map = sphereTexture;
     this.ballMaterial.needsUpdate = true;
     this.setAnimationState(this.animState, true);

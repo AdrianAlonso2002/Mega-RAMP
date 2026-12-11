@@ -1,4 +1,5 @@
 import {orchardCrownGeometry, palmCrownGeometry} from '../rendering/FoliageGeometry';
+import {createBusAssembly} from './world-01/BusAssembly';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
 import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
@@ -281,6 +282,7 @@ export class LevelBuilder {
   ): BuiltLevel {
     // Visual profiles must never rebuild a different collision mesh or change a platform's silhouette.
     let activeQuality = 'medium' as 'low'|'medium'|'high';
+    const fixedStageCollectibles = data.world===4&&data.level===4&&data.stage===1;
     const root = new THREE.Group();
     const oviedo = data.world === 5 && data.level === 1 ? new OviedoActions(root, physics) : null;
     const cangas = data.world === 5 && data.level === 2 ? new CangasActions(physics) : null;
@@ -301,6 +303,8 @@ export class LevelBuilder {
     const decorations: ActiveDecoration[] = [];
     const activeBulls: ActiveBull[] = [];
     const collidableMeshes: THREE.Mesh[] = [];
+    const primarkWallGroups: THREE.Group[] = [];
+    const cinemaSeatGroups: THREE.Group[] = [];
     const platformMeshes: Array<{
       mesh: THREE.Mesh;
       isMoving: boolean;
@@ -482,6 +486,18 @@ export class LevelBuilder {
       switch (obj.type) {
         case "platform":
         case "moving-platform": {
+          if(obj.properties?.variant==='villamanta_bus'){
+            const {mesh,parts}=createBusAssembly(obj);
+            mesh.position.set(obj.position.x,obj.position.y,obj.position.z);mesh.quaternion.copy(tempQuat);
+            root.add(mesh);collidableMeshes.push(mesh);
+            platformMeshes.push({mesh,isMoving:true,properties:obj.properties,objIndex:objIdx});
+            const body=physics.createKinematicBox(obj.position,tempQuat,{x:obj.scale.x/2,y:obj.scale.y/2,z:obj.scale.z/2});
+            if(body){
+              for(const part of parts)if(part.id!=='bus-chassis')physics.addBoxColliderToBody(body.body,part.position,{x:part.scale.x/2,y:part.scale.y/2,z:part.scale.z/2});
+              movingPlatforms.push({id:obj.id,mesh,body:body.body,basePosition:mesh.position.clone(),axis:'z',distance:Number(obj.properties.distance),speed:Number(obj.properties.speed),direction:Number(obj.properties.direction),startDelay:Number(obj.properties.startDelay),movementType:'forward'});
+            }
+            break;
+          }
           const isSlammingDoor = obj.properties?.variant === "slamming_door" || obj.properties?.movementType === "slamming_door";
           if (isSlammingDoor) {
             const doorRes = LevelBuilder.createDoorMesh(activeQuality);
@@ -958,42 +974,41 @@ export class LevelBuilder {
               platformMeshes.push({ mesh: fireRes.meshes[0] || (fireRes.group as any), isMoving: false, properties: obj.properties, objIndex: objIdx });
 
               const pos = obj.position;
-              physics.createBoxCollider(
-                { x: pos.x, y: pos.y + 2.2, z: pos.z - 1.4 },
-                { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-                { x: 2.2, y: 2.2, z: 0.25 },
-                0.7,
-                0.1
-              );
-              physics.createBoxCollider(
-                { x: pos.x - 1.8, y: pos.y + 2.2, z: pos.z },
-                { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-                { x: 0.4, y: 2.2, z: 1.4 },
-                0.7,
-                0.1
-              );
-              physics.createBoxCollider(
-                { x: pos.x + 1.8, y: pos.y + 2.2, z: pos.z },
-                { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-                { x: 0.4, y: 2.2, z: 1.4 },
-                0.7,
-                0.1
-              );
-              physics.createBoxCollider(
-                { x: pos.x, y: pos.y + 4.3, z: pos.z },
-                { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-                { x: 2.3, y: 0.25, z: 1.5 },
-                0.7,
-                0.1
-              );
-              // Leña con físicas dentro de la chimenea (Rapier colliders)
-              physics.createBoxCollider(
-                { x: pos.x, y: pos.y + 0.70, z: pos.z - 0.55 },
-                { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w },
-                { x: 1.05, y: 0.35, z: 0.45 },
-                0.7,
-                0.3
-              );
+              const rotation = { x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w };
+              const fireplaceCollider = (
+                local: { x: number; y: number; z: number },
+                halfExtents: { x: number; y: number; z: number }
+              ) => {
+                const offset = new THREE.Vector3(local.x, local.y, local.z).applyQuaternion(tempQuat);
+                physics.createBoxCollider(
+                  { x: pos.x + offset.x, y: pos.y + offset.y, z: pos.z + offset.z },
+                  rotation,
+                  halfExtents,
+                  0.7,
+                  0.1
+                );
+              };
+
+              // Physical pieces match the visible brickwork. The previous
+              // oversized boxes floated above the jambs and roof, while the
+              // hearth itself had no collider for the player to stand on.
+              fireplaceCollider({ x: 0, y: 0.175, z: 0 }, { x: 2.2, y: 0.175, z: 1.6 });
+              for (const side of [-1, 1]) {
+                fireplaceCollider(
+                  { x: side * 1.75, y: 1.8625, z: 0.0875 },
+                  { x: 0.45, y: 1.5125, z: 1.2125 }
+                );
+              }
+              // Rear fireback fills only the space between the jambs. The
+              // previous full-width block intersected their rear corners.
+              fireplaceCollider({ x: 0, y: 1.8625, z: -1.35 }, { x: 1.3, y: 1.5125, z: 0.225 });
+              fireplaceCollider({ x: 0, y: 3.975, z: 0 }, { x: 2.2, y: 0.6, z: 1.3 });
+              fireplaceCollider({ x: 0, y: 3.55, z: 1.575 }, { x: 2.4, y: 0.175, z: 0.275 });
+
+              // Separate colliders follow the two visible logs and leave a
+              // low, rollable obstacle instead of a chest-high invisible block.
+              fireplaceCollider({ x: 0, y: 0.55, z: -0.6 }, { x: 1.0, y: 0.2, z: 0.2 });
+              fireplaceCollider({ x: 0, y: 0.75, z: -0.5 }, { x: 0.9, y: 0.17, z: 0.22 });
               break;
             }
 
@@ -1500,7 +1515,7 @@ export class LevelBuilder {
               wallRes.group.position.set(obj.position.x, obj.position.y, obj.position.z);
               wallRes.group.rotation.copy(tempEuler);
               root.add(wallRes.group);
-              collidableMeshes.push(...wallRes.meshes);
+              primarkWallGroups.push(wallRes.group);
               platformMeshes.push({ mesh: wallRes.meshes[0] || (wallRes.group as any), isMoving: false, properties: obj.properties, objIndex: objIdx });
 
               physics.createBoxCollider(
@@ -1615,7 +1630,7 @@ export class LevelBuilder {
               seatRes.group.position.set(obj.position.x, obj.position.y, obj.position.z);
               seatRes.group.rotation.copy(tempEuler);
               root.add(seatRes.group);
-              collidableMeshes.push(...seatRes.meshes);
+              cinemaSeatGroups.push(seatRes.group);
               platformMeshes.push({ mesh: seatRes.meshes[0] || (seatRes.group as any), isMoving: false, properties: obj.properties, objIndex: objIdx });
 
               const bounce = typeof obj.properties?.bounce === "number" ? obj.properties.bounce : 0.35;
@@ -4566,12 +4581,12 @@ export class LevelBuilder {
             baseX: obj.position.x,
             baseY: obj.position.y,
             baseZ: obj.position.z,
-            axis: obj.properties?.axis as any,
-            distance: typeof obj.properties?.distance === "number" ? obj.properties.distance : undefined,
-            speed: typeof obj.properties?.speed === "number" ? obj.properties.speed : undefined,
-            movementType: obj.properties?.movementType as any,
-            direction: typeof obj.properties?.direction === "number" ? obj.properties.direction : undefined,
-            startDelay: typeof obj.properties?.startDelay === "number" ? obj.properties.startDelay : undefined
+            axis: fixedStageCollectibles ? undefined : obj.properties?.axis as any,
+            distance: fixedStageCollectibles ? undefined : typeof obj.properties?.distance === "number" ? obj.properties.distance : undefined,
+            speed: fixedStageCollectibles ? undefined : typeof obj.properties?.speed === "number" ? obj.properties.speed : undefined,
+            movementType: fixedStageCollectibles ? undefined : obj.properties?.movementType as any,
+            direction: fixedStageCollectibles ? undefined : typeof obj.properties?.direction === "number" ? obj.properties.direction : undefined,
+            startDelay: fixedStageCollectibles ? undefined : typeof obj.properties?.startDelay === "number" ? obj.properties.startDelay : undefined
           });
           break;
         }
@@ -4621,7 +4636,7 @@ export class LevelBuilder {
         }
 
         case "decoration": {
-          const decResult = LevelBuilder.createDecorationMesh(obj, activeQuality, {world:data.world,level:data.level});
+          const decResult = LevelBuilder.createDecorationMesh(obj, activeQuality, {world:data.world,level:data.level,quality:currentQuality});
           decResult.group.userData.levelObjectId=obj.id;
           root.add(decResult.group);
           const captured = physics.beginColliderCapture();
@@ -4985,6 +5000,162 @@ export class LevelBuilder {
       }
     });
 
+    // The cinema seating is entirely static. Combine the 16 rows into one
+    // multi-material mesh, retaining each row's exact transformed geometry;
+    // Rapier still owns the original independent row colliders.
+    if (data.world === 4 && data.level === 4 && data.stage === 9 && cinemaSeatGroups.length > 1) {
+      root.updateMatrixWorld(true);
+      const rootInverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const batches = new Map<string, { material: THREE.Material; parts: THREE.BufferGeometry[] }>();
+      const sourceMeshes: THREE.Mesh[] = [];
+      for (const row of cinemaSeatGroups) {
+        row.traverse(node => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+          mesh.updateWorldMatrix(true, false);
+          const geometry = mesh.geometry.clone();
+          geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse, mesh.matrixWorld));
+          const material = mesh.material as THREE.MeshStandardMaterial;
+          const key = material.type === "MeshStandardMaterial"
+            ? [material.type, material.color.getHex(), material.roughness, material.metalness,
+              material.emissive.getHex(), material.emissiveIntensity, material.opacity,
+              material.transparent, material.side, material.depthWrite, material.vertexColors].join(":")
+            : material.uuid;
+          let batch = batches.get(key);
+          if (!batch) {
+            batch = { material, parts: [] };
+            batches.set(key, batch);
+          }
+          batch.parts.push(geometry);
+          sourceMeshes.push(mesh);
+        });
+      }
+
+      const materialGeometries: THREE.BufferGeometry[] = [];
+      const materials: THREE.Material[] = [];
+      for (const { material, parts } of batches.values()) {
+        const merged = mergeGeometries(parts, false);
+        for (const part of parts) part.dispose();
+        if (!merged) continue;
+        materialGeometries.push(merged);
+        materials.push(material);
+      }
+      const combined = mergeGeometries(materialGeometries, true);
+      for (const geometry of materialGeometries) geometry.dispose();
+      if (combined) {
+        combined.computeBoundingBox();
+        combined.computeBoundingSphere();
+        const mergedSeats = new THREE.Mesh(combined, materials);
+        mergedSeats.name = "yelmo-cinema-all-seats";
+        mergedSeats.castShadow = sourceMeshes.some(mesh => mesh.castShadow);
+        mergedSeats.receiveShadow = sourceMeshes.some(mesh => mesh.receiveShadow);
+        root.add(mergedSeats);
+
+        const sourceSet = new Set(sourceMeshes);
+        for (let i = collidableMeshes.length - 1; i >= 0; i--) {
+          if (sourceSet.has(collidableMeshes[i])) collidableMeshes.splice(i, 1);
+        }
+        collidableMeshes.push(mergedSeats);
+        for (const platform of platformMeshes) {
+          if (sourceSet.has(platform.mesh)) platform.mesh = mergedSeats;
+        }
+        const keptMaterials = new Set(materials);
+        const disposedMaterials = new Set<THREE.Material>();
+        for (const row of cinemaSeatGroups) {
+          root.remove(row);
+          row.clear();
+        }
+        for (const mesh of sourceMeshes) {
+          mesh.geometry.dispose();
+          const material = mesh.material as THREE.Material;
+          if (!keptMaterials.has(material) && !disposedMaterials.has(material)) {
+            material.dispose();
+            disposedMaterials.add(material);
+          }
+        }
+      }
+    }
+
+    // Primark is a static scene. Bake all of its rack transforms into one
+    // multi-material mesh so the 19 separate display groups become a single
+    // renderable and a single camera-occlusion candidate. Their Rapier box
+    // colliders are created per object above and remain untouched.
+    if (data.world === 4 && data.level === 4 && data.stage === 2 && primarkWallGroups.length > 1) {
+      root.updateMatrixWorld(true);
+      const rootInverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const batches = new Map<string, { material: THREE.Material; parts: THREE.BufferGeometry[] }>();
+      const sourceMeshes: THREE.Mesh[] = [];
+      for (const wall of primarkWallGroups) {
+        wall.traverse(node => {
+          const mesh = node as THREE.Mesh;
+          if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+          mesh.updateWorldMatrix(true, false);
+          const geometry = mesh.geometry.clone();
+          geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse, mesh.matrixWorld));
+          const material = mesh.material as THREE.MeshStandardMaterial;
+          // Each rack used to allocate its own copy of the same palette. Group
+          // by the rendered material properties, not object identity, so the
+          // complete store can use one geometry batch per actual appearance.
+          const key = material.type === "MeshStandardMaterial"
+            ? [material.type, material.color.getHex(), material.roughness, material.metalness,
+              material.emissive.getHex(), material.emissiveIntensity, material.opacity,
+              material.transparent, material.side, material.depthWrite, material.vertexColors].join(":")
+            : material.uuid;
+          let batch = batches.get(key);
+          if (!batch) {
+            batch = { material, parts: [] };
+            batches.set(key, batch);
+          }
+          batch.parts.push(geometry);
+          sourceMeshes.push(mesh);
+        });
+      }
+
+      const materialGeometries: THREE.BufferGeometry[] = [];
+      const materials: THREE.Material[] = [];
+      for (const { material, parts } of batches.values()) {
+        const merged = mergeGeometries(parts, false);
+        for (const part of parts) part.dispose();
+        if (!merged) continue;
+        materialGeometries.push(merged);
+        materials.push(material);
+      }
+      const combined = mergeGeometries(materialGeometries, true);
+      for (const geometry of materialGeometries) geometry.dispose();
+      if (combined) {
+        combined.computeBoundingBox();
+        combined.computeBoundingSphere();
+        const mergedWalls = new THREE.Mesh(combined, materials);
+        mergedWalls.name = "primark-all-clothes-walls";
+        mergedWalls.castShadow = sourceMeshes.some(mesh => mesh.castShadow);
+        mergedWalls.receiveShadow = sourceMeshes.some(mesh => mesh.receiveShadow);
+        root.add(mergedWalls);
+
+        const sourceSet = new Set(sourceMeshes);
+        for (let i = collidableMeshes.length - 1; i >= 0; i--) {
+          if (sourceSet.has(collidableMeshes[i])) collidableMeshes.splice(i, 1);
+        }
+        collidableMeshes.push(mergedWalls);
+        for (const platform of platformMeshes) {
+          if (sourceSet.has(platform.mesh)) platform.mesh = mergedWalls;
+        }
+        const keptMaterials = new Set(materials);
+        const disposedMaterials = new Set<THREE.Material>();
+        for (const wall of primarkWallGroups) {
+          root.remove(wall);
+          wall.clear();
+        }
+        for (const mesh of sourceMeshes) {
+          mesh.geometry.dispose();
+          const material = mesh.material as THREE.Material;
+          if (!keptMaterials.has(material) && !disposedMaterials.has(material)) {
+            material.dispose();
+            disposedMaterials.add(material);
+          }
+        }
+      }
+    }
+
     // Build and seamlessly fuse all connected water / honey blocks into unified clusters
     const waterObjects = data.objects.filter(obj => (obj.type === "water" || obj.type === "honey") && obj.properties?.subType!=="asturias_sella_river");
     if (waterObjects.length > 0) {
@@ -5124,6 +5295,7 @@ export class LevelBuilder {
     for (const p of movingPlatforms) {
       if (p.movementType === "emt_bus_35" || p.movementType === "emt_bus_34") {
         p.linkedCollectibles = [];
+        if(fixedStageCollectibles)continue;
         const busQuatInv = p.mesh.quaternion.clone().invert();
         for (const item of collectibles) {
           const dx = item.baseX - p.basePosition.x;
@@ -5187,8 +5359,8 @@ export class LevelBuilder {
       // Animate collectibles hover and motion
       for (const item of collectibles) {
         if (!item.collected) {
-          if(item.mesh instanceof CollectibleVisual)item.mesh.animate(animTime,item.baseX*.2);
-          let offsetY = Math.sin(animTime * 4 + item.baseX) * 0.18;
+          if(!fixedStageCollectibles&&item.mesh instanceof CollectibleVisual)item.mesh.animate(animTime,item.baseX*.2);
+          let offsetY = fixedStageCollectibles ? 0 : Math.sin(animTime * 4 + item.baseX) * 0.18;
           let offsetX = 0;
           let offsetZ = 0;
 
@@ -7096,7 +7268,7 @@ export class LevelBuilder {
   static createDecorationMesh(
     obj: LevelObjectData,
     quality: "low" | "medium" | "high" = "medium",
-    context?: {world:number;level:number}
+    context?: {world:number;level:number;quality?:"low"|"medium"|"high"}
   ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
     const model=LevelBuilder.buildDecorationMesh(obj,quality,context);
     const fallback=surfaceFamily(obj.id+' '+String(obj.properties?.subType??''));
@@ -7115,7 +7287,7 @@ export class LevelBuilder {
   private static buildDecorationMesh(
     obj: LevelObjectData,
     quality: "low" | "medium" | "high" = "medium",
-    context?: {world:number;level:number}
+    context?: {world:number;level:number;quality?:"low"|"medium"|"high"}
   ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
     if(context&&obj.properties?.subType==='nara_rotor')obj={...obj,properties:{...obj.properties,neonRotor:context.world===7&&(context.level===3||context.level===4),neonAccent:context.level===3?0xff79d5:0x73e5f2}};
     if(obj.properties?.subType==='plaza_finale_garland'){
@@ -7130,7 +7302,8 @@ export class LevelBuilder {
     const museum=createMuseumModel(obj);if(museum) return museum;
     const oxford=createOxfordModel(obj);if(oxford) return oxford;
     const london=createLondonModel(obj);if(london) return london;
-    const covadonga=createCovadongaModel(obj,true,quality);if(covadonga) return covadonga;
+    const covadongaQuality=obj.id==="w5s42-paisaje" ? context?.quality??quality:quality;
+    const covadonga=createCovadongaModel(obj,true,covadongaQuality);if(covadonga) return covadonga;
     const sella=createSellaModel(obj);
     if(sella) {
       const water=sella.group.userData.sellaWater as SellaWater|undefined;
@@ -9739,10 +9912,26 @@ export class LevelBuilder {
         // Advertising totem on the side
         const adPanel = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.3, 0.95), frameSteelMat);
         adPanel.position.set(1.7, 1.25, 0.0);
-        const adPoster = new THREE.Mesh(new THREE.BoxGeometry(0.17, 1.8, 0.8), makeMat(0xffffff, 0.3, 0.0, 0x333333));
-        adPoster.position.set(1.7, 1.25, 0.0);
-        group.add(adPanel, adPoster);
-        meshes.push(adPanel, adPoster);
+        group.add(adPanel);
+        meshes.push(adPanel);
+
+        // Thin poster plates sit flush on the two outer faces of the housing.
+        // Keep a little real thickness: a zero-thickness plane can flicker at
+        // distance as the camera moves, while the old full-depth box fought
+        // with the steel core.
+        const adPosterMat = makeMat(0xfafafa, 0.72, 0);
+        const adPosterThickness = 0.02;
+        const adPosterGeo = new THREE.BoxGeometry(adPosterThickness, 1.8, 0.8);
+        for (const side of [-1, 1]) {
+          const adPoster = new THREE.Mesh(adPosterGeo, adPosterMat);
+          adPoster.position.set(
+            1.7 + side * (0.16 / 2 + adPosterThickness / 2),
+            1.25,
+            0.0
+          );
+          group.add(adPoster);
+          meshes.push(adPoster);
+        }
 
         // Official EMT Madrid 35 Stop Header Plaque
         const headerSign = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.32, 0.08), emtBlueMat);
@@ -11199,7 +11388,9 @@ static createEMTBus35Mesh(
     addMesh(wallRGeo, emtBlueMat);
 
     // White EMT Corporate Arrow Graphics (chevron graphic on sides)
-    for (const sideX of [-halfW - 0.012, halfW + 0.012]) {
+    for (const sideX of [-halfW - 0.015, halfW + 0.015]) {
+      // These thin graphics sit flush with the painted side panel rather than
+      // being buried inside it, which caused clipped edges at oblique angles.
       const arrowUpper = new THREE.BoxGeometry(0.03, 0.16, 0.9);
       arrowUpper.rotateX(-0.5);
       arrowUpper.translate(sideX, wallCenterY + 0.18, 0.8);
@@ -11219,29 +11410,29 @@ static createEMTBus35Mesh(
     const glassH = 1.35;
     const glassCenterY = floorTopY + wallH + (glassH / 2);
     const glassL = new THREE.BoxGeometry(0.06, glassH, length - 0.8);
-    glassL.translate(-halfW + 0.06, glassCenterY, 0);
+    glassL.translate(-halfW - 0.03, glassCenterY, 0);
     addMesh(glassL, glassMat, true);
     const glassR = new THREE.BoxGeometry(0.06, glassH, length - 0.8);
-    glassR.translate(halfW - 0.06, glassCenterY, 0);
+    glassR.translate(halfW + 0.03, glassCenterY, 0);
     addMesh(glassR, glassMat, true);
 
     // Black Window Pillars
     for (const pz of [-2.4, -0.9, 0.6, 2.1]) {
-      const pilL = new THREE.BoxGeometry(0.16, glassH, 0.14);
-      pilL.translate(-halfW + 0.08, glassCenterY, pz);
+      const pilL = new THREE.BoxGeometry(0.12, glassH, 0.14);
+      pilL.translate(-halfW - 0.045, glassCenterY, pz);
       addMesh(pilL, blackTrimMat);
-      const pilR = new THREE.BoxGeometry(0.16, glassH, 0.14);
-      pilR.translate(halfW - 0.08, glassCenterY, pz);
+      const pilR = new THREE.BoxGeometry(0.12, glassH, 0.14);
+      pilR.translate(halfW + 0.045, glassCenterY, pz);
       addMesh(pilR, blackTrimMat);
     }
 
     // Passenger Double Doors on Right Side with Yellow Safety Frame
     for (const dz of [-1.6, 1.4]) {
-      const doorF1 = new THREE.BoxGeometry(0.16, wallH + glassH, 0.08);
-      doorF1.translate(halfW - 0.07, floorTopY + (wallH + glassH) / 2, dz - 0.45);
+      const doorF1 = new THREE.BoxGeometry(0.12, wallH + glassH, 0.08);
+      doorF1.translate(halfW + 0.045, floorTopY + (wallH + glassH) / 2, dz - 0.45);
       addMesh(doorF1, yellowSafetyMat);
-      const doorF2 = new THREE.BoxGeometry(0.16, wallH + glassH, 0.08);
-      doorF2.translate(halfW - 0.07, floorTopY + (wallH + glassH) / 2, dz + 0.45);
+      const doorF2 = new THREE.BoxGeometry(0.12, wallH + glassH, 0.08);
+      doorF2.translate(halfW + 0.045, floorTopY + (wallH + glassH) / 2, dz + 0.45);
       addMesh(doorF2, yellowSafetyMat);
     }
 
@@ -11259,8 +11450,16 @@ static createEMTBus35Mesh(
     const frontBumper = new THREE.BoxGeometry(width, 0.65, 0.45);
     frontBumper.translate(0, floorTopY + 0.3, -halfL - 0.15);
     addMesh(frontBumper, emtBlueMat);
-    const frontSkirt = new THREE.BoxGeometry(width, 0.22, 0.45);
-    frontSkirt.translate(0, floorTopY - 0.08, -halfL - 0.15);
+    // Butt the black lower lip against the blue bumper. The previous vertical
+    // overlap (0.055 m) left a dark strip cutting into the front face.
+    const frontSkirtHeight = 0.225;
+    const frontBumperBottom = floorTopY + 0.3 - 0.65 / 2;
+    const frontSkirt = new THREE.BoxGeometry(width, frontSkirtHeight, 0.45);
+    frontSkirt.translate(
+      0,
+      frontBumperBottom - frontSkirtHeight / 2,
+      -halfL - 0.15
+    );
     addMesh(frontSkirt, darkSkirtMat);
     const grille = new THREE.BoxGeometry(1.6, 0.38, 0.06);
     grille.translate(0, floorTopY + 0.35, -halfL - 0.39);
@@ -11346,7 +11545,10 @@ static createEMTBus35Mesh(
     addMesh(rearGrille, blackTrimMat);
 
     const rearPlate = new THREE.BoxGeometry(0.85, 0.16, 0.04);
-    rearPlate.translate(0, floorTopY + 0.18, halfL + 0.02);
+    // Keep the license plate below the grille and slightly proud of its face.
+    // Before this, both boxes had the same Z front surface and their Y ranges
+    // overlapped, so the white plate flickered against the black grille.
+    rearPlate.translate(0, floorTopY + 0.125, halfL + 0.045);
     addMesh(rearPlate, whitePanelMat);
 
     const rearGlass = new THREE.BoxGeometry(width - 0.5, glassH * 0.75, 0.08);
@@ -12648,22 +12850,43 @@ static createPopeyeBillboardMesh(
     const yellowMat = new THREE.MeshStandardMaterial({ color: 0xffeb3b, emissive: new THREE.Color(0xffd600), emissiveIntensity: 0.6 });
     const spotMat = new THREE.MeshStandardMaterial({ color: 0xfff9c4, emissive: new THREE.Color(0xfff59d), emissiveIntensity: 0.9 });
 
-    // 2 Steel Lattice Support Masts
+    // Keep the masts behind the opaque sign panel. The artwork is on the +Z
+    // face; placing the supports at the panel depth makes them show through
+    // transparent areas of the illustration and visibly cut across it.
     for (const px of [-5.5, 5.5]) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.0, 0.4), frameMat);
-      p.position.set(px, 2.5, 0);
+      p.name = "popeye-billboard-support";
+      // The front face ends exactly at the back face of the sign panel.
+      p.position.set(px, 2.5, -0.375);
       group.add(p);
     }
 
     // Main Red Signboard Panel
     const board = new THREE.Mesh(new THREE.BoxGeometry(13.6, 5.0, 0.35), signBoardMat);
     board.position.set(0, 4.2, 0);
+    board.name = "popeye-billboard-panel";
     group.add(board);
 
-    // Golden Neon Border Frame
-    const border = new THREE.Mesh(new THREE.BoxGeometry(13.9, 5.3, 0.25), yellowMat);
-    border.position.set(0, 4.2, -0.05);
-    group.add(border);
+    // Build the neon trim from four rails instead of a full box behind the
+    // panel. The old overlapping box intersected the red board, causing
+    // z-fighting that was visible from the back as well as around the edges.
+    const trimDepth = 0.15;
+    const trimZ = 0.25;
+    const trimRails = [
+      { name: "bottom", size: [13.9, 0.15, trimDepth], x: 0, y: 1.625 },
+      { name: "top", size: [13.9, 0.15, trimDepth], x: 0, y: 6.775 },
+      { name: "left", size: [0.15, 5, trimDepth], x: -6.875, y: 4.2 },
+      { name: "right", size: [0.15, 5, trimDepth], x: 6.875, y: 4.2 }
+    ] as const;
+    for (const rail of trimRails) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(...rail.size),
+        yellowMat
+      );
+      mesh.name = `popeye-billboard-neon-${rail.name}`;
+      mesh.position.set(rail.x, rail.y, trimZ);
+      group.add(mesh);
+    }
 
     const illustration=new THREE.Mesh(new THREE.PlaneGeometry(13.3,4.95),new THREE.MeshBasicMaterial({map:popeyeArtwork(),toneMapped:false}));
     illustration.position.set(0,4.2,.2);illustration.name='popeye-pizza-artwork';group.add(illustration);
@@ -15833,16 +16056,19 @@ static createFlooFireplaceMesh(
     meshes.push(hearthMesh);
 
     // 2. Brick Side Jambs (Left & Right)
-    const jambGeo = new THREE.BoxGeometry(0.9, 3.2, 2.6);
+    // Start the brickwork at the hearth's top face. The old jambs extended
+    // 17.5 cm into the gray slab, creating visible red/gray face intersections.
+    const jambGeo = new THREE.BoxGeometry(0.9, 3.025, 2.6);
     const jambL = new THREE.Mesh(jambGeo, brickMat);
-    jambL.position.set(-1.75, 1.775, 0);
+    jambL.position.set(-1.75, 1.8625, 0);
     const jambR = new THREE.Mesh(jambGeo, brickMat);
-    jambR.position.set(1.75, 1.775, 0);
+    jambR.position.set(1.75, 1.8625, 0);
     group.add(jambL, jambR);
     meshes.push(jambL, jambR);
 
     // 3. Dark Cast Iron Fireback Wall
-    const backGeo = new THREE.BoxGeometry(4.4, 3.2, 0.45);
+    // Fit the fireback between the brick jambs instead of passing through them.
+    const backGeo = new THREE.BoxGeometry(2.6, 3.2, 0.45);
     const backWall = new THREE.Mesh(backGeo, firebackMat);
     backWall.position.set(0, 1.775, -1.35);
     group.add(backWall);
@@ -15856,9 +16082,9 @@ static createFlooFireplaceMesh(
     meshes.push(breast);
 
     // 5. Carved Dark Oak Mantelpiece
-    const mantelGeo = new THREE.BoxGeometry(4.8, 0.35, 1.2);
+    const mantelGeo = new THREE.BoxGeometry(4.8, 0.35, 0.55);
     const mantel = new THREE.Mesh(mantelGeo, oakMantelMat);
-    mantel.position.set(0, 3.375, 0.8);
+    mantel.position.set(0, 3.55, 1.575);
     group.add(mantel);
     meshes.push(mantel);
 
@@ -15872,11 +16098,11 @@ static createFlooFireplaceMesh(
 
     const log1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 2.0, 8), logMat);
     log1.rotateZ(Math.PI / 2);
-    log1.position.set(0, 0.65, -0.6);
+    log1.position.set(0, 0.55, -0.6);
     const log2 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.17, 1.8, 8), logMat);
     log2.rotateZ(Math.PI / 2);
     log2.rotateY(0.25);
-    log2.position.set(0, 0.85, -0.5);
+    log2.position.set(0, 0.75, -0.5);
     group.add(log1, log2);
     meshes.push(log1, log2);
 
@@ -16807,7 +17033,34 @@ static createPrimarkClothesWallMesh(
       meshes.push(stack);
     }
 
-    return { group, meshes };
+    // The rack is static. Merge its pieces by material so each clothes rail
+    // renders in a small, fixed number of draw calls instead of one per item.
+    // Keep the original plinth as the first mesh: LevelBuilder uses it as the
+    // representative surface for this object. Geometry, materials and layout
+    // stay identical, and the physics collider is still built separately.
+    const batches = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    for (const mesh of meshes) {
+      mesh.updateMatrix();
+      const parts = batches.get(mesh.material as THREE.Material) ?? [];
+      parts.push(mesh.geometry.clone().applyMatrix4(mesh.matrix));
+      batches.set(mesh.material as THREE.Material, parts);
+    }
+    const mergedMeshes: THREE.Mesh[] = [];
+    for (const [material, parts] of batches) {
+      const geometry = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+      if (!geometry) continue;
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = material === plinthMat ? "primark_clothes_wall_plinth" : "primark_clothes_wall_batch";
+      group.add(mesh);
+      mergedMeshes.push(mesh);
+    }
+    for (const mesh of meshes) {
+      group.remove(mesh);
+      mesh.geometry.dispose();
+    }
+
+    return { group, meshes: mergedMeshes };
   }
 
 static createPrimarkPortalMesh(

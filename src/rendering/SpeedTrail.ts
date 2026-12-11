@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { MEDAL_COLORS, type BallFinish } from "../features/rewards/Medals";
+import { type BallFinish } from "../features/rewards/Medals";
+import { BALL_FINISH_APPEARANCE } from "../features/rewards/BallAppearance";
 
 /** A tapered, curved wake built from one fixed tube. No allocations in update. */
 export class SpeedTrail {
@@ -16,18 +17,28 @@ export class SpeedTrail {
   private readonly sine = new Float32Array(this.sides);
   private readonly geometry = new THREE.BufferGeometry();
   private readonly tint = new THREE.Color(0xffffff);
+  private readonly accentTint = new THREE.Color(0xffffff);
+  private readonly finishSheen = { value: 0 };
+  private readonly finishOpacity = { value: 0.2 };
   private readonly material = new THREE.ShaderMaterial({
-    uniforms: { tint: { value: this.tint }, opacity: { value: 0.2 } },
+    uniforms: {
+      tint: { value: this.tint },
+      accentTint: { value: this.accentTint },
+      finishSheen: this.finishSheen,
+      opacity: this.finishOpacity,
+    },
     vertexShader: `attribute float trailAlpha;
       varying float wakeAlpha;varying vec3 wakeNormal,wakeView;
       void main(){vec4 view=modelViewMatrix*vec4(position,1.0);
         wakeAlpha=trailAlpha;wakeNormal=normalMatrix*normal;wakeView=-view.xyz;
         gl_Position=projectionMatrix*view;}`,
-    fragmentShader: `uniform vec3 tint;uniform float opacity;
+    fragmentShader: `uniform vec3 tint,accentTint;uniform float finishSheen,opacity;
       varying float wakeAlpha;varying vec3 wakeNormal,wakeView;
       void main(){float facing=abs(dot(normalize(wakeNormal),normalize(wakeView)));
         float softSurface=.25+.75*pow(clamp(facing,0.0,1.0),.6);
-        gl_FragColor=vec4(tint,opacity*wakeAlpha*softSurface);
+        float edgeSheen=pow(1.0-clamp(facing,0.0,1.0),2.0)*finishSheen;
+        vec3 finishTint=mix(tint,accentTint,edgeSheen);
+        gl_FragColor=vec4(finishTint,opacity*wakeAlpha*softSurface);
         #include <colorspace_fragment>
       }`,
     transparent: true,
@@ -97,7 +108,11 @@ export class SpeedTrail {
   setFinish(finish: BallFinish): void {
     if (finish === this.finish) return;
     this.finish = finish;
-    this.tint.set(finish === "clear" ? 0xffffff : MEDAL_COLORS[finish]);
+    const appearance = BALL_FINISH_APPEARANCE[finish];
+    this.tint.set(appearance.tint);
+    this.accentTint.set(appearance.trailAccent);
+    this.finishSheen.value = appearance.trailSheen;
+    this.finishOpacity.value = appearance.trailOpacity;
   }
   reset(): void {
     this.filled = 0;

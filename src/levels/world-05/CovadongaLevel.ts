@@ -23,6 +23,7 @@ export class CovadongaLevel {
   private readonly width:number;
   private readonly junctions:MineJunction[];
   private readonly actors:Actor[]=[];
+  private readonly busHazards:Actor[]=[];
   private readonly decisions=new Map<number,number>();
   private vehicle?:Actor;
   private passenger?:Player;
@@ -42,6 +43,7 @@ export class CovadongaLevel {
   private readonly flightVelocity=new THREE.Vector3();
   private readonly position=new THREE.Vector3();
   private readonly velocity=new THREE.Vector3();
+  private readonly previousPosition=new THREE.Vector3();
   private readonly seat=new THREE.Vector3();
   private guide?:THREE.Line<THREE.BufferGeometry,THREE.LineDashedMaterial>;
   private animationTime=NaN;
@@ -67,6 +69,7 @@ export class CovadongaLevel {
   attach(obj:LevelObjectData,mesh:THREE.Object3D,solids:THREE.Mesh[]=[]):void {
     const action=obj.properties?.covadongaAction;if(!action) return;
     const actor:Actor={obj,mesh};this.actors.push(actor);
+    if(action==="rock"||action==="cow")this.busHazards.push(actor);
     if(["bus","cart","cannon"].includes(String(action))) {
       this.vehicle=actor;this.position.copy(obj.position);this.heading=obj.rotation.y;
       if(action==="cart") this.distance=4;
@@ -109,6 +112,8 @@ export class CovadongaLevel {
     this.animationTime=time;this.animationPhysical=physical;
     for(const actor of this.actors) {
       if(actor===this.vehicle) continue;
+      const action=actor.obj.properties?.covadongaAction;
+      if(action!=="cow"&&action!=="fountain")continue;
       previewCovadongaActor(actor.obj,actor.mesh,time);actor.mesh.updateMatrixWorld(true);
       if(actor.obj.properties?.covadongaAction==="cow" && this.path) {
         const ground=sampleSellaRiver(this.path.points,actor.mesh.position,[],actor.groundHint??-1,this.frames,this.width);
@@ -149,7 +154,7 @@ export class CovadongaLevel {
 
   private updateBus(delta:number,input:InputAxis,player:Player):CovadongaMotion {
     if(!this.path || !this.vehicle) return this.fail(player);
-    const previous=this.position.clone();
+    this.previousPosition.copy(this.position);
     if(this.falling>0) {
       this.falling+=delta;this.velocity.y-=18*delta;this.position.addScaledVector(this.velocity,delta);
       this.pose(player,1.9);return this.motion(player,this.falling>.9);
@@ -167,17 +172,18 @@ export class CovadongaLevel {
     if(sample.side < -margin) {
       const pose=this.path.at(this.distance,-margin);this.position.x=pose.position.x;this.position.z=pose.position.z;this.speed*=.65;
     }
-    if(sample.side>margin+.25 || sample.distance>this.width/2+1) {this.falling=delta;this.velocity.copy(this.position).sub(previous).divideScalar(delta);}
+    if(sample.side>margin+.25 || sample.distance>this.width/2+1) {this.falling=delta;this.velocity.copy(this.position).sub(this.previousPosition).divideScalar(delta);}
     else this.position.y=sample.y;
     this.vehicle.mesh.rotation.set(Math.atan(sample.dy*(-Math.sin(this.heading)*sample.dx-Math.cos(this.heading)*sample.dz)),this.heading,0,"YXZ");
-    this.velocity.copy(this.position).sub(previous).divideScalar(delta);
-    for(const actor of this.actors) if(["rock","cow"].includes(String(actor.obj.properties?.covadongaAction))) {
-      const q=actor.mesh.position.clone().sub(this.position),c=Math.cos(this.heading),s=Math.sin(this.heading);
-      const x=q.x*c-q.z*s,z=q.x*s+q.z*c,r=actor.obj.properties?.covadongaAction==="cow" ? 1.25:Math.max(actor.obj.scale.x,actor.obj.scale.z);
-      if(Math.abs(q.y)<3.5 && Math.abs(x)<1.25+r && Math.abs(z)<2.8+r) return this.fail(player);
+    this.velocity.copy(this.position).sub(this.previousPosition).divideScalar(delta);
+    const c=Math.cos(this.heading),s=Math.sin(this.heading);
+    for(const actor of this.busHazards) {
+      const dx=actor.mesh.position.x-this.position.x,dy=actor.mesh.position.y-this.position.y,dz=actor.mesh.position.z-this.position.z;
+      const x=dx*c-dz*s,z=dx*s+dz*c,r=actor.obj.properties?.covadongaAction==="cow" ? 1.25:Math.max(actor.obj.scale.x,actor.obj.scale.z);
+      if(Math.abs(dy)<3.5 && Math.abs(x)<1.25+r && Math.abs(z)<2.8+r) return this.fail(player);
     }
     this.pose(player,1.9);
-    for(const wheel of this.vehicle.mesh.children.filter(c=>c.name==="cov-wheel")) wheel.rotation.x+=this.speed*delta/.58;
+    for(const wheel of this.vehicle.mesh.children)if(wheel.name==="cov-wheel")wheel.rotation.x+=this.speed*delta/.58;
     if(this.distance>this.path.length-9 && this.time-this.boardedAt>=Number(this.data.properties?.minimumTravelTime??0)) this.finishRequested=true;
     return this.motion(player);
   }

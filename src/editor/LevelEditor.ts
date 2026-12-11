@@ -1,4 +1,5 @@
 import {artDirection,surfaceFamily} from '../rendering/ArtDirection';
+import {createBusAssembly} from '../levels/world-01/BusAssembly';
 import {latestStageSave,savedStageDate} from './EditorStageSave';
 import {availableMusicFiles} from '../audio/MusicLibrary';
 import {ENVIRONMENT_EFFECT_OPTIONS,isStageEnvironmentEffect} from '../rendering/EnvironmentEffect';
@@ -1432,6 +1433,7 @@ export class LevelEditor {
     idx: number
   ): THREE.Mesh | THREE.Group | null {
     const v = obj.properties?.variant as string | undefined;
+    if(v==='villamanta_bus')return createBusAssembly(obj).mesh;
     const sub = obj.properties?.subType as string | undefined;
     const mov = obj.properties?.movementType as string | undefined;
     const theme = obj.properties?.theme as string | undefined;

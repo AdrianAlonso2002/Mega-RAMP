@@ -887,7 +887,7 @@ export const WORLD_04_LEVEL_02_STAGES: Record<number, LevelData> = {
         properties: {
           variant: "floo_fireplace",
           hearthBounds: { minX: -1.4, maxX: 1.4, minZ: -6.2, maxZ: -3.8 },
-          teleportTarget: { x: 0.0, y: 28.5, z: -20.0 }
+          teleportTarget: { x: 0.0, y: 29.2, z: -20.0 }
         }
       },
 

@@ -166,6 +166,12 @@ export class SceneManager {
   private flooFlameTimer = 0;
   private flooDestFlameGroup: THREE.Group | null = null;
   private lastFlooAlertStep = 0;
+  private readonly flooWorldOrigin = new THREE.Vector3();
+  private readonly flooLocalPlayer = new THREE.Vector3();
+  private readonly flooAnchor = new THREE.Vector3();
+  private readonly flooRotation = new THREE.Quaternion();
+  private readonly flooInverseRotation = new THREE.Quaternion();
+  private readonly flooRotationEuler = new THREE.Euler(0, 0, 0, "YXZ");
   private playerWasInWater = false;
 
   // Ultra-realistic Procedural VFX Pools (zero-allocation at 60 FPS)
@@ -560,7 +566,7 @@ export class SceneManager {
       this.respawnCooldown -= delta;
     }
 
-    if (!this.isStageCompleted) {
+    if (!this.isStageCompleted && !this.context.state.spectatorMode) {
       const clockState=this.stageClock.tick(delta);
       if(clockState!=="running") {
         if(!this.timeoutShown) {
@@ -643,7 +649,7 @@ export class SceneManager {
     this.speedTrail.update(delta,playerPos,playerVel.length(),!this.player.isGrounded(),this.player.isInVehicle()||this.player.isFrozen()?0:this.effectsIntensity,this.player.radius);
 
     // 1. Check Collectibles collision
-    for (const item of this.currentLevel.collectibles) {
+    if(!this.context.state.spectatorMode) for (const item of this.currentLevel.collectibles) {
       if (!item.collected) {
         this.tempDiff.subVectors(playerPos, item.position);
         if (this.tempDiff.lengthSq() < 2.0) {
@@ -712,7 +718,7 @@ export class SceneManager {
         this.updateKitsuneLighting(false);
         this.player.setHappy(true);
         this.audio.updateRoll(0);
-        const challengeBeaten=this.stageClock.beatsChallenge(this.stageChallengeSeconds);
+        const challengeBeaten=!this.context.state.spectatorMode&&this.stageClock.beatsChallenge(this.stageChallengeSeconds);
         this.audio.playGoal(challengeBeaten);
         this.atmosphere.burst(playerPos,'goal');
         this.audio.playTeleport();
@@ -749,10 +755,12 @@ export class SceneManager {
         this.context.hud.showBanner(challengeBeaten?"¡RAPIDÍSIMO!":"¡META!",2100,challengeBeaten?"#ffcf54":"#ffd700");
 
         // Record stage metrics into the run accumulator (only committed upon completing stage 10)
-        const currentStage = this.context.state.selectedStage;
-        this.context.state.runStageTimes[currentStage] = this.context.state.elapsedTime;
-        this.context.state.runStageCollectibles[currentStage] = this.context.state.stageCollectibles;
-        this.context.state.levelRunTime += this.context.state.elapsedTime;
+        if(!this.context.state.spectatorMode){
+          const currentStage = this.context.state.selectedStage;
+          this.context.state.runStageTimes[currentStage] = this.context.state.elapsedTime;
+          this.context.state.runStageCollectibles[currentStage] = this.context.state.stageCollectibles;
+          this.context.state.levelRunTime += this.context.state.elapsedTime;
+        }
 
         // Start dynamic 360 victory camera orbit focusing on character while teleportation runs
         this.startOutroAnimation();
@@ -920,16 +928,31 @@ export class SceneManager {
 
     // 5.1. Teletransporte con Polvos Floo y Llamas Verdes (M4-N2-E9 Pao)
     // 5s quieto -> llamas verdes devoran la chimenea -> 1s después teletransporte con llamas verdes -> desaparecen
-    const hasFlooFireplace = this.currentLevelData?.objects?.some(
+    const flooFireplace = this.currentLevelData?.objects?.find(
       (o: any) => o.properties?.variant === "floo_fireplace" || o.id === "w4s29-floo-fireplace"
     );
-    if (hasFlooFireplace && !this.isStageCompleted && !this.isGameOverTriggered && this.respawnCooldown <= 0) {
+    if (flooFireplace && !this.isStageCompleted && !this.isGameOverTriggered && this.respawnCooldown <= 0) {
+      const fireplacePos = flooFireplace.position;
+      const fireplaceRot = flooFireplace.rotation;
+      this.flooWorldOrigin.set(fireplacePos.x, fireplacePos.y, fireplacePos.z);
+      this.flooRotationEuler.set(fireplaceRot.x, fireplaceRot.y, fireplaceRot.z, "YXZ");
+      this.flooRotation.setFromEuler(this.flooRotationEuler);
+      this.flooInverseRotation.copy(this.flooRotation).invert();
+      this.flooLocalPlayer
+        .copy(playerPos)
+        .sub(this.flooWorldOrigin)
+        .applyQuaternion(this.flooInverseRotation);
+
+      // Require the ball's centre to be inside the actual opening and above
+      // the hearth, instead of triggering while pressed against an outer wall.
       const inHearth =
-        Math.abs(playerPos.x) < 1.4 &&
-        playerPos.z >= -6.4 &&
-        playerPos.z <= -3.6 &&
-        playerPos.y >= 0.0 &&
-        playerPos.y <= 3.2;
+        Math.abs(this.flooLocalPlayer.x) <= 0.52 &&
+        // Include the hearth and the log perch; the player's centre can sit
+        // slightly forward/back while still physically resting on the logs.
+        this.flooLocalPlayer.z >= -0.8 &&
+        this.flooLocalPlayer.z <= 0.9 &&
+        this.flooLocalPlayer.y >= 0.65 &&
+        this.flooLocalPlayer.y <= 2.55;
 
       const hearthFlame = this.currentLevel?.group?.getObjectByName("floo_green_flame_group") as THREE.Group | undefined;
       const flameLight = hearthFlame?.getObjectByName("floo_flame_light") as THREE.PointLight | undefined;
@@ -983,7 +1006,12 @@ export class SceneManager {
         // Retener al personaje en el centro del hogar mientras es devorado por las llamas verdes
         if (this.player) {
           this.player.setLinearVelocity({ x: 0, y: 0, z: 0 });
-          this.player.getBody()?.setTranslation({ x: 0, y: Math.max(playerPos.y, 0.65), z: -4.8 }, true);
+          this.flooAnchor.set(0, 1.75, 0.12).applyQuaternion(this.flooRotation).add(this.flooWorldOrigin);
+          this.flooAnchor.y = Math.max(playerPos.y, this.flooAnchor.y);
+          this.player.getBody()?.setTranslation(
+            { x: this.flooAnchor.x, y: this.flooAnchor.y, z: this.flooAnchor.z },
+            true
+          );
         }
         // Llamas verdes devoran y chisporrotean dentro de la chimenea
         if (hearthFlame) {
@@ -1000,7 +1028,27 @@ export class SceneManager {
           this.flooPhase = "destination";
           this.flooFlameTimer = 0;
 
-          const target = { x: 0.0, y: 28.5, z: -20.0 };
+          const targetData = flooFireplace.properties?.teleportTarget as
+            | { x?: number; y?: number; z?: number }
+            | undefined;
+          const landing = this.currentLevelData?.objects?.find((o: any) => o.id === "w4s29-high-alley-landing");
+          const landingTop = landing
+            ? landing.position.y + (landing.scale?.y ?? 0.8) / 2 + (this.player?.radius ?? 0.75) + 0.05
+            : Number.NEGATIVE_INFINITY;
+          const targetX = typeof targetData?.x === "number" && Number.isFinite(targetData.x)
+            ? targetData.x
+            : fireplacePos.x;
+          const targetY = typeof targetData?.y === "number" && Number.isFinite(targetData.y)
+            ? targetData.y
+            : landingTop;
+          const targetZ = typeof targetData?.z === "number" && Number.isFinite(targetData.z)
+            ? targetData.z
+            : fireplacePos.z;
+          const target = {
+            x: targetX,
+            y: Math.max(targetY, landingTop),
+            z: targetZ
+          };
           this.goalSampleValid=false;
           this.player?.teleportTo(target.x, target.y, target.z);
           if (this.player) {
@@ -1181,6 +1229,15 @@ export class SceneManager {
     this.updateKitsuneLighting(false);
 
     this.audio.playFall();
+
+    if(this.context.state.spectatorMode){
+      this.stageClock.reset();
+      this.context.hud.setBombLimit(this.stageClock.limit);
+      this.goalSampleValid=false;
+      this.player?.respawn();
+      if(this.player)this.context.camera.snapTo(this.player.getPosition(),this.currentLevel?.collidableMeshes);
+      return;
+    }
 
     const isGameOver = this.context.state.loseLife();
     this.stageClock.reset();

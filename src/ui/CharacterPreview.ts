@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import {applyBallFinish} from '../features/rewards/BallAppearance';
+import {applyBallFinish,BALL_FINISH_APPEARANCE} from '../features/rewards/BallAppearance';
 import type {BallFinish} from '../features/rewards/Medals';
 import {createCharacterSpriteMaterial} from '../rendering/CharacterOutline';
 import { getCharacterById } from "../player/Characters";
@@ -22,6 +22,7 @@ export class CharacterPreview {
   private readonly container: HTMLElement;
   private readonly callbacks: CharacterPreviewCallbacks;
   private currentChar: CharacterDefinition;
+  private ballFinish:BallFinish='clear';
 
   // DOM Elements
   private cardEl!: HTMLElement;
@@ -405,7 +406,13 @@ export class CharacterPreview {
     this.spawnSparkleBurst(this.ballGroup.position, 14, this.currentChar.themeColor);
     this.callbacks.onCharacterChanged?.(charId);
   }
-  setBallFinish(finish:BallFinish):void {applyBallFinish(this.ballMesh.material as THREE.MeshPhongMaterial,finish);}
+  setBallFinish(finish:BallFinish):void {
+    this.ballFinish=finish;
+    const material=this.ballMesh.material as THREE.MeshPhongMaterial;
+    applyBallFinish(material,finish);
+    material.map=SpriteTextures.getSphereTexture(this.currentChar.id,finish==='clear'?undefined:BALL_FINISH_APPEARANCE[finish]);
+    material.needsUpdate=true;
+  }
 
   private setAnimationState(state: CharacterState): void {
     if (this.currentTextureKey === state) return;
@@ -438,7 +445,7 @@ export class CharacterPreview {
     });
 
     // 5. Update Outer Ball Mesh Stripe Texture per character
-    const newSphereTex = SpriteTextures.getSphereTexture(this.currentChar.id);
+    const newSphereTex = SpriteTextures.getSphereTexture(this.currentChar.id,this.ballFinish==='clear'?undefined:BALL_FINISH_APPEARANCE[this.ballFinish]);
     (this.ballMesh.material as THREE.MeshPhongMaterial).map = newSphereTex;
     (this.ballMesh.material as THREE.MeshPhongMaterial).needsUpdate = true;
   }
