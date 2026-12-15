@@ -1,0 +1,64 @@
+{
+  "historyBack": {
+    "restoredFromCache": true,
+    "events": [
+      {
+        "type": "pageshow",
+        "persisted": false
+      },
+      {
+        "type": "started",
+        "screen": "gameplay"
+      },
+      {
+        "type": "pagehide",
+        "persisted": true
+      },
+      {
+        "type": "pageshow",
+        "persisted": true
+      }
+    ],
+    "screen": "pause",
+    "destroyed": false,
+    "canvases": 3,
+    "rendererConnected": true,
+    "rendererSize": [
+      1280,
+      720
+    ],
+    "brightnessBefore": 128.17,
+    "brightnessAfter": 108.36
+  },
+  "synthetic": {
+    "pausedScreen": "pause",
+    "screen": "pause",
+    "destroyed": false,
+    "canvases": 3,
+    "rendererConnected": true,
+    "rendererSize": [
+      1280,
+      720
+    ],
+    "events": [
+      {
+        "type": "pagehide",
+        "persisted": true
+      },
+      {
+        "type": "pageshow",
+        "persisted": true
+      }
+    ],
+    "brightness": 107.91
+  },
+  "consoleErrors": [],
+  "recovery": {
+    "lost": true,
+    "text": "Recuperando los gráficos… La partida está en pausa.Recargar",
+    "button": {
+      "className": "btn btn-main",
+      "text": "Recargar"
+    }
+  }
+}

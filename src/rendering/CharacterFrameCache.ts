@@ -71,7 +71,7 @@ export class CharacterFrameCache {
     const states:CharacterState[]=['normal','move1','move2','scary1','scary2','happy','sleep'];
     const pending=states.map(state=>{this.get(character,state,skinId);return this.frames.get(`${getCharacterSkin(character,skinId).spriteBase}_${state}`)!.settled;});
     let timer:ReturnType<typeof setTimeout>|undefined;
-    try {await Promise.race([Promise.all(pending),new Promise<void>(resolve=>{timer=setTimeout(resolve,8000);})]);}
+    try {await Promise.race([Promise.all(pending),new Promise<void>((_,reject)=>{timer=setTimeout(()=>reject(new Error('Los sprites del personaje no terminaron de cargar.')),14000);})]);}
     finally {clearTimeout(timer);}
   }
 

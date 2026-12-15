@@ -193,6 +193,7 @@ export class MinigameSession {
     if (!covered) this.canvas.focus({ preventScroll: true });
   }
   async prepareForReveal(): Promise<void> {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('Minijuego no disponible sin conexión.');
     await Promise.all([
       SpriteTextures.waitForUIPortraits(),
       this.game === "sota"

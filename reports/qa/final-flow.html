@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/favicon.png"></head><body><div id="app"></div><script type="module">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/icons/game-icon-192.png"></head><body><div id="app"></div><script type="module">
 import '/src/styles/main.css';import '/src/styles/menu.css';import '/src/styles/world-map.css';import '/src/styles/cloud-transition.css';import '/src/styles/gameplay-polish.css';import '/src/styles/mobile-ui.css';import '/src/styles/rewards.css';import '/src/styles/interface-motion.css';
 import {Game} from '/src/game/Game.ts';import {SpriteTextures} from '/src/rendering/SpriteTextures.ts';
 const checks=[],errors=[],resources=[],wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -29,7 +29,7 @@ try{
   await click('#btn-world-select','world-select');check('World map mounts a single map',!!game.ui.overworldMap);await click('#btn-map-back','title');
   await click('#btn-minigames','minigames');
   for(const id of ['sota','bombas','buscados']){
-   await click('[data-mini="'+id+'"]');const image=document.querySelector('.mini-preview img');check('Preview ready '+id+' cycle '+cycle,image?.complete&&image.naturalWidth>0);
+   await click('[data-mini="'+id+'"]');const art=document.querySelector('.mini-preview canvas');check('Preview ready '+id+' cycle '+cycle,!!art&&art.width>0&&art.height>0);
    await click('[data-mini-start]');await until(()=>!!game.ui.minigameHub?.session&&!game.ui.clouds.active);
    const session=game.ui.minigameHub.session;check('Minigame starts behind completed transition '+id,!!document.querySelector('.mini-board'));
    session.finish(false);await click('[data-mini-exit]');await until(()=>!!document.querySelector('.mini-hub')&&!game.ui.clouds.active);

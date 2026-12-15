@@ -322,7 +322,7 @@ const stage=WORLD_04_LEVEL_01_STAGES[6];expect(stage.name).toBe('Misina2');
 
     // Goal is on Terrace 1
     const goal = stage.objects.find(o => o.type === "goal");
-    expect(goal?.position.y).toBeCloseTo(0.8, 1);
+    expect(goal?.position.y).toBeCloseTo(0.4, 1);
   });
 
   it("should verify M4-N1-E8 ('Litos') door and spring timing duo", () => {

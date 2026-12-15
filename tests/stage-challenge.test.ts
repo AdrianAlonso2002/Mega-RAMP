@@ -32,12 +32,31 @@ describe('independent stage time challenge',()=>{
   it('uses warm rapid colours only for challenge wins and clears the theme afterwards',()=>{
     vi.useFakeTimers();
     try{
-      const classes=new Set<string>(),teleportEl={style:{display:'none'},classList:{toggle:(name:string,on:boolean)=>on?classes.add(name):classes.delete(name),remove:(name:string)=>classes.delete(name)}};
+      const classes=new Set<string>(),teleportEl={style:{display:'none'},classList:{add:(name:string)=>classes.add(name),toggle:(name:string,on:boolean)=>on?classes.add(name):classes.delete(name),remove:(name:string)=>classes.delete(name)}};
       vi.stubGlobal('window',{setTimeout});
       const hud=Object.assign(Object.create(HUD.prototype),{teleportEl,teleportTimeout:null});
       hud.triggerTeleport(2500,true);expect(classes.has('is-rapid')).toBe(true);
       hud.triggerTeleport(2500,false);expect(classes.has('is-rapid')).toBe(false);
       hud.triggerTeleport(2500,true);vi.advanceTimersByTime(2500);expect(classes.has('is-rapid')).toBe(false);expect(teleportEl.style.display).toBe('none');
+    }finally{vi.useRealTimers();}
+  });
+  it('holds the flash through the stage swap and fades it out only after the new stage is ready',()=>{
+    vi.useFakeTimers();
+    try{
+      const classes=new Set<string>(),style={display:'none',setProperty:vi.fn()};
+      const teleportEl={style,classList:{
+        add:(name:string)=>classes.add(name),
+        remove:(...names:string[])=>names.forEach(name=>classes.delete(name)),
+        toggle:(name:string,on?:boolean)=>{if(on===undefined)classes.has(name)?classes.delete(name):classes.add(name);else on?classes.add(name):classes.delete(name);}
+      }};
+      vi.stubGlobal('window',{setTimeout});
+      const hud=Object.assign(Object.create(HUD.prototype),{teleportEl,teleportTimeout:null});
+      hud.triggerTeleport(2500,false);expect(style.display).toBe('flex');
+      hud.holdTeleport();expect(classes.has('is-holding')).toBe(true);
+      vi.advanceTimersByTime(2500);expect(style.display).toBe('flex');expect(classes.has('is-holding')).toBe(true);
+      hud.releaseTeleport(480);expect(classes.has('is-releasing')).toBe(true);expect(classes.has('is-holding')).toBe(false);
+      expect(style.setProperty).toHaveBeenCalledWith('--teleport-release','480ms');
+      vi.advanceTimersByTime(560);expect(style.display).toBe('none');expect(classes.has('is-releasing')).toBe(false);
     }finally{vi.useRealTimers();}
   });
   it('plays a distinct bounded chime through the effects bus and respects mute and timeout',()=>{

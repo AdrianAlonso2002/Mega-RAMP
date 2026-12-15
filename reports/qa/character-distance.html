@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nitidez del personaje a distancia</title>
+<style>html,body,#app{margin:0;width:100%;height:100%;overflow:hidden}#app>:not(canvas){display:none!important}</style>
+<div id="app"></div>
+<script type="module">
+import * as THREE from 'three';
+import { Game } from '/src/game/Game.ts';
+import { SpriteTextures } from '/src/rendering/SpriteTextures.ts';
+
+const query = new URLSearchParams(location.search);
+const quality = query.get('quality') ?? 'high';
+window.result = (async () => {
+  const game = new Game(document.querySelector('#app'));
+  const {scenes, renderer, camera} = game;
+  renderer.setQuality(quality);
+  scenes.setQuality(quality);
+  await game.physics.waitForReady();
+  await scenes.prepareLevel(1, 1);
+  await scenes.loadStage(1, 1, 1, {deferIntro:true});
+  await SpriteTextures.waitForCharacterSkin('rony', 'normal');
+  const spawn = scenes.player.getBody().translation();
+  const shots = [];
+  const capture = (distance, height, fov, label, state = 'normal', scale = 1) => {
+    renderer.setResolutionScale(scale);
+    scenes.player.setAnimationState(state, true);
+    camera.object.fov = fov;
+    camera.object.position.set(spawn.x, spawn.y + height, spawn.z + distance);
+    camera.object.lookAt(spawn.x, spawn.y, spawn.z);
+    camera.object.updateProjectionMatrix();
+    camera.object.updateMatrixWorld();
+    scenes.player.update(0, {horizontal:0, vertical:0}, camera.object);
+    renderer.render(scenes.scene, camera.object);
+    const gl = renderer.object.getContext();
+    const buffer = [gl.drawingBufferWidth, gl.drawingBufferHeight];
+    const map = scenes.player.sprite.material.map;
+    const screenPx = scenes.player.sprite.scale.y / (2 * Math.tan(fov * Math.PI / 360) * distance) * buffer[1];
+    shots.push({
+      label, distance, height, fov, screenPx, state, scale,
+      texture: {width: map.image.width, height: map.image.height,
+        minFilter: map.minFilter, magFilter: map.magFilter,
+        mipmaps: map.generateMipmaps, anisotropy: map.anisotropy,
+        colorSpace: map.colorSpace,
+        alphaToCoverage: scenes.player.sprite.material.alphaToCoverage},
+      png: renderer.object.domElement.toDataURL('image/png').split(',')[1]
+    });
+    renderer.setResolutionScale(1);
+  };
+  // Near: resting camera framing. Far: speed pullback (distance 9.5 / height 4.1 / fov 62).
+  capture(6.5, 3.2, 56, 'near');
+  capture(9.5, 4.1, 62, 'far');
+  capture(9.5, 4.1, 62, 'far-scary', 'scary1');
+  capture(9.5, 4.1, 62, 'far-scale55', 'normal', 0.55);
+  const spriteMaterial = scenes.player.sprite.material;
+  spriteMaterial.alphaToCoverage = false;
+  spriteMaterial.needsUpdate = true;
+  capture(9.5, 4.1, 62, 'far-noa2c', 'normal', 1);
+  capture(9.5, 4.1, 62, 'far-noa2c-scale55', 'normal', 0.55);
+  spriteMaterial.alphaToCoverage = true;
+  spriteMaterial.needsUpdate = true;
+  capture(8.6, 3.8, 62, 'far-cam86');
+  return {quality, buffer: [renderer.object.domElement.width, renderer.object.domElement.height],
+    pixelRatio: renderer.object.getPixelRatio(), shots};
+})();
+</script></html>

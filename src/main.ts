@@ -29,6 +29,8 @@ const game = new Game(root);
 
 game.start();
 
-window.addEventListener("beforeunload", () => {
-  game.destroy();
+// Never destroy a page that the browser keeps in the back/forward cache: it is
+// restored alive and would come back with no canvas. Real unloads still release GPU memory.
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) game.destroy();
 });

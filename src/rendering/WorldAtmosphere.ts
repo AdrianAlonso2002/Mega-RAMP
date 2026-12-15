@@ -62,6 +62,8 @@ export class WorldAtmosphere {
     this.particles.material.opacity=wind?.26:palette.weather==='petals'?.7:.6;
   }
   setQuality(quality:GraphicsQuality):void {this.quality=quality;}
+  prewarmEffects():void {this.effects.prewarm();}
+  endPrewarmEffects():void {this.effects.clear();}
   update(delta:number,focus:THREE.Vector3,goal?:ActiveGoal|null):void {
     if(this.intensity>.3)this.time+=Math.max(0,Math.min(delta,.05));const p=this.palette;if(!p) {this.group.visible=false;return;}this.group.visible=!p.dark;
     this.effects.update(delta,this.intensity);

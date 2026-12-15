@@ -20,6 +20,16 @@ export class Player {
   private fallHeight=-12;
   setFallHeight(height:number):void {this.fallHeight=height;}
   private readonly baseScale = this.radius * 1.85;
+  /**
+   * The ball physically shrinks on screen when the chase camera pulls back at
+   * speed, which costs the illustrated character most of its detail. Nudging the
+   * billboard up (still inside the translucent glass) keeps it readable without
+   * extra draw calls, extra pixels or a change of framing.
+   */
+  private static readonly MIN_SPRITE_SCREEN_FRACTION = .133;
+  private static readonly MAX_SPRITE_DISTANCE_SCALE = 1.09;
+  private vehicleSpriteScale = 1;
+  private distanceSpriteScale = 1;
 
   private readonly ballMesh: THREE.Mesh;
   private readonly ballMaterial: THREE.MeshPhongMaterial;
@@ -67,8 +77,30 @@ export class Player {
     this.vehicleMounted=mounted;
     this.body?.setEnabled(!mounted);
     this.ballMesh.visible=!mounted||showBall;
-    this.sprite.scale.setScalar(this.baseScale*(mounted ? .83 : 1));
+    this.vehicleSpriteScale=mounted ? .83 : 1;
+    this.applySpriteScale();
     this.sprite.position.set(0,0,0);
+  }
+
+  private applySpriteScale():void {
+    const scale=this.baseScale*this.vehicleSpriteScale*this.distanceSpriteScale;
+    if(Math.abs(this.sprite.scale.x-scale)>1e-4)this.sprite.scale.set(scale,scale,1);
+  }
+
+  private updateSpriteScale(camera:THREE.Camera,delta:number):void {
+    let target=1;
+    const perspective=camera as THREE.PerspectiveCamera;
+    if(perspective.isPerspectiveCamera&&Number.isFinite(perspective.fov)) {
+      const distance=camera.position.distanceTo(this.object.position);
+      const viewportHeight=2*Math.max(.5,distance)*Math.tan(perspective.fov*Math.PI/360);
+      const fraction=viewportHeight>0 ? this.baseScale/viewportHeight : 1;
+      if(fraction<Player.MIN_SPRITE_SCREEN_FRACTION)
+        target=Math.min(Player.MAX_SPRITE_DISTANCE_SCALE,Player.MIN_SPRITE_SCREEN_FRACTION/fraction);
+    }
+    // Ease the correction: the camera pullback is already smoothed, so the
+    // billboard must never pop inside the glass.
+    this.distanceSpriteScale+=(target-this.distanceSpriteScale)*(delta>0 ? 1-Math.exp(-6*delta) : 1);
+    this.applySpriteScale();
   }
 
   setVehiclePose(position:{x:number;y:number;z:number},velocity:{x:number;y:number;z:number}):void {
@@ -206,6 +238,7 @@ export class Player {
   respawn(): void {
     this.teleportVersion++;
     this.fallHeight=-12;
+    this.distanceSpriteScale=1;
     this.setVehicleMounted(false);
     this.frozen = false;
     this.isHappy = false;
@@ -265,6 +298,7 @@ export class Player {
     // Read current translation from Rapier
     const t = this.body.translation();
     this.object.position.set(t.x, t.y, t.z);
+    this.updateSpriteScale(camera,delta);
 
     const lv = this.body.linvel();
     this.currentVel.set(lv.x, lv.y, lv.z);

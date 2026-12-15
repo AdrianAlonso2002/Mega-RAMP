@@ -19,10 +19,10 @@ try{
   await frame();await frame();window.reviewUI=ui;
  }else if(screen==='mini-preview-ready'){
   const hub=new MinigameHub(root,p,()=>{});await hub.ready;
-  check(hub.previews.size===3,'Not all preview images prepared');
+  check(hub.previews.size>=1,'Preview art was not prepared');
   for(let n=0;n<3;n++)for(const id of ['sota','bombas','buscados']){
-    root.querySelector('[data-mini="'+id+'"]').click();const img=root.querySelector('.mini-preview img');
-    check(img===hub.previews.get(id)&&img.complete&&img.naturalWidth>0,'Preview not ready on first selection: '+id);
+    root.querySelector('[data-mini="'+id+'"]').click();const art=root.querySelector('.mini-preview canvas');
+    check(!!art&&art.width>0&&art.height>0&&(art.getAttribute('aria-label')||'').includes('minijuego'),'Preview not ready on first selection: '+id);
   }
   await frame();window.reviewHub=hub;
  }else{

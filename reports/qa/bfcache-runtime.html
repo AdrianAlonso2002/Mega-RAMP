@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volver a la pestaña (bfcache)</title>
+<style>html,body,#app{margin:0;width:100%;height:100%;overflow:hidden}#app>:not(canvas){display:none!important}</style>
+<div id="app"></div>
+<script type="module">
+import { Game } from '/src/game/Game.ts';
+
+const errors = [];
+window.addEventListener('error', event => errors.push(event.message));
+const events = [];
+window.__events = events;
+window.addEventListener('pagehide', event => events.push({ type: 'pagehide', persisted: event.persisted }));
+window.addEventListener('pageshow', event => events.push({ type: 'pageshow', persisted: event.persisted }));
+
+window.__ready = (async () => {
+  const game = new Game(document.querySelector('#app'));
+  window.__game = game;
+  game.start();
+  await game.startStage(1, 1, 2);
+  game.scenes.isIntroActive = false;
+  events.push({ type: 'started', screen: game.state.screen });
+  return true;
+})();
+
+// Simulate the browser losing WebGL while the tab is cached: the notice must
+// offer a game-styled way out instead of leaving a black screen.
+window.__recovery = async () => {
+  const game = window.__game;
+  const extension = game.renderer.object.getContext().getExtension('WEBGL_lose_context');
+  extension?.loseContext();
+  await new Promise(resolve => setTimeout(resolve, 300));
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  await new Promise(resolve => setTimeout(resolve, 200));
+  const notice = document.querySelector('.graphics-recovery');
+  const button = notice?.querySelector('button');
+  return {
+    lost: game.renderer.isContextLost(),
+    text: notice?.textContent ?? null,
+    button: button ? { className: button.className, text: button.textContent } : null,
+  };
+};
+
+// Same two events the browser fires when it freezes and restores a tab, driven
+// by hand: guarantees the handler contract is covered even on headless Chrome.
+window.__synthetic = async () => {
+  const game = window.__game;
+  if (game.state.screen === 'pause') game.resumeGame();
+  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await frame();
+  window.__events.length = 0;
+  window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+  const pausedScreen = game.state.screen;
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  await frame();
+  return { pausedScreen, ...window.__capture() };
+};
+
+// Draw synchronously so the PNG is not lost with preserveDrawingBuffer disabled.
+window.__capture = () => {
+  const game = window.__game;
+  game.renderer.render(game.scenes.scene, game.camera.object);
+  const canvas = game.renderer.object.domElement;
+  return {
+    screen: game.state.screen,
+    destroyed: game.destroyed,
+    canvases: document.querySelectorAll('canvas').length,
+    rendererConnected: canvas.isConnected,
+    rendererSize: [canvas.width, canvas.height],
+    events: window.__events,
+    errors,
+    png: canvas.toDataURL('image/png').split(',')[1],
+  };
+};
+</script></html>

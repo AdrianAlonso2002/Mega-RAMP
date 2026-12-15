@@ -66,6 +66,7 @@ export function faceFrame(state: FaceState, time: number): number {
 export class MinigameArt {
   private readonly faces = new Map<string, HTMLImageElement>();
   private body?: HTMLImageElement;
+  private readonly inkOffsets = new Map<string, { x: number; y: number }>();
   private disposed = false;
   async prepare(catalog: readonly MiniFace[], bodies: boolean): Promise<void> {
     const jobs = [
@@ -146,9 +147,47 @@ export class MinigameArt {
     );
     return true;
   }
+  /**
+   * Visible-pixel offset, in source pixels, between a body cell centre and the
+   * character silhouette. Menus use it to centre each pose inside its frame.
+   */
+  bodyInkOffset(character: number, frame: number): { x: number; y: number } | null {
+    if (!this.body || this.disposed) return null;
+    const key = `${character}:${frame}`;
+    const cached = this.inkOffsets.get(key);
+    if (cached) return cached;
+    const cell = document.createElement("canvas");
+    cell.width = 128;
+    cell.height = 176;
+    const c = cell.getContext("2d", { willReadFrequently: true });
+    if (!c) return null;
+    c.drawImage(this.body, frame * 128, character * 176, 128, 176, 0, 0, 128, 176);
+    let data: Uint8ClampedArray;
+    try {
+      data = c.getImageData(0, 0, 128, 176).data;
+    } catch {
+      return null;
+    }
+    let left = 128, top = 176, right = -1, bottom = -1;
+    for (let y = 0; y < 176; y++) {
+      for (let x = 0; x < 128; x++) {
+        if (data[(y * 128 + x) * 4 + 3] > 8) {
+          if (x < left) left = x;
+          if (x > right) right = x;
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+    }
+    if (right < left) return null;
+    const offset = { x: (left + right) / 2 - 64, y: (top + bottom) / 2 - 88 };
+    this.inkOffsets.set(key, offset);
+    return offset;
+  }
   destroy(): void {
     this.disposed = true;
     this.faces.clear();
     this.body = undefined;
+    this.inkOffsets.clear();
   }
 }

@@ -39,6 +39,7 @@ export class MapBackdrop {
 
   private sync(): void {
     const generation = ++this.generation;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){this.video.style.opacity='0';this.video.pause();return;}
     if (!this.wantsVideo()) {
       this.video.style.opacity = '0';
       this.video.pause();

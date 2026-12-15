@@ -1249,5 +1249,12 @@
     "height": 390,
     "horizontalOverflow": false,
     "errors": []
+  },
+  {
+    "screen": "mini-preview-ready",
+    "width": 390,
+    "height": 844,
+    "horizontalOverflow": false,
+    "errors": []
   }
 ]

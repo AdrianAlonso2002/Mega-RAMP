@@ -41,6 +41,7 @@ export class AudioManager {
     this.resultDucking.setActive(active);
   }
   playResult(kind:ResultSound):void {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
     if(this.isMuted||typeof Audio==='undefined')return;
     this.resultAudio??=new ResultAudio(active=>this.setResultDucking(active));this.resultAudio.setVolume(this.sfxVolume*AUDIO_MIX.result);
     this.resultAudio.play(kind,this.ctx,this.masterGain);
@@ -672,6 +673,12 @@ export class AudioManager {
     this.scheduleMenuRetryAfterFailure();
   }
   startMenuBGM(fromGesture = false,track:'main'|'minigames'='main'): void {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){
+      const changed=this.menuTrack!==track;
+      this.menuTrack=track;this.menuRequested=true;this.clearMenuRecoveryTimer();this.menuPlayPending=false;
+      if(changed&&this.menuAudio){this.menuAudio.pause();this.menuAudio.removeAttribute('src');this.menuAudio.load?.();}
+      return;
+    }
     const changed=this.menuTrack!==track;this.menuTrack=track;
     if(fromGesture)this.menuRetryNeedsGesture=false;
     if(changed&&this.menuAudio){this.clearMenuRecoveryTimer();this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;this.menuPlaybackStalled=false;this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
@@ -693,6 +700,7 @@ export class AudioManager {
   }
 
   private playMenuAudio(): void {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
     if(!this.menuRequested||this.isMuted||this.menuPlayPending||this.menuRetryNeedsGesture)return;
     if(typeof document!=='undefined'&&document.hidden)return;
     if(!this.menuAudio){
@@ -758,6 +766,7 @@ export class AudioManager {
     });
   }
   async prepareMenuMusic(track:'main'|'minigames',signal?:AbortSignal):Promise<void>{
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){throw new Error('Música no disponible sin conexión.');}
     if(signal?.aborted)return;
     if(this.isMuted)return;
     if(this.menuRequested&&this.menuTrack===track){
@@ -784,7 +793,57 @@ export class AudioManager {
     if(this.menuAudio){this.menuAudio.pause();this.menuAudio.currentTime=0;}
   }
 
+  private readonly cachedMusicSources=new Map<string,string>();
+  private readonly musicPrecache=new Map<string,Promise<void>>();
+  async precacheLevelMusic(world:number,level:number):Promise<void> {
+    const paths=new Set<string>();
+    const levelFile=musicFileForId(`level_${world}_${level}`);if(levelFile)paths.add(levelFile);
+    const e5=musicFileForId('stage_collectibles');if(e5)paths.add(e5);
+    for(const [path,source] of this.cachedMusicSources){
+      if(!paths.has(path)&&path!==e5&&path!==musicFileForId(this.currentTrackId)){
+        URL.revokeObjectURL(source);this.cachedMusicSources.delete(path);
+      }
+    }
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+    await Promise.all([...paths].map(path=>{
+      if(this.cachedMusicSources.has(path))return Promise.resolve();
+      let pending=this.musicPrecache.get(path);
+      if(!pending){
+        pending=fetch(assetUrl(path)).then(async response=>{
+          if(!response.ok)throw new Error(`No se pudo precargar la música ${path}.`);
+          const blob=await response.blob();
+          this.cachedMusicSources.set(path,URL.createObjectURL(blob));
+        }).catch(()=>{}).finally(()=>this.musicPrecache.delete(path));
+        this.musicPrecache.set(path,pending);
+      }
+      return pending;
+    }));
+    // Keep only a small rolling set: current level tracks plus recent audio for
+    // a seamless hand-off. E5 remains pinned because every level uses it.
+    const pinned=new Set(paths);if(e5)pinned.add(e5);
+    const playing=musicFileForId(this.currentTrackId);if(playing)pinned.add(playing);
+    while(this.cachedMusicSources.size>6){
+      const oldest=this.cachedMusicSources.keys().next().value as string|undefined;
+      if(!oldest)break;
+      if(pinned.has(oldest)){const source=this.cachedMusicSources.get(oldest)!;this.cachedMusicSources.delete(oldest);this.cachedMusicSources.set(oldest,source);continue;}
+      const source=this.cachedMusicSources.get(oldest)!;this.cachedMusicSources.delete(oldest);URL.revokeObjectURL(source);
+    }
+  }
   startBGM(trackId?: string, forceRestart = false,fadeMs=0): void {
+    const requestedTrack=trackId||this.currentTrackId;
+    const requestedFile=musicFileForId(requestedTrack);
+    const cachedSource=requestedFile?this.cachedMusicSources?.get(requestedFile):undefined;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false&&!cachedSource){
+      this.currentTrackId=requestedTrack;
+      this.bgmRequested=false;
+      return;
+    }
+    if(cachedSource&&this.assignedAudio&&this.currentTrackId===requestedTrack){
+      const audio=this.assignedAudio;
+      if(audio.src!==cachedSource){audio.src=cachedSource;audio.loop=true;this.applyAssignedVolume();}
+      void this.playAssignedAudio();
+      return;
+    }
     const targetTrackId = trackId || this.currentTrackId;
     if(!forceRestart&&this.assignedAudio&&this.currentTrackId===targetTrackId){this.playAssignedAudio();return;}
 
@@ -803,10 +862,16 @@ export class AudioManager {
     this.bgmRequested = true;
     this.minigameMix=targetTrackId.startsWith('mini_');
     if(this.sfxGain&&this.ctx)this.sfxGain.gain.setValueAtTime(this.effectsLevel(),this.ctx.currentTime);
-    if(file&&this.failedFileTrack!==targetTrackId){
-      const audio=new Audio(assetUrl(file));
+    if(file&&(cachedSource||this.failedFileTrack!==targetTrackId)){
+      if(cachedSource)this.failedFileTrack=undefined;
+      const audio=new Audio(cachedSource??assetUrl(file));
       this.assignedAudio=audio;audio.loop=true;audio.preload='auto';this.applyAssignedVolume();
-      audio.addEventListener('error',()=>{if(this.assignedAudio!==audio)return;this.failedFileTrack=targetTrackId;this.startBGM(targetTrackId,true);},{once:true});
+      audio.addEventListener('error',()=>{
+        if(this.assignedAudio!==audio)return;
+        if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+        this.failedFileTrack=targetTrackId;
+        this.startBGM(targetTrackId,true);
+      },{once:true});
       if(previous){
         this.connectAssignedAudio();
         const fade=new MusicCrossfade(previous,{audio,source:this.assignedSource,gain:this.assignedGain},()=>this.assignedMusicLevel(),this.ctx,fadeMs,()=>{if(this.crossfade===fade)this.crossfade=undefined;});
@@ -833,13 +898,24 @@ export class AudioManager {
     const audio=this.assignedAudio;
     this.connectAssignedAudio();
     if(this.assignedPlayback)return this.assignedPlayback;
-    if(!audio||!this.audioUnlocked||this.isMuted||document.hidden||(!audio.paused&&audio.readyState>=2))return Promise.resolve();
+    if(!audio||!this.audioUnlocked||this.isMuted||document.hidden)return Promise.resolve();
+    if(!audio.paused&&audio.readyState>=2)return Promise.resolve();
+    const file=musicFileForId(this.currentTrackId),offline=typeof navigator!=='undefined'&&navigator.onLine===false;
+    if(offline&&(!file||!this.cachedMusicSources?.has(file))){
+      audio.pause();
+      return Promise.resolve();
+    }
+    if(offline&&file){
+      const cached=this.cachedMusicSources.get(file)!;
+      if(audio.src!==cached){audio.src=cached;audio.loop=true;this.applyAssignedVolume();}
+    }
     const playback=audio.play();this.assignedPlayback=playback;
     void playback.catch(()=>{/* A later gesture can retry browser-blocked playback. */}).finally(()=>{if(this.assignedAudio===audio)this.assignedPlayback=undefined;});
     return playback;
   }
   /** Called in the Play gesture, then awaited while clouds cover scene preparation. */
   async prepareMinigameMusic(game:"sota"|"bombas"|"buscados",signal?:AbortSignal):Promise<void>{
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)throw new Error('Música no disponible sin conexión.');
     if(signal?.aborted)return;
     this.startMinigame(game);
     const audio=this.assignedAudio,target=`mini_${game}`;

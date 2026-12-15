@@ -23,6 +23,7 @@ import type { PhysicsWorld } from "../physics/PhysicsWorld";
 import type { GameState } from "./GameState";
 import type { ProgressionManager } from "../progression/ProgressionManager";
 import type { HUD } from "../ui/HUD";
+import type { CharacterDefinition } from "../player/PlayerTypes";
 import type { TouchControls } from "../ui/TouchControls";
 import { Player } from "../player/Player";
 import { SpriteTextures } from "../rendering/SpriteTextures";
@@ -68,6 +69,7 @@ export class SceneManager {
   private builderClass?:typeof LevelBuilder;
   private builderReady?:Promise<void>;
   prepareBuilder():Promise<void> {
+    if(this.levelBuilder&&this.builderClass)return Promise.resolve();
     return this.builderReady??=import('../levels/LevelBuilder').then(({LevelBuilder})=>{this.builderClass=LevelBuilder;this.levelBuilder=new LevelBuilder();}).catch(error=>{this.builderReady=undefined;throw error;});
   }
   releaseGraphicsCaches():void {for(const texture of this.skyboxTextureCache.values()){texture.dispose();texture.needsUpdate=true;}}
@@ -152,7 +154,7 @@ export class SceneManager {
   // Victory 360 Orbit Outro Animation (Goal Teleport Celebration)
   private isOutroActive = false;
   private outroTime = 0;
-  private readonly outroDuration = 2.4;
+  private readonly outroDuration = 2.1;
   private readonly outroTarget = new THREE.Vector3();
   private outroStartAngle = 0;
   private outroStartRadius = 6.8;
@@ -181,6 +183,7 @@ export class SceneManager {
     active: boolean;
     life: number;
     maxLife: number;
+    baseScale: number;
   }> = [];
   private splashDroplets: Array<{
     mesh: THREE.Mesh;
@@ -241,7 +244,7 @@ export class SceneManager {
     this.initVFXPool();
   }
 
-  async loadStage(world: number, level: number, stage: number, options:{signal?:AbortSignal;deferIntro?:boolean}={}): Promise<void> {
+  async loadStage(world: number, level: number, stage: number, options:{signal?:AbortSignal;deferIntro?:boolean;keepTeleport?:boolean}={}): Promise<void> {
     if (!this.context) return;
 
     this.isStageCompleted = false;
@@ -254,7 +257,7 @@ export class SceneManager {
     this.context.hud.clearBanner();
 
     // 1. Clean previous stage & player and cancel any pending timers
-    this.cleanupCurrentStage();
+    this.cleanupCurrentStage({keepTeleport: options.keepTeleport});
 
     // 2. Load World & Character definitions
     this.context.state.selectedSkin=this.context.progression.getSelectedSkin(this.context.state.selectedCharacter);
@@ -263,10 +266,13 @@ export class SceneManager {
     // Wrap the 3D world with the level panorama image and atmospheric depth blur
     const environmentReady=this.applyLevelEnvironment(world, level);
 
-    // 3. Load Level Data (file or procedural)
+    // 3. Load Level Data (file or procedural). Continuing inside an already
+    // loaded level uses the in-memory cache, never an online-only stage import.
     const levelData = await this.preparedLevel.getStage(world, level, stage);
     if(options.signal?.aborted||!this.context)return;
     this.currentLevelData = levelData;
+    // The audio manager switches to a cached source when offline, so E5 and
+    // the level theme keep changing between stages without network requests.
     this.audio.startBGM(musicIdForStage(levelData),false,750);
     this.stageClock = new StageClock(stageTimeLimit(levelData));
     this.stageChallengeSeconds=stageChallengeTime(levelData);
@@ -309,6 +315,7 @@ export class SceneManager {
     );
     this.scene.add(this.player.object);
     this.player.onLand=position=>this.atmosphere.burst(position,'land');
+    this.warmGoalTextures(charDef);
 
     // 5.5. Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(world, level, stage, levelData);
@@ -333,6 +340,18 @@ export class SceneManager {
   }
 
   beginStageIntro():void {this.startIntroAnimation();}
+
+  /** True while a cinematic intro or goal outro drives the camera. */
+  isCinematicActive():boolean {return this.isIntroActive||this.isOutroActive;}
+
+  private warmGoalTextures(charDef:CharacterDefinition):void {
+    // Upload the happy sprite now so the first goal frame never waits on a GPU texture upload.
+    try {
+      this.context?.renderer.object.initTexture(SpriteTextures.getCharacterTexture(charDef.id,'happy',charDef.skinId));
+    } catch {
+      // A lost context is recovered by the renderer; the goal will upload on demand.
+    }
+  }
 
   async prepareLevel(world:number,level:number,signal?:AbortSignal):Promise<void> {
     await this.prepareBuilder();
@@ -400,9 +419,10 @@ export class SceneManager {
     );
     this.scene.add(this.player.object);
     this.player.onLand=position=>this.atmosphere.burst(position,'land');
+    this.warmGoalTextures(charDef);
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
-    if(!options.preserveMusic)this.audio.startBGM(musicIdForStage(data),false,750);
+    if(!options.preserveMusic&&(typeof navigator==='undefined'||navigator.onLine!==false))this.audio.startBGM(musicIdForStage(data),false,750);
 
     // Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
     this.checkAndApplyPitchBlackMode(data.world || 1, data.level || 1, data.stage || 1, data);
@@ -835,7 +855,8 @@ export class SceneManager {
             }
 
             // Visual ripples and droplets on water surface (silent)
-            this.spawnWaterVFX(playerPos, topY, speed, delta);
+            const waterImpact = this.playerWasInWater ? 0 : Math.min(1, Math.abs(vy) / 7);
+            this.spawnWaterVFX(playerPos, topY, speed, delta, waterImpact);
           }
           break;
         }
@@ -1132,7 +1153,7 @@ export class SceneManager {
     );
   }
 
-  cleanupCurrentStage(): void {
+  cleanupCurrentStage(options:{keepTeleport?:boolean}={}): void {
     this.introClockPortal?.setOpening(0);this.introClockPortal=undefined;
     this.timeoutShown=false;
     this.context?.hud.hideTimeout();
@@ -1160,7 +1181,7 @@ export class SceneManager {
     this.introTime = 0;
     this.isOutroActive = false;
     this.outroTime = 0;
-    this.context?.hud.clearTeleport();
+    if (!options.keepTeleport) this.context?.hud.clearTeleport();
     this.context?.camera.setCinematicTramMode(null);
     this.context?.camera.setCanoeHeading(null,0);
     this.context?.camera.setNaraTrainView(null);
@@ -1301,7 +1322,7 @@ export class SceneManager {
       mesh.visible = false;
       mesh.userData.graphicsDetail=true;
       this.vfxGroup.add(mesh);
-      this.waterRipples.push({ mesh, active: false, life: 0, maxLife: 0.45 });
+      this.waterRipples.push({ mesh, active: false, life: 0, maxLife: 0.45, baseScale: 1 });
     }
 
     // 2. Water Splash Droplets
@@ -1330,40 +1351,77 @@ export class SceneManager {
 
   }
 
-  private spawnWaterVFX(pos: THREE.Vector3, surfaceY: number, speed: number, delta: number): void {
+  /**
+   * Draws the dormant water/impact pools once while the stage is still covered.
+   * The first real splash then reuses an already-created pipeline, VAO and state,
+   * which removes the one-time hitch on first water contact.
+   */
+  beginEffectPrewarm(): void {
+    for (const ripple of this.waterRipples) {
+      ripple.mesh.frustumCulled = false;
+      ripple.mesh.visible = true;
+    }
+    for (const drop of this.splashDroplets) {
+      drop.mesh.frustumCulled = false;
+      drop.mesh.visible = true;
+    }
+    this.atmosphere.prewarmEffects();
+  }
+
+  endEffectPrewarm(): void {
+    for (const ripple of this.waterRipples) {
+      ripple.mesh.frustumCulled = true;
+      ripple.mesh.visible = ripple.active;
+    }
+    for (const drop of this.splashDroplets) {
+      drop.mesh.frustumCulled = true;
+      drop.mesh.visible = drop.active;
+    }
+    this.atmosphere.endPrewarmEffects();
+  }
+
+  private spawnWaterVFX(pos: THREE.Vector3, surfaceY: number, speed: number, delta: number, impact = 0): void {
     this.waterRippleSpawnTimer -= delta;
     if (this.waterRippleSpawnTimer <= 0) {
       this.waterRippleSpawnTimer = 0.16;
       const ripple = this.waterRipples.find(r => !r.active);
       if (ripple) {
         ripple.mesh.position.set(pos.x, surfaceY + 0.015, pos.z);
-        ripple.mesh.scale.set(1, 1, 1);
+        const scale = 1 + impact * 1.15;
+        ripple.baseScale = scale;
+        ripple.mesh.scale.set(scale, scale, scale);
         ripple.life = 0;
-        ripple.maxLife = 0.45;
-        (ripple.mesh.material as THREE.MeshBasicMaterial).opacity = 0.45;
+        ripple.maxLife = 0.45 + impact * 0.16;
+        (ripple.mesh.material as THREE.MeshBasicMaterial).opacity = 0.45 + impact * 0.2;
         ripple.mesh.visible = true;
         ripple.active = true;
       }
     }
 
-    if (speed > 2.0) {
-      const drop = this.splashDroplets.find(d => !d.active);
-      if (drop) {
+    // One droplet while rolling; a small, impact-scaled burst when entering the water.
+    const droplets = impact > 0.55 ? 3 : speed > 2.0 ? 1 : 0;
+    if (droplets > 0) {
+      let spawned = 0;
+      for (const drop of this.splashDroplets) {
+        if (drop.active) continue;
+        const spread = 0.28 + impact * 0.5;
+        const power = 0.55 + impact * 0.85;
         drop.mesh.position.set(
-          pos.x + (Math.random() - 0.5) * 0.35,
+          pos.x + (Math.random() - 0.5) * spread,
           surfaceY + 0.06,
-          pos.z + (Math.random() - 0.5) * 0.35
+          pos.z + (Math.random() - 0.5) * spread
         );
         drop.vel.set(
-          (Math.random() - 0.5) * 2.2,
-          2.0 + Math.random() * 1.8,
-          (Math.random() - 0.5) * 2.2
+          (Math.random() - 0.5) * 2.0 * power,
+          (1.5 + Math.random() * 1.5) * power,
+          (Math.random() - 0.5) * 2.0 * power
         );
         drop.baseY = surfaceY;
         drop.life = 0;
-        drop.maxLife = 0.38;
+        drop.maxLife = 0.3 + impact * 0.14;
         drop.mesh.visible = true;
         drop.active = true;
+        if (++spawned >= droplets) break;
       }
     }
   }
@@ -1378,7 +1436,7 @@ export class SceneManager {
         ripple.active = false;
         ripple.mesh.visible = false;
       } else {
-        const s = 1 + t * 1.4;
+        const s = ripple.baseScale * (1 + t * 1.4);
         ripple.mesh.scale.set(s, s, s);
         (ripple.mesh.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - t);
       }
@@ -1512,9 +1570,10 @@ export class SceneManager {
     if (this.stageClearTimeoutId !== null) {
       window.clearTimeout(this.stageClearTimeoutId);
     }
-    // Transition smoothly to next stage at 2.1s (during the screen flash bloom peak)
+    // Transition behind an opaque flash so the stage rebuild and shader compile are never seen.
     this.stageClearTimeoutId = window.setTimeout(() => {
       this.stageClearTimeoutId = null;
+      this.context?.hud.holdTeleport?.();
       this.isOutroActive = false;
       this.context?.onStageClear();
     }, 2100);

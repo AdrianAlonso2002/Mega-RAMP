@@ -208,8 +208,26 @@ export class SpriteTextures {
       canvas:()=>document.createElement('canvas'),
       fallback:character=>this.getCharacterFullCanvas(character),
       load:(url,loaded,failed)=>{
-        // The loader's temporary Texture is never rendered or uploaded to the GPU.
-        this.textureLoader.load(url,source=>{loaded(source.image);source.dispose();},undefined,failed);
+        // Retry local asset requests instead of giving up if the browser was offline.
+        // Every failed temporary texture is discarded; the only accepted image is
+        // painted into CharacterFrameCache once a real request succeeds.
+        let attempts=0;let timer:ReturnType<typeof setTimeout>|undefined;
+        const tryLoad=()=>{
+          if(typeof navigator!=='undefined'&&navigator.onLine===false){
+            window.addEventListener('online',tryLoad,{once:true});
+            return;
+          }
+          attempts++;
+          this.textureLoader.load(url,source=>{if(timer)clearTimeout(timer);loaded(source.image);source.dispose();},undefined,()=>{
+            if(attempts>=8){failed();return;}
+            if(typeof navigator!=='undefined'&&navigator.onLine===false){
+              window.addEventListener('online',tryLoad,{once:true});
+              return;
+            }
+            timer=setTimeout(tryLoad,700);
+          });
+        };
+        tryLoad();
       }
     });
     return this.characterFrames.get(id.toLowerCase(),state,skinId);
@@ -238,7 +256,12 @@ export class SpriteTextures {
       this.avatarReadiness.set(cacheKey,readiness);
       void readiness.catch(()=>{});
       const img = new Image();
-      img.src = characterSpritePath(normId, skinId, state);
+      const avatarUrl=characterSpritePath(normId,skinId,state);
+      if(typeof navigator!=='undefined'&&navigator.onLine===false){
+        ready();
+      } else {
+        img.src=avatarUrl;
+      }
       const renderRealAvatar = () => {
         ctx.clearRect(0, 0, size, size);
 
@@ -289,8 +312,17 @@ export class SpriteTextures {
       if (img.complete && img.naturalWidth > 0) {
         renderRealAvatar();
       } else {
-        img.onload = renderRealAvatar;
-        img.onerror = ()=>failed(new Error(`No se pudo cargar el retrato ${normId}/${skinId}/${state}.`));
+        let attempts=0;let retryTimer:ReturnType<typeof setTimeout>|undefined;
+        img.onload = ()=>{if(retryTimer)clearTimeout(retryTimer);renderRealAvatar();};
+        img.onerror = ()=>{
+          attempts++;
+          if(attempts>=8){failed(new Error(`No se pudo cargar el retrato ${normId}/${skinId}/${state}.`));return;}
+          if(typeof navigator!=='undefined'&&navigator.onLine===false){
+            window.addEventListener('online',()=>{img.src=characterSpritePath(normId,skinId,state);},{once:true});
+            return;
+          }
+          retryTimer=setTimeout(()=>{img.src=characterSpritePath(normId,skinId,state);},700);
+        };
       }
     }
 

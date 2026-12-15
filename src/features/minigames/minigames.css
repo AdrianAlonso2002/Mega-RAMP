@@ -192,28 +192,27 @@
   min-height: 60px;
   max-height: 260px;
   overflow: hidden;
-  border: 1px solid #8eafbe55;
-  border-radius: 12px;
+  border: 1px solid #8eafbe66;
+  border-radius: 18px;
   background: #0b1525;
+  box-shadow: 0 10px 26px #0003;
 }
-.mini-preview img {
+.mini-preview img,
+.mini-preview canvas {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: fill;
-  filter: saturate(1.06) contrast(1.035);
+  object-fit: contain;
+  object-position: center;
 }
 .mini-preview::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, transparent 50%, #0c142c3d 50%),
-    linear-gradient(90deg, #fa55550b, #83eaa806, #739af50c),
-    radial-gradient(ellipse at center, transparent 45%, #0813213d);
-  background-size: 100% 4px, 3px 100%, 100% 100%;
-  box-shadow: inset 0 0 20px #09142170;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent 76%, #08132124);
+  box-shadow: inset 0 0 0 1px #ffffff05;
 }
 .mini-difficulties {
   display: grid;

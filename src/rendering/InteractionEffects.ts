@@ -35,5 +35,7 @@ export class InteractionEffects {
     this.points.visible=active&&intensity>0;this.points.geometry.getAttribute('position').needsUpdate=true;this.points.geometry.getAttribute('color').needsUpdate=true;
   }
   clear():void{this.life.fill(0);this.positions.fill(-10000);this.points.visible=false;}
+  /** One covered draw before gameplay creates the pipeline state the first burst needs. */
+  prewarm():void{this.points.visible=true;}
   dispose():void{this.points.geometry.dispose();(this.points.material as THREE.Material).dispose();}
 }

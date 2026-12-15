@@ -122,6 +122,22 @@ describe('menu music recovery',()=>{
     await vi.advanceTimersByTimeAsync(60_000);media[0].events.get('ended')!();
     expect(media[0].play).toHaveBeenCalledTimes(plays);
   });
+  it('removes the minigames track offline and restores the main menu source when back',async()=>{
+    const {audio,handlers,media}=await setup();
+    audio.startMenuBGM(false,'minigames');handlers.get('pointerdown')!({isTrusted:true});
+    await Promise.resolve();await Promise.resolve();
+    expect(media[0].src).toBe('/audio/minigames/menu2.mp3');
+    Object.assign(navigator,{onLine:false});
+    audio.startMenuBGM(false,'main');
+    expect(media[0].paused).toBe(true);
+    expect(media[0].removeAttribute).toHaveBeenCalledWith('src');
+    expect(media[0].load).toHaveBeenCalled();
+    Object.assign(navigator,{onLine:true});
+    await audio.prepareMenuMusic('main');
+    expect(media[0].removeAttribute).toHaveBeenCalledWith('src');
+    audio.stopMenuBGM();
+  });
+
   it('waits while offline and reloads a failed menu source when the browser comes back online',async()=>{
     vi.useFakeTimers();
     const {audio,handlers,media}=await setup();

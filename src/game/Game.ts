@@ -45,26 +45,80 @@ export class Game {
   private speedBadgeTimer = 0;
   private destroyed = false;
   private stageLoading = false;
+  private pendingPause = false;
   private loadController?: AbortController;
   private cancelPrefetch?:()=>void;
+  private offlineLevelRetry?:()=>void;
   private recoveryNotice?:HTMLElement;
   private readonly onContextLost=():void=>{
     SpriteTextures.releaseGPUResources();this.scenes.releaseGraphicsCaches();
     this.input.reset();this.touchControls.reset();this.pauseGame();
-    this.recoveryNotice?.remove();
-    const notice=document.createElement('div');notice.className='graphics-recovery';notice.setAttribute('role','alert');notice.textContent='Recuperando los gráficos… La partida está en pausa.';
-    this.root.append(notice);this.recoveryNotice=notice;
+    this.showGraphicsRecovery();
   };
   private readonly onContextRestored=():void=>{void this.restoreGraphics();};
+  private readonly onPageHide=(event:PageTransitionEvent):void=>{this.handlePageHide(event);};
+  private readonly onPageShow=(event:PageTransitionEvent):void=>{this.handlePageShow(event);};
+
+  /** Cached pages stay alive: pause, never destroy, so the restored tab keeps its canvas. */
+  private handlePageHide(event:PageTransitionEvent):void {
+    if(!event.persisted)return;
+    this.input.reset();this.touchControls.reset();this.pauseGame();
+    this.previousTime=performance.now();
+  }
+
+  /** The browser froze the page (back/forward cache): rebuild the frame without reloading. */
+  private handlePageShow(event:PageTransitionEvent):void {
+    if(!event.persisted||this.destroyed)return;
+    this.previousTime=performance.now();
+    this.frameRate.reset();
+    cancelAnimationFrame(this.animationFrame);
+    this.animationFrame=requestAnimationFrame(this.loop);
+    this.renderer.refreshSurface();
+    this.input.reset();this.touchControls.reset();
+    if(this.renderer.isContextLost()) {
+      this.pauseGame();
+      this.showGraphicsRecovery();
+      this.addReloadAction();
+      return;
+    }
+    // The drawing buffer is discarded while the page is frozen: draw one frame so
+    // the canvas is never left black, including under the pause screen.
+    if(this.hasRestorableScene())this.renderer.render(this.scenes.scene,this.camera.object);
+  }
+
+  private hasRestorableScene():boolean {
+    const screen=this.state.screen;
+    return screen==='gameplay'||screen==='pause'||screen==='editor'||screen==='victory'||
+      screen==='level-clear'||screen==='game-clear'||screen==='gameover';
+  }
+
+  private showGraphicsRecovery(message='Recuperando los gráficos… La partida está en pausa.'):void {
+    this.recoveryNotice?.remove();
+    const notice=document.createElement('div');
+    notice.className='graphics-recovery';notice.setAttribute('role','alert');
+    const label=document.createElement('span');label.textContent=message;
+    notice.append(label);
+    this.root.append(notice);this.recoveryNotice=notice;
+  }
+
+  private addReloadAction():void {
+    if(!this.recoveryNotice)return;
+    const button=document.createElement('button');
+    button.type='button';button.className='btn btn-main';button.textContent='Recargar';
+    button.onclick=()=>window.location.reload();
+    this.recoveryNotice.append(button);
+  }
+
   private readonly onEffectsChanged=(reduced:boolean):void=>{
     this.scenes.setEffectsIntensity(reduced?.3:1);this.hud.setIconMotionEnabled(!reduced);document.documentElement.dataset.effects=reduced?'reduced':'normal';
   };
   private async restoreGraphics():Promise<void>{
-    try{await this.renderer.prepareScene(this.scenes.scene,this.camera.object);if(this.destroyed)return;this.recoveryNotice?.remove();this.recoveryNotice=undefined;this.previousTime=performance.now();}
-    catch{if(this.recoveryNotice){this.recoveryNotice.textContent='No se pudieron recuperar los gráficos. ';const button=document.createElement('button');button.className='btn';button.textContent='Reintentar';button.onclick=()=>void this.restoreGraphics();this.recoveryNotice.append(button);}}
+    try{this.renderer.refreshSurface();await this.renderer.prepareScene(this.scenes.scene,this.camera.object);if(this.destroyed)return;this.recoveryNotice?.remove();this.recoveryNotice=undefined;this.previousTime=performance.now();if(this.hasRestorableScene())this.renderer.render(this.scenes.scene,this.camera.object);}
+    catch{if(this.recoveryNotice){this.recoveryNotice.textContent='No se pudieron recuperar los gráficos. ';const button=document.createElement('button');button.type='button';button.className='btn btn-main';button.textContent='Reintentar';button.onclick=()=>void this.restoreGraphics();this.recoveryNotice.append(button);}}
   }
   private readonly warmGameplay=(event:Event):void=>{
     if(!(event.target instanceof Element)||!event.target.closest('#btn-world-select'))return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
     void Promise.all([this.physics.waitForReady(),this.scenes.prepareBuilder()]).catch(()=>{/* Stage loading owns retry and the visible error. */});
   };
 
@@ -119,6 +173,7 @@ export class Game {
         this.scenes.applyBackground(skyThemeId);
       },
       onQualityChange: (quality) => {
+        document.documentElement.dataset.quality = quality;
         this.renderer.setQuality(quality);
         this.scenes.setQuality(quality);
       },
@@ -138,8 +193,16 @@ export class Game {
     this.handleGameplayKeyDown(event);
   };
   private handleGameplayKeyDown(event: KeyboardEvent): void {
-    if (this.state.screen !== "gameplay" || this.stageLoading) return;
     const code = event.code || event.key;
+    if (this.stageLoading) {
+      // Pause stays useful during the stage swap: queue it for the first gameplay frame.
+      if (this.state.screen === "loading" && code === "Escape" && !event.repeat) {
+        event.preventDefault();
+        this.pendingPause = true;
+      }
+      return;
+    }
+    if (this.state.screen !== "gameplay") return;
     if (code === "Escape") {
       event.preventDefault();
       if (!event.repeat) this.pauseGame();
@@ -156,8 +219,11 @@ export class Game {
     this.root.addEventListener('click',this.warmGameplay,true);
     document.addEventListener("visibilitychange", this.backgroundPause);
     window.addEventListener("blur", this.backgroundPause);
+    window.addEventListener('pagehide', this.onPageHide);
+    window.addEventListener('pageshow', this.onPageShow);
     SpriteTextures.preloadCharacterTextures();
     const quality = this.progression.getGraphicsQuality();
+    document.documentElement.dataset.quality = quality;
     this.camera.setMode(this.progression.getCameraMode());
     this.renderer.setQuality(quality);
     this.scenes.setQuality(quality);
@@ -195,16 +261,33 @@ export class Game {
     stage: number,
     continuation = false,
   ): Promise<void> {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false&&!continuation){
+      const retry=()=>{
+        if(navigator.onLine){
+          if(this.offlineLevelRetry===retry)window.removeEventListener('online',retry);
+          this.offlineLevelRetry=undefined;
+          void this.startStage(world,level,stage,continuation);
+        }
+      };
+      this.offlineLevelRetry=retry;
+      window.addEventListener('online',retry,{once:true});
+      this.ui.showOfflineLevelNotice(world,level,stage,retry,()=>{
+        if(this.offlineLevelRetry){window.removeEventListener('online',this.offlineLevelRetry);this.offlineLevelRetry=undefined;}
+      });
+      return;
+    }
+    AudioManager.getInstance().precacheLevelMusic?.(world,level);
     await this.enterStage(
       world,
       level,
       stage,
       async (signal) => {
-        if (!continuation) await this.scenes.prepareLevel(world, level, signal);
+        if (!continuation && (typeof navigator==='undefined'||navigator.onLine!==false))await this.scenes.prepareLevel(world, level, signal);
         if (signal.aborted) return;
         await this.scenes.loadStage(world, level, stage, {
           signal,
           deferIntro: true,
+          keepTeleport: continuation,
         });
       },
       continuation,
@@ -231,6 +314,7 @@ export class Game {
     if (this.stageLoading || this.destroyed) return;
     this.cancelPrefetch?.();
     this.stageLoading = true;
+    if (!continuation) this.pendingPause = false;
     const controller = new AbortController();
     this.loadController = controller;
     this.state.selectedWorld = world;
@@ -241,10 +325,17 @@ export class Game {
     if (!continuation || stage === 1) {
       this.state.resetLevelRun();
     }
-    this.hud.setVisible(false);
-    this.touchControls.setVisible(false);
-    if (continuation) this.ui.beginStageTransition();
-    else this.ui.showLevelLoading(world, level, stage);
+    this.input.reset();
+    this.touchControls.reset();
+    if (continuation) {
+      // Keep the HUD, confetti and the held flash alive across the swap.
+      this.hud.holdTeleport();
+      this.ui.beginStageTransition();
+    } else {
+      this.hud.setVisible(false);
+      this.touchControls.setVisible(false);
+      this.ui.showLevelLoading(world, level, stage);
+    }
     this.hud.setSpectatorMode(this.state.spectatorMode);
 
     if (this.editor) {
@@ -259,10 +350,15 @@ export class Game {
         for(let attempt=0;attempt<3;attempt++){
           if(signal.aborted)throw new DOMException('Carga cancelada','AbortError');
           try{
+            await AudioManager.getInstance().precacheLevelMusic?.(world,level);
             await Promise.all([
               this.physics.waitForReady(),
-              SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin),
-              SpriteTextures.prepareCharacterAvatar(this.state.selectedCharacter,128,this.state.selectedSkin).then(avatar=>{if(!avatar)throw new Error('No se pudo cargar el retrato del personaje.');}),
+              continuation&&(typeof navigator!=='undefined'&&navigator.onLine===false)
+                ? Promise.resolve()
+                : SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin),
+              continuation&&(typeof navigator!=='undefined'&&navigator.onLine===false)
+                ? Promise.resolve()
+                : SpriteTextures.prepareCharacterAvatar(this.state.selectedCharacter,128,this.state.selectedSkin).then(avatar=>{if(!avatar)throw new Error('No se pudo cargar el retrato del personaje.');}),
             ]);
             if(signal.aborted)return;
             const buildStarted=performance.now();
@@ -273,7 +369,11 @@ export class Game {
             await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
             compileMs=performance.now()-compileStarted;
             if(signal.aborted)return;
-            this.renderer.render(this.scenes.scene,this.camera.object);
+            // Draw the dormant splash/impact pools once behind the cover so the
+            // first real contact never pays for their first pipeline setup.
+            this.scenes.beginEffectPrewarm?.();
+            try{this.renderer.render(this.scenes.scene,this.camera.object);}
+            finally{this.scenes.endEffectPrewarm?.();}
             SpriteTextures.trimCaches(this.scenes.scene);
             const info=this.renderer.object.info;
             recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});
@@ -299,12 +399,22 @@ export class Game {
       this.ui.showScreen("gameplay");
       this.hud.setVisible(true);
       this.touchControls.setVisible(true);
+      // Draw the new stage behind the cover, then fade the flash over it.
+      this.renderer.render(this.scenes.scene, this.camera.object);
+      if (continuation) this.hud.releaseTeleport(520);
       this.previousTime = performance.now();
+      if (this.pendingPause) {
+        this.pendingPause = false;
+        this.pauseGame();
+      }
     } catch (error) {
       if (controller.signal.aborted || this.destroyed) return;
       console.error("No se ha podido preparar el nivel.", error);
       this.scenes.cleanupCurrentStage();
+      this.pendingPause = false;
       AudioManager.getInstance().stopBGM();
+      this.hud.setVisible(false);
+      this.touchControls.setVisible(false);
       if (continuation) this.ui.showLevelLoading(world, level, stage);
       this.ui.showLoadingError(
         () => void this.enterStage(world, level, stage, prepare, continuation),
@@ -322,10 +432,13 @@ export class Game {
     this.loadController?.abort();
     this.loadController = undefined;
     this.stageLoading = false;
+    this.pendingPause = false;
   }
 
   private async openEditor(): Promise<void> {
     if (this.stageLoading || this.destroyed || !this.progression.isAdmin()) return;
+    // Do not show this state here: openEditor() must first allow the clouds to
+    // cover the title/menu, then UIManager can show the editor-offline notice.
     this.cancelStageLoad();
     this.hud.setVisible(false);
     this.touchControls.setVisible(false);
@@ -361,8 +474,12 @@ export class Game {
           this.renderer.render(this.scenes.scene, this.camera.object);
       });
     } catch (error) {
-      console.error("No se ha podido abrir el editor.", error);
-      if (!this.destroyed) this.ui.showScreen("title");
+      if(typeof navigator!=='undefined'&&navigator.onLine===false){
+        if (!this.destroyed) this.ui.showOfflineEditorNotice();
+      } else {
+        console.error("No se ha podido abrir el editor.", error);
+        if (!this.destroyed) this.ui.showScreen("title");
+      }
     }
   }
   private playtestCustomLevel(data: LevelData): void {
@@ -386,8 +503,13 @@ export class Game {
   }
 
   private pauseGame(): void {
+    if (this.stageLoading) {
+      this.pendingPause = true;
+      return;
+    }
     AudioManager.getInstance().stopSnoring();
     if (this.state.screen === "gameplay") {
+      this.pendingPause = false;
       this.state.screen = "pause";
       this.input.reset();
       this.touchControls.reset();
@@ -398,6 +520,7 @@ export class Game {
   }
 
   private resumeGame(): void {
+    this.pendingPause = false;
     this.input.reset();
     this.touchControls.reset();
     this.previousTime = performance.now();
@@ -486,13 +609,16 @@ export class Game {
         {fullRun:Array.from({length:10},(_,i)=>this.state.runStageTimes[i+1]).every(t=>typeof t==='number'&&Number.isFinite(t)),deaths:this.state.levelRunDeaths},
       );
 
-      this.hud.setVisible(false);
+      // Reveal the level-clear screen from behind the held flash, then retire the HUD.
+      this.hud.holdTeleport();
+      this.hud.setChromeVisible(false);
       this.touchControls.setVisible(false);
       AudioManager.getInstance().playResult('win');
       this.state.screen = "level-clear";
       this.ui.showScreen("level-clear");
+      this.releaseCelebrationAfterPaint(620, true);
       const nextLevel=l<4?l+1:1,nextWorld=l<4?w:w+1;
-      if(nextWorld<=8)this.cancelPrefetch=scheduleIdleWork(()=>{void loadLevelStages(nextWorld,nextLevel).catch(()=>{});});
+      if(nextWorld<=8&&(typeof navigator==='undefined'||navigator.onLine!==false))this.cancelPrefetch=scheduleIdleWork(()=>{void loadLevelStages(nextWorld,nextLevel).catch(()=>{});});
     } else {
       // Stages 1-9: Dynamic progression! Automatically advances without interrupting modal card
       void this.nextStage();
@@ -501,6 +627,7 @@ export class Game {
 
   private onGameOver(): void {
     AudioManager.getInstance().playResult('lose');
+    this.pendingPause = false;
     this.state.selectedStage = 1;
     this.state.resetLevelRun();
     this.state.screen = "gameover";
@@ -509,8 +636,24 @@ export class Game {
     this.ui.showScreen("gameover");
   }
 
+  /** Lets the next screen paint once under the flash, then fades it away. */
+  private releaseCelebrationAfterPaint(durationMs: number, hideHud = false): void {
+    const release = () => {
+      if (this.destroyed) return;
+      this.hud.releaseTeleport(durationMs);
+      if (hideHud) {
+        setTimeout(() => {
+          if (!this.destroyed) this.hud.setVisible(false);
+        }, durationMs + 60);
+      }
+    };
+    requestAnimationFrame(() => requestAnimationFrame(release));
+  }
+
   private returnToTitle(): void {
+    if(this.offlineLevelRetry){window.removeEventListener('online',this.offlineLevelRetry);this.offlineLevelRetry=undefined;}
     this.cancelStageLoad();
+    this.pendingPause = false;
     AudioManager.getInstance().stopBGM();
     if (this.editor) {
       this.editor.destroy();
@@ -556,7 +699,7 @@ export class Game {
     this.performance.update(
       frameDelta,
       fpsLimit,
-      drawScene && !this.stageLoading,
+      drawScene && !this.stageLoading && !this.scenes.isCinematicActive(),
     );
 
     if (drawScene) this.renderer.render(this.scenes.scene, this.camera.object);
@@ -602,7 +745,10 @@ export class Game {
     this.root.removeEventListener('click',this.warmGameplay,true);
     document.removeEventListener("visibilitychange", this.backgroundPause);
     window.removeEventListener("blur", this.backgroundPause);
+    window.removeEventListener('pagehide', this.onPageHide);
+    window.removeEventListener('pageshow', this.onPageShow);
     this.cancelStageLoad();
+    if(this.offlineLevelRetry){window.removeEventListener('online',this.offlineLevelRetry);this.offlineLevelRetry=undefined;}
 
     cancelAnimationFrame(this.animationFrame);
 

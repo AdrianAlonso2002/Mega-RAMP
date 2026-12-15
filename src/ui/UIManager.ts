@@ -77,6 +77,7 @@ export class UIManager {
 
   private noticeTimer?:ReturnType<typeof setTimeout>;
   private readonly saveWarning=()=>this.notice('No se ha podido guardar la partida. Conservamos esta sesión; exporta una copia desde Opciones.');
+
   private notice(message:string):void{let note=this.root.parentElement?.querySelector<HTMLElement>('.game-notice');if(!note){note=document.createElement('div');note.className='game-notice';note.setAttribute('role','status');note.setAttribute('aria-live','polite');this.root.parentElement?.append(note);}note.textContent=message;clearTimeout(this.noticeTimer);const current=note;this.noticeTimer=setTimeout(()=>current.remove(),10000);}
   showScreen(screen: GameScreen): void {
     if(this.destroyed)return;
@@ -91,13 +92,16 @@ export class UIManager {
       const back=characterReturn||screen==='title'||(ranks[screen]??0)<(ranks[this.displayedScreen!]??0);
       this.root.inert=true;this.root.setAttribute('aria-busy','true');
       void this.clouds.run(back?'back':'forward',async signal=>{
+        if(['character-select','world-select','level-select','stage-select','minigames'].includes(screen)&&typeof navigator!=='undefined'&&navigator.onLine===false){
+          throw new Error('Esta sección necesita recursos y no está disponible sin conexión.');
+        }
         if(screen==='minigames'||this.displayedScreen==='minigames'||this.displayedScreen==='game-clear')await this.audio.prepareMenuMusic(screen==='minigames'?'minigames':'main',signal);
         if(screen==='game-clear')await this.audio.prepareFinaleMusic(signal);
         if(signal.aborted||this.destroyed)return;
         this.renderScreen(screen);
         this.root.inert=true;this.root.setAttribute('aria-busy','true');
         await this.waitForScreenAssets(screen,signal);
-      },initial).catch(error=>{console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen));}).finally(()=>{
+      },initial).catch(error=>{if(navigator.onLine)console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen));}).finally(()=>{
         if(this.destroyed)return;
         this.root.inert=false;this.root.removeAttribute('inert');this.root.removeAttribute('aria-busy');
         const entry=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');
@@ -111,12 +115,33 @@ export class UIManager {
     this.root.removeAttribute('inert');
   }
 
+  showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void):void {
+    if(!this.root.querySelector('.level-loading-screen'))this.showLevelLoading(world,level,stage);
+    this.showLoadingError(retry??(()=>window.location.reload()),()=>{cancel?.();this.returnToTitleFromLoading();});
+  }
+  private returnToTitleFromLoading():void {
+    this.showScreen('title');
+  }
+  showOfflineEditorNotice():void {
+    this.clouds?.showOfflineEditor(()=>this.showScreen('title'));
+  }
   async prepareEditor(prepare:()=>Promise<void>):Promise<void>{
     if(this.destroyed||this.clouds?.active)return;
     this.state.screen='loading';this.root.inert=true;this.root.setAttribute('aria-busy','true');
-    const work=async()=>{if(this.destroyed)return;this.renderScreen('editor');await prepare();};
+    const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
+    const work=async()=>{
+      if(this.destroyed)return;
+      if(offline)throw new Error('Editor 3D no disponible sin conexión.');
+      // The editor mounts inside this root, so the menu must be cleared first or
+      // it stays on top of the 3D view. Offline keeps it visible behind the notice.
+      this.renderScreen('editor');
+      await prepare();
+    };
     try{if(this.clouds)await this.clouds.run('forward',work);else await work();}
-    catch(error){console.error('No se ha podido preparar el editor.',error);this.clouds?.showRetry(()=>void this.prepareEditor(prepare));}
+    catch(error){
+      if(offline){this.showOfflineEditorNotice();}
+      else{console.error('No se ha podido preparar el editor.',error);this.clouds?.showRetry(()=>void this.prepareEditor(prepare));}
+    }
     finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');}}
   }
   private async waitForScreenAssets(screen:GameScreen,signal:AbortSignal):Promise<void>{
@@ -126,9 +151,24 @@ export class UIManager {
       if(!loaded){image.style.visibility='hidden';return;}
       if(image.decode)await optionalReadiness(image.decode(),signal);
     });
-    const pending:Promise<unknown>[]=[...this.screenReadiness,...imagePromises,loadUIImage(assetUrl('/assets/ui/cloud-bank.svg')),SpriteTextures.waitForUIPortraits()];
+    const pending:Promise<unknown>[]=[...this.screenReadiness,...imagePromises,loadUIImage(assetUrl('/assets/ui/cloud-bank.svg')).catch(()=>null),SpriteTextures.waitForUIPortraits()];
     if(document.fonts)pending.push(optionalReadiness(document.fonts.ready,signal));
-    if(screen==='character-select'||screen==='pause')pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
+    if(screen==='world-select'||screen==='level-select'||screen==='stage-select'){
+      const mapImages=new Set<string>([
+        assetUrl('/assets/maps/overworld_master.jpg'),
+      ]);
+      for(let world=1;world<=8;world++){
+        mapImages.add(assetUrl(`/assets/maps/world${world}.jpg`));
+        for(let level=1;level<=4;level++)mapImages.add(assetUrl(`/assets/maps/world${world}level${level}.jpg`));
+      }
+      for(const src of mapImages)pending.push(loadUIImage(src).catch(()=>null));
+    }
+    if(screen==='character-select'){
+      pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
+      if(typeof document.createElement==='function')for(const character of CHARACTERS)for(const skin of getCharacterSkins(character.id)){
+        pending.push(SpriteTextures.prepareCharacterAvatar(character.id,140,skin.id).then(()=>undefined));
+      }
+    } else if(screen==='pause')pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
     await Promise.all(pending);
     if(signal.aborted||this.destroyed)return;
     // Allow portraits to repaint and the character preview to upload its first frame.
@@ -140,6 +180,9 @@ export class UIManager {
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.displayedScreen=screen;this.screenReadiness=[];
     if(this.titleEntryFocusTimer!==undefined){clearTimeout(this.titleEntryFocusTimer);this.titleEntryFocusTimer=undefined;}
+    if(screen==='minigames'||screen==='title'||screen==='world-select'||screen==='character-select'||screen==='options'||screen==='level-select'||screen==='stage-select'){
+      this.root.parentElement?.querySelector<HTMLElement>('.game-hud')?.style.setProperty('display','none');
+    }
     if(screen==='title'&&!this.titleEntered)this.audio.stopMenuBGM();
     else if(screen==='minigames')this.audio.startMenuBGM(false,'minigames');
     else if(['title','world-select','level-select','stage-select','options'].includes(screen)||(screen==='character-select'&&this.charSelectOrigin==='title'))this.audio.startMenuBGM();
@@ -160,13 +203,27 @@ export class UIManager {
 
     switch (screen) {
       case 'minigames': {
+        if(typeof navigator!=='undefined'&&navigator.onLine===false){
+          this.screenReadiness.push(Promise.reject(new Error('Minijuegos no disponibles sin conexión.')));
+          break;
+        }
         const ready=import('../features/minigames/MinigameHub').then(async({MinigameHub})=>{
           if(this.destroyed||this.displayedScreen!=='minigames')return;
           this.minigameHub=new MinigameHub(this.root,this.progression,()=>this.showScreen('title'),async(direction,prepare)=>{
             if(this.destroyed||this.clouds?.active)return;
             this.root.inert=true;this.root.setAttribute('aria-busy','true');
             try{if(this.clouds)await this.clouds.run(direction,async()=>{if(!this.destroyed)await prepare();});else await prepare();}
-            catch(error){console.error('No se ha podido preparar el minijuego.',error);this.clouds?.showRetry(()=>{void this.clouds?.run(direction,async()=>{if(!this.destroyed)await prepare();}).catch(nextError=>{console.error('Sigue sin poder cargarse el minijuego.',nextError);this.clouds?.showRetry(()=>{void this.showScreen('minigames');});});});}
+            catch(error){
+              if(typeof navigator==='undefined'||navigator.onLine!==false)console.error('No se ha podido preparar el minijuego.',error);
+              const clouds=this.clouds;
+              if(!clouds)return;
+              const retry=()=>{
+                if(typeof navigator!=='undefined'&&navigator.onLine===false){clouds.showRetry(retry);return;}
+                if(direction==='back')this.minigameHub?.retryOfflineExit();
+                else this.minigameHub?.retryOfflineStart();
+              };
+              clouds.showRetry(retry);
+            }
             finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');this.root.querySelector<HTMLElement>('.mini-board,button:not([disabled])')?.focus({preventScroll:true});}}
           });
           await this.minigameHub.ready;
@@ -368,8 +425,11 @@ export class UIManager {
     const content=this.root.querySelector('.loading-content')!;
     content.innerHTML='<h1>Esperando conexión…</h1><p class="loading-tip">No se han podido descargar los recursos del nivel. Comprueba tu conexión e inténtalo de nuevo.</p><div class="loading-error-actions"><button id="btn-load-retry" class="btn btn-main">Reintentar</button><button id="btn-load-back" class="btn btn-menu">Volver al menú</button></div>';
     this.root.querySelector('.loading-status')!.textContent='La carga está en pausa';
-    this.root.querySelector('#btn-load-retry')!.addEventListener('click',retry,{once:true});
+    const retryButton=this.root.querySelector<HTMLButtonElement>('#btn-load-retry')!;
+    retryButton.addEventListener('click',retry,{once:true});
     this.root.querySelector('#btn-load-back')!.addEventListener('click',back,{once:true});
+    const onOnline=()=>{window.removeEventListener('online',onOnline);retryButton.click();};
+    window.addEventListener('online',onOnline,{once:true});
   }
 
   showLoadingWaiting(attempt:number,total:number):void {
@@ -820,7 +880,7 @@ export class UIManager {
 
             <div class="victory-buttons">
               <button class="btn btn-main btn-glow" id="btn-return-levels">
-                ${finalLevel?'✨ Ver final y créditos':'🏆 Volver a Selección de Niveles (¡Siguiente Nivel Desbloqueado!)'}
+                ${finalLevel?'Volver al menú':'Volver a Selección de Niveles'}
               </button>
             </div>
           </div>
@@ -1240,7 +1300,8 @@ export class UIManager {
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.minigameHub?.destroy();this.minigameHub=null;
     this.destroyed=true;this.clouds?.destroy();
-    window.removeEventListener('mega-ramp-save-error',this.saveWarning);clearTimeout(this.noticeTimer);this.root.parentElement?.querySelector('.game-notice')?.remove();
+    window.removeEventListener('mega-ramp-save-error',this.saveWarning);
+    clearTimeout(this.noticeTimer);this.root.parentElement?.querySelector('.game-notice')?.remove();
     if(this.titleEntryFocusTimer!==undefined)clearTimeout(this.titleEntryFocusTimer);
     this.audio.stopMenuBGM();
     this.characterPreview?.destroy();this.characterPreview=null;

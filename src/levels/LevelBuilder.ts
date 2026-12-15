@@ -14,7 +14,7 @@ import {createWheelTrainMesh} from './WheelTrain';
 import {createConcertModel,concertLift,createPlazaGarland} from "./world-01/ConcertModel";
 import { createClosedTramRails, TramPassengerGuard, tramTrack } from './TramTrack';
 import {fanMotion} from './FanMotion';
-import { mattressLaunchSpeed } from "./MattressBounce";
+import { mattressBounceAllowed, mattressLaunchSpeed } from "./MattressBounce";
 import { meshColliderData } from '../physics/MeshColliderData';
 import {createIcecreamRamp} from './world-02/IcecreamRamp';
 import {popeyeArtwork} from '../rendering/PopeyeArtwork';
@@ -36,6 +36,7 @@ import type { PhysicsWorld } from "../physics/PhysicsWorld";
 import { SpriteTextures } from "../rendering/SpriteTextures";
 import {CollectibleVisual} from '../rendering/CollectibleVisual';
 import { WaterWaveSimulator } from "../rendering/WaterSimulator";
+import { GRAPHICS_PROFILES } from "../rendering/GraphicsQuality";
 import {disposeStageResources,retainSharedTexture} from '../rendering/StageResources';
 import { createNaturalWaterTexture } from "../rendering/WaterAppearance";
 import { createCovadongaModel } from "./world-05/CovadongaModels";
@@ -271,6 +272,70 @@ export interface BuiltLevel {
   update: (delta: number, isIntroActive?: boolean, playerPos?: THREE.Vector3, player?: any) => true | void;
   setQuality?: (quality: "low" | "medium" | "high") => void;
   reset?: () => void;
+}
+
+const paddleFaceTextures = new Map<string, THREE.CanvasTexture>();
+
+/**
+ * Perforated carbon face for the padel racket catapult. The holes are painted
+ * into the plate's top face, so the pattern cannot z-fight, be eaten by the
+ * player mesh, or shimmer at the silhouette while the racket pitches.
+ */
+function getPaddleFaceTexture(width: number, depth: number): THREE.CanvasTexture {
+  const key = width.toFixed(2) + "x" + depth.toFixed(2);
+  const cached = paddleFaceTextures.get(key);
+  if (cached) return cached;
+  // ~96 texels per world unit; keeps the grid legible on small rackets.
+  const px = 96;
+  const pw = Math.max(128, Math.round(width * px));
+  const ph = Math.max(128, Math.round(depth * px));
+  const canvas = document.createElement("canvas");
+  canvas.width = pw;
+  canvas.height = ph;
+  const c = canvas.getContext("2d")!;
+  const sheen = c.createRadialGradient(pw * 0.5, ph * 0.42, 0, pw * 0.5, ph * 0.42, Math.max(pw, ph) * 0.72);
+  sheen.addColorStop(0, "#2c313c");
+  sheen.addColorStop(1, "#14161c");
+  c.fillStyle = sheen;
+  c.fillRect(0, 0, pw, ph);
+  // Fine cross-hatch weave — cheap and stable.
+  c.strokeStyle = "#ffffff";
+  c.globalAlpha = 0.035;
+  c.lineWidth = 1;
+  for (let x = 0; x <= pw; x += 5) { c.beginPath(); c.moveTo(x + 0.5, 0); c.lineTo(x + 0.5, ph); c.stroke(); }
+  for (let y = 0; y <= ph; y += 5) { c.beginPath(); c.moveTo(0, y + 0.5); c.lineTo(pw, y + 0.5); c.stroke(); }
+  c.globalAlpha = 1;
+  // Slightly inset rim so the plate reads as a framed inset panel.
+  c.strokeStyle = "#07080a";
+  c.lineWidth = Math.round(0.045 * px);
+  c.strokeRect(0.5 * px, 0.5 * px, pw - px, ph - px);
+  // Perforation grid, inset so the holes never clip the rim.
+  const inset = 0.45;
+  const spacing = 0.5;
+  const radius = 0.085;
+  const halfW = width / 2;
+  const halfD = depth / 2;
+  const toX = (x: number) => (x + halfW) * px;
+  const toY = (z: number) => (z + halfD) * px;
+  for (let z = -halfD + inset; z <= halfD - inset; z += spacing) {
+    for (let x = -halfW + inset; x <= halfW - inset; x += spacing) {
+      const cx = toX(x);
+      const cy = toY(z);
+      const r = radius * px;
+      c.fillStyle = "#000000";
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#3a3f49";
+      c.lineWidth = Math.max(1, r * 0.35);
+      c.beginPath(); c.arc(cx, cy, r * 0.62, 0, Math.PI * 2); c.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  paddleFaceTextures.set(key, texture);
+  return texture;
 }
 
 export class LevelBuilder {
@@ -2431,16 +2496,17 @@ export class LevelBuilder {
             racketGroup.rotation.copy(tempEuler);
 
             // Colors & Materials for Professional Padel Racket Catapult
-            const frameColor = (obj.properties?.customColor as string) || "#00e5ff"; // Electric cyan
-            const frameMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(frameColor), roughness: 0.25, metalness: 0.35 });
-            const faceMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.6, metalness: 0.15 }); // Matte carbon weave
-            const gripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.0 }); // White grip tape
-            const railMat = new THREE.MeshStandardMaterial({ color: 0x00b0ff, roughness: 0.3, metalness: 0.2 });
-            const dotMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a }); // Perforations
-
             const headW = obj.scale.x || 3.8;
             const headH = obj.scale.y || 0.20;
             const headD = obj.scale.z || 4.2;
+            const faceW = headW - 0.36;
+            const faceD = headD - 0.72;
+            const frameColor = (obj.properties?.customColor as string) || "#00e5ff"; // Electric cyan
+            const frameMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(frameColor), roughness: 0.25, metalness: 0.35 });
+            const faceMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.6, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // Sides of the matte carbon plate
+            const faceTopMat = new THREE.MeshStandardMaterial({ map: getPaddleFaceTexture(faceW, faceD), color: 0xffffff, roughness: 0.55, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // Top face with perforations
+            const gripMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0.0 }); // White grip tape
+            const railMat = new THREE.MeshStandardMaterial({ color: 0x00b0ff, roughness: 0.3, metalness: 0.2 });
 
             // 1. Rear Entrance Ramp (smooth transition from court turf to racket bed)
             const rampGeo = new THREE.BoxGeometry(headW - 0.2, headH, 0.6);
@@ -2459,36 +2525,51 @@ export class LevelBuilder {
             platformMeshes.push({ mesh: bedMesh, isMoving: true, properties: obj.properties, objIndex: objIdx });
 
             // 3. Carbon Fiber Face Plate
-            const faceGeo = new THREE.BoxGeometry(headW - 0.3, 0.02, headD - 0.4);
-            faceGeo.translate(0, headH + 0.01, -headD / 2);
-            const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+            // Inset from the rails and end caps and given its own thickness so
+            // no surface stays coplanar with the bed — coplanar faces shimmer at
+            // the edges while the racket pitches or moves vertically. The holes
+            // are painted into this plate's top face, so the black circles stay
+            // visible wherever the player stands and never sink under their mesh.
+            const faceGeo = new THREE.BoxGeometry(faceW, 0.018, faceD);
+            faceGeo.translate(0, headH + 0.018, -headD / 2);
+            const faceMesh = new THREE.Mesh(faceGeo, [faceMat, faceMat, faceTopMat, faceMat, faceMat, faceMat]);
             racketGroup.add(faceMesh);
             collidableMeshes.push(faceMesh);
 
-            // 4. Padel Holes Pattern (athletic perforations on the face)
-            const dotGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.025, 6);
-            for (let rx = -headW / 2 + 0.6; rx <= headW / 2 - 0.6; rx += 0.55) {
-              for (let rz = -headD + 0.6; rz <= -0.6; rz += 0.55) {
-                const dot = new THREE.Mesh(dotGeo, dotMat);
-                dot.position.set(rx, headH + 0.02, rz);
-                racketGroup.add(dot);
-              }
-            }
-
-            // 5. Left & Right Guide Rails (Prevent ball slipping off sideways during scoop)
+            // 4. Left & Right Guide Rails (Prevent ball slipping off sideways during scoop)
+            // Their outer face sits proud of the bed so no surface stays coplanar
+            // with the bed's side and shimmers at the silhouette.
             const railThick = 0.16;
-            const railH = 0.45;
+            const railH = 0.225;
+            const railOuter = headW / 2 + 0.02;
+            const railCenter = railOuter - railThick / 2;
             const leftRailGeo = new THREE.BoxGeometry(railThick, railH, headD);
-            leftRailGeo.translate(-headW / 2 + railThick / 2, headH + railH / 2 - 0.05, -headD / 2);
+            leftRailGeo.translate(-railCenter, headH + railH / 2 - 0.05, -headD / 2);
             const leftRailMesh = new THREE.Mesh(leftRailGeo, railMat);
             racketGroup.add(leftRailMesh);
             collidableMeshes.push(leftRailMesh);
 
             const rightRailGeo = new THREE.BoxGeometry(railThick, railH, headD);
-            rightRailGeo.translate(headW / 2 - railThick / 2, headH + railH / 2 - 0.05, -headD / 2);
+            rightRailGeo.translate(railCenter, headH + railH / 2 - 0.05, -headD / 2);
             const rightRailMesh = new THREE.Mesh(rightRailGeo, railMat);
             racketGroup.add(rightRailMesh);
             collidableMeshes.push(rightRailMesh);
+
+            // 5. Closed, inset end caps keep the long bed from showing coplanar/torn
+            // cyan edges while it rotates through the launch cycle. They sit over
+            // the bed's end faces (proud on one side, hidden on the other).
+            const endThick = 0.14;
+            const frontGeo = new THREE.BoxGeometry(headW - railThick * 1.2, railH, endThick);
+            frontGeo.translate(0, headH + railH / 2 - 0.05, 0);
+            const frontMesh = new THREE.Mesh(frontGeo, railMat);
+            racketGroup.add(frontMesh);
+            collidableMeshes.push(frontMesh);
+
+            const rearGeo = new THREE.BoxGeometry(headW - railThick * 1.2, railH, endThick);
+            rearGeo.translate(0, headH + railH / 2 - 0.05, -headD);
+            const rearMesh = new THREE.Mesh(rearGeo, railMat);
+            racketGroup.add(rearMesh);
+            collidableMeshes.push(rearMesh);
 
             // 6. Handle & Throat (Extending backwards along +Z behind the pivot)
             const handleGeo = new THREE.CylinderGeometry(0.14, 0.16, 1.6, 8);
@@ -2522,15 +2603,31 @@ export class LevelBuilder {
               // Add side wall colliders to kinematic body
               physics.addBoxColliderToBody(
                 kinematic.body,
-                { x: -headW / 2 + railThick / 2, y: headH + railH / 2 - 0.05, z: -headD / 2 },
+                { x: -railCenter, y: headH + railH / 2 - 0.05, z: -headD / 2 },
                 { x: railThick / 2, y: railH / 2, z: headD / 2 },
                 0.85,
                 0.15
               );
               physics.addBoxColliderToBody(
                 kinematic.body,
-                { x: headW / 2 - railThick / 2, y: headH + railH / 2 - 0.05, z: -headD / 2 },
+                { x: railCenter, y: headH + railH / 2 - 0.05, z: -headD / 2 },
                 { x: railThick / 2, y: railH / 2, z: headD / 2 },
+                0.85,
+                0.15
+              );
+              // Match the visual end caps with real collision surfaces, avoiding
+              // a ball that visually touches a border but falls through it.
+              physics.addBoxColliderToBody(
+                kinematic.body,
+                { x: 0, y: headH + railH / 2 - 0.05, z: 0 },
+                { x: (headW - railThick * 1.2) / 2, y: railH / 2, z: endThick / 2 },
+                0.85,
+                0.15
+              );
+              physics.addBoxColliderToBody(
+                kinematic.body,
+                { x: 0, y: headH + railH / 2 - 0.05, z: -headD },
+                { x: (headW - railThick * 1.2) / 2, y: railH / 2, z: endThick / 2 },
                 0.85,
                 0.15
               );
@@ -5333,6 +5430,7 @@ export class LevelBuilder {
     }
 
     let animTime = 0;
+    let waterVisualAccumulator = 0;
     const palmImpulse=palmLaunchSpeed(palmApex-palmLaunchY,Math.abs(physics.getWorld()?.gravity.y??-18));
     let gameplayMoveTime = 0;
     const rollCarryAxis = new THREE.Vector3();
@@ -5845,7 +5943,7 @@ export class LevelBuilder {
                 : typeof player.linvel === "function"
                 ? player.linvel()
                 : { x: 0, y: 0, z: 0 };
-              if (linVel.y <= 0.8 && effectiveTime - (p.lastBounceTime ?? -10) > 0.25) {
+              if (linVel.y <= 0.8 && mattressBounceAllowed(effectiveTime,p.lastBounceTime)) {
                 // Accumulate consecutive bounces if touched within 4.5s
                 const timeSinceLast = effectiveTime - (p.lastBounceTime ?? -10.0);
                 if (timeSinceLast < 4.5) {
@@ -6735,18 +6833,31 @@ export class LevelBuilder {
 
       // Animate flowing physical water waves on water blocks (step simulator once per cluster)
       const steppedSimulators = new Set<WaterWaveSimulator>();
+      const dirtySimulators = new Set<WaterWaveSimulator>();
       const computeNormals = activeQuality !== "low";
+      const waterHz = GRAPHICS_PROFILES[activeQuality].waterVisualHz;
+      waterVisualAccumulator += delta;
+      const waterVisualDue = waterVisualAccumulator >= 1 / waterHz;
+      if (waterVisualDue) waterVisualAccumulator = 0;
+      const waterVisibleDistanceSq = activeQuality === "low" ? 26 * 26 : activeQuality === "medium" ? 38 * 38 : 52 * 52;
       for (const wb of waterBlocks) {
         if(wb.river) {if(!canoe) wb.river.update(animTime);continue;}
-        if (!steppedSimulators.has(wb.simulator)) {
-          steppedSimulators.add(wb.simulator);
-          wb.simulator.step(delta);
+        const simulator = wb.simulator;
+        if (!steppedSimulators.has(simulator)) {
+          steppedSimulators.add(simulator);
+          simulator.step(delta);
+          if (simulator.consumeDirty()) dirtySimulators.add(simulator);
         }
-        wb.simulator.applyToMesh(wb.surfaceMesh, wb.position.x, wb.position.z, animTime, computeNormals);
         const map = (wb.material as any).map;
         if (map) {
           map.offset.x = (animTime * 0.04) % 1;
           map.offset.y = (animTime * 0.03) % 1;
+        }
+        // Full-rate updates are only needed right after an impact or while close.
+        const near = !playerPos ||
+          (playerPos.x - wb.position.x) ** 2 + (playerPos.z - wb.position.z) ** 2 <= waterVisibleDistanceSq;
+        if (near && (waterVisualDue || dirtySimulators.has(simulator))) {
+          simulator.applyToMesh(wb.surfaceMesh, wb.position.x, wb.position.z, animTime, computeNormals);
         }
       }
 
@@ -6974,6 +7085,8 @@ export class LevelBuilder {
       for (const p of movingPlatforms) {
         p.tramPassenger?.reset();
         if(p.movementType === "slamming_door") { p.subMeshes!.doorPivot.rotation.y = 0; p.lastBoostTime = undefined; }
+        if(p.movementType === "padel_racket") p.lastBoostTime = undefined;
+        if(p.movementType === "mattress_bouncer") { p.bounceCount = 1; p.lastBounceTime = -10; }
         if(p.movementType==="fan_5blades"){p.rotSpeed=0;p.lastBoostTime=undefined;p.subMeshes!.rotor.position.set(0,0,0);p.subMeshes!.rotor.quaternion.identity();}
         p.mesh.position.copy(p.basePosition);
         if (p.movementType === "tram_square") {
@@ -16724,6 +16837,8 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
         Math.max(14, Math.round(Math.max(clusterWidth, clusterDepth) * density))
       );
       const simulator = new WaterWaveSimulator(clusterWidth, clusterDepth, simRes, clusterCenterX, clusterCenterZ);
+      const clusterHoney = cluster.some(o => o.type === "honey" || o.properties?.fluidType === "honey" || o.properties?.theme === "honey");
+      simulator.setFluid(clusterHoney ? "honey" : "water");
 
       for (const obj of cluster) {
         tempEuler.set(obj.rotation.x, obj.rotation.y, obj.rotation.z, "YXZ");

@@ -10,6 +10,13 @@ async function setup() {
   return {...await import('../src/ui/UIAssets'),FakeImage};
 }
 describe('Screen image readiness',()=>{
+  it('does not create image requests while the browser reports offline',async()=>{
+    vi.stubGlobal('navigator',{onLine:false});
+    const {loadUIImage,FakeImage}=await setup();
+    await expect(loadUIImage('/offline.png')).resolves.toBeNull();
+    expect(FakeImage.instances).toHaveLength(0);
+  });
+
   it('keeps readiness pending until a loaded image has decoded',async()=>{
     const {loadUIImage,FakeImage}=await setup();
     let decoded:()=>void=()=>{};
@@ -37,6 +44,18 @@ describe('Screen image readiness',()=>{
     await expect(retry).rejects.toThrow('No se pudo cargar la imagen requerida');
     expect(vi.getTimerCount()).toBe(0);
   });
+  it('keeps a missing decorative backdrop optional instead of blocking the menu',async()=>{
+    const {revealUIBackdrop,FakeImage}=await setup();
+    const element={isConnected:true,style:{backgroundImage:''},classList:{add:vi.fn()}} as unknown as HTMLElement;
+    const pending=revealUIBackdrop(element,['/missing-world.jpg','/missing-fallback.jpg']);
+    FakeImage.instances[0].onerror!();await vi.advanceTimersByTimeAsync(900);
+    FakeImage.instances[1].onerror!();await vi.advanceTimersByTimeAsync(0);
+    FakeImage.instances[2].onerror!();await vi.advanceTimersByTimeAsync(900);
+    FakeImage.instances[3].onerror!();await vi.advanceTimersByTimeAsync(0);
+    await expect(pending).resolves.toBeUndefined();
+    expect(element.classList.add).not.toHaveBeenCalled();
+  });
+
   it('times out a stuck image and never repaints a detached screen',async()=>{
     const {revealUIBackdrop,loadUIImage,FakeImage}=await setup();
     const element={isConnected:false,style:{backgroundImage:''},classList:{add:vi.fn()}} as unknown as HTMLElement;

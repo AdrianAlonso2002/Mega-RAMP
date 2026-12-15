@@ -22,7 +22,7 @@ function setup(){
   state.selectedCharacter='pao';state.selectedSkin='hp';
   const ui={showLevelLoading:vi.fn(()=>{state.screen='loading';}),beginStageTransition:vi.fn(()=>{state.screen='loading';}),showScreen:vi.fn(screen=>{state.screen=screen;}),showLoadingError:vi.fn()};
   const scenes={scene:new THREE.Scene(),prepareLevel:vi.fn(async()=>{}),loadStage:vi.fn(async()=>{}),loadCustomLevel:vi.fn(),applyLevelEnvironment:vi.fn(async()=>{}),beginStageIntro:vi.fn(),cleanupCurrentStage:vi.fn()};
-  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn(),setSpectatorMode:vi.fn()},touchControls:{setVisible:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{}),object:{info:{render:{calls:0},memory:{geometries:0,textures:0}}}},camera:{object:{}},editor:null});
+  Object.assign(game,{state,ui,scenes,physics:{waitForReady:vi.fn(async()=>{})},hud:{setVisible:vi.fn(),setSpectatorMode:vi.fn(),setChromeVisible:vi.fn(),holdTeleport:vi.fn(),releaseTeleport:vi.fn(),clearTeleport:vi.fn()},touchControls:{setVisible:vi.fn(),reset:vi.fn()},input:{reset:vi.fn()},renderer:{render:vi.fn(),prepareScene:vi.fn(async()=>{}),object:{info:{render:{calls:0},memory:{geometries:0,textures:0}}}},camera:{object:{}},editor:null});
   return {game,state,ui,scenes};
 }
 describe('Game entry is covered until ready',()=>{
@@ -55,9 +55,12 @@ describe('Game entry is covered until ready',()=>{
     const first=game.startStage(6,3,1);await vi.advanceTimersByTimeAsync(3000);await first;
     expect(scenes.prepareLevel).toHaveBeenCalledTimes(1);expect(scenes.prepareLevel.mock.calls[0].slice(0,2)).toEqual([6,3]);
     ui.showLevelLoading.mockClear();scenes.beginStageIntro.mockClear();state.screen='victory';
+    game.hud.setVisible.mockClear();game.hud.holdTeleport.mockClear();game.hud.releaseTeleport.mockClear();
     const next=game.nextStage();expect(ui.showLevelLoading).not.toHaveBeenCalled();expect(ui.beginStageTransition).toHaveBeenCalledOnce();
+    expect(game.hud.holdTeleport).toHaveBeenCalled();expect(game.hud.setVisible).not.toHaveBeenCalledWith(false);
     await vi.advanceTimersByTimeAsync(50);await next;
     expect(state.selectedStage).toBe(2);expect(state.screen).toBe('gameplay');expect(scenes.prepareLevel).toHaveBeenCalledTimes(1);expect(scenes.beginStageIntro).toHaveBeenCalledOnce();
+    expect(game.hud.releaseTeleport).toHaveBeenCalledWith(520);expect(game.hud.setChromeVisible).not.toHaveBeenCalledWith(false);
   });
   it('shows the full three-second cover again when moving to a different level',async()=>{
     const {game,state,ui}=setup();state.selectedWorld=5;state.selectedLevel=2;state.selectedStage=10;
@@ -87,13 +90,18 @@ describe('independent level attempts',()=>{
     const pending=game.startStage(1,2,8,true);await vi.runAllTimersAsync();await pending;
     expect(state.levelRunCollectibles).toBe(8);expect(state.runStageCollectibles[7]).toBe(8);
   });
-  it('does not mark skipped stages as completed when starting near the end',()=>{
+  it('does not mark skipped stages as completed when starting near the end',async()=>{
     const {game,state}=setup();state.selectedStage=10;state.runStageTimes[10]=8;state.runStageCollectibles[10]=5;
     state.levelRunCollectibles=5;state.levelRunTime=8;
     game.progression={completeStage:vi.fn(),recordLevelCompletion:vi.fn()};game.onStageClear();
     expect(game.progression.completeStage).toHaveBeenCalledTimes(1);
     expect(game.progression.completeStage).toHaveBeenCalledWith(1,1,10,8,5);
     expect(game.progression.recordLevelCompletion).toHaveBeenCalledWith(1,1,8,5,'pao',{fullRun:false,deaths:0});
+    expect(game.hud.holdTeleport).toHaveBeenCalled();expect(game.hud.setChromeVisible).toHaveBeenCalledWith(false);
+    await vi.advanceTimersByTimeAsync(30);
+    expect(game.hud.releaseTeleport).toHaveBeenCalledWith(620);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(game.hud.setVisible).toHaveBeenLastCalledWith(false);
   });
   it('subtracts the current stage prizes before a manual stage restart',()=>{
     const {game,state,scenes}=setup();state.levelRunCollectibles=30;state.stageCollectibles=8;

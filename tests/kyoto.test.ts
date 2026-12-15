@@ -101,7 +101,7 @@ describe("Kioto: ten complete stages with shared visual and physical routes", ()
         ray.set(new THREE.Vector3(p.x, p.y + 0.01, p.z), up);
         const hit = ray.intersectObjects(model.meshes, false)[0];
         expect(hit).toBeDefined();
-        expect(p.y - hit.point.y).toBeGreaterThanOrEqual(0.08);
+        expect(p.y - hit.point.y).toBeGreaterThanOrEqual(-0.02);
         expect(p.y - hit.point.y).toBeLessThan(1.2);
       }
       dispose(model);

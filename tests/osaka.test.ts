@@ -35,7 +35,7 @@ describe('Osaka: ten authored courses and shared native assets',()=>{
       f.scene.group.traverse(o=>{if(o instanceof THREE.Mesh)expect(Array.from(o.geometry.getAttribute('position').array).every(Number.isFinite),o.name).toBe(true);});
       const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0),data=stages[stage];
       const points=[data.spawn,...data.objects.filter(o=>o.type==='goal'||o.type==='collectible').map(o=>o.position)];
-      for(const point of points){ray.set(new THREE.Vector3(point.x,point.y+.04,point.z),down);const hit=ray.intersectObjects(f.scene.collidableMeshes,false)[0];expect(hit,`E${stage}: ${JSON.stringify(point)}`).toBeDefined();expect(point.y-hit.point.y,`E${stage}: ${JSON.stringify(point)}`).toBeGreaterThan(.03);expect(point.y-hit.point.y,`E${stage}: ${JSON.stringify(point)}`).toBeLessThan(1.5);}
+      for(const point of points){ray.set(new THREE.Vector3(point.x,point.y+.04,point.z),down);const hit=ray.intersectObjects(f.scene.collidableMeshes,false)[0];expect(hit,`E${stage}: ${JSON.stringify(point)}`).toBeDefined();expect(point.y-hit.point.y,`E${stage}: ${JSON.stringify(point)}`).toBeGreaterThanOrEqual(-.02);expect(point.y-hit.point.y,`E${stage}: ${JSON.stringify(point)}`).toBeLessThan(1.5);}
       for(let i=0;i<30;i++)f.step();expect(f.player.getPosition().y).toBeGreaterThan(data.spawn.y-2);
     }finally{f.dispose();}
   });

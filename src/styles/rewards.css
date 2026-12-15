@@ -54,7 +54,7 @@
 }
 @media(prefers-reduced-motion:reduce){.medal-spark{animation:none!important;}}
 [data-effects=reduced] .medal-spark{animation:none!important;}
-.graphics-recovery{position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#102432f0;color:#e7f5ff;font-size:clamp(14px,3vw,20px);}
+.graphics-recovery{position:fixed;inset:0;z-index:20000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#102432f0;color:#e7f5ff;font-size:clamp(14px,3vw,20px);}
 /* Scale from each card's actual space, including wide desktop windows under 650 px tall. */
 @container character-card (min-width:260px) and (min-height:180px){
  .char-card .char-header{height:clamp(30px,15cqh,52px);min-height:clamp(30px,15cqh,52px);}
@@ -97,7 +97,7 @@
 .ball-reward>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:5px;}
 .ball-reward-item{display:flex;align-items:center;gap:5px;font-size:11px;}
 .reward-orb{width:24px;height:24px;}
-.level-clear-content .victory-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:12px;border-radius:14px;}
+.level-clear-content .victory-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;box-sizing:border-box;gap:10px;margin:0;padding:12px;border-radius:14px;}
 .level-clear-content .vstat-item{min-width:0;justify-content:center;gap:5px;}
 .level-clear-content .vstat-label{font-size:clamp(11px,1.8vmin,14px);line-height:1.25;overflow-wrap:anywhere;}
 .level-clear-content .vstat-val{font-size:clamp(17px,3vmin,27px);line-height:1.2;text-wrap:balance;}
@@ -122,9 +122,22 @@
  .reward-medals .medal-art{width:26px;height:29px;}
  .reward-medals>div{font-size:10px;}
  .level-clear-content .victory-stats{grid-column:2;grid-row:4;padding:8px;gap:6px;align-self:center;}
+  .level-clear-card:not(.has-rewards) .level-clear-content{grid-template-columns:minmax(0,1fr);}
+  .level-clear-card:not(.has-rewards) .level-clear-content .victory-stats{grid-column:1/-1;grid-row:4;width:100%;max-width:none;box-sizing:border-box;align-self:stretch;}
  .level-clear-content .vstat-label{font-size:11px;}
  .level-clear-content .vstat-val{font-size:18px;}
  .level-clear-content .victory-buttons button{min-height:34px;padding:7px 10px;font-size:12px;}
+}
+@media(orientation:portrait) and (max-width:480px){
+  .level-clear-card:not(.has-rewards) .level-clear-content .victory-stats,
+  .level-clear-card:not(.has-ball-reward):not(.has-skin-reward) .level-clear-content .victory-stats{
+    grid-column:1/-1;width:100%;box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+@media(orientation:portrait) and (max-width:480px){
+  .level-clear-card:not(.has-rewards):not(.has-ball-reward):not(.has-skin-reward) .level-clear-content .victory-stats{
+    grid-column:1/-1;width:100%;max-width:none;box-sizing:border-box;grid-template-columns:repeat(3,minmax(0,1fr));justify-self:stretch;
+  }
 }
 /* The real reward maximum is four medals, four ball finishes and one skin. */
 @media(orientation:landscape) and (max-height:360px){
@@ -157,7 +170,7 @@
  .has-rewards .level-rewards .skin-reward-heading{font-size:13px!important;}
  .has-rewards .level-rewards .skin-reward-name{font-size:12px!important;}
  .has-rewards .level-rewards .skin-reward-detail{display:none;}
- .has-rewards .level-clear-content .victory-stats{gap:5px;padding:8px 6px;}
+ .has-rewards .level-clear-content .victory-stats{grid-column:1/-1;width:100%;box-sizing:border-box;gap:5px;padding:8px 6px;}
  .has-rewards .level-clear-content .vstat-label{font-size:10px;}
  .has-rewards .level-clear-content .vstat-val{font-size:16px;}
  .has-rewards .level-clear-content .victory-buttons button{font-size:11px;padding:8px;}

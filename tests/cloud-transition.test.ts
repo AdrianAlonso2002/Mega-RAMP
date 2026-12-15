@@ -37,11 +37,16 @@ function setup(reduce = false) {
     hidden: false,
     classList: { add: vi.fn(), remove: vi.fn() },
     querySelector: vi.fn(() => null),
+    append: vi.fn(),
+    appendChild: vi.fn(),
     setAttribute: vi.fn(),
     remove: vi.fn(),
   };
-  vi.stubGlobal("document", { body: container, getElementById: () => overlay });
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: reduce }) });
+  vi.stubGlobal("document", { body: container, getElementById: () => overlay, createElement: () => {
+    const element:any={className:'',children:[],append:vi.fn(),remove:vi.fn(),setAttribute:vi.fn(),hidden:false,style:{},innerHTML:'',querySelector:vi.fn(()=>({addEventListener:vi.fn(),focus:vi.fn()})),appendChild:vi.fn()};
+    return element;
+  }});
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: reduce }), addEventListener: vi.fn(), removeEventListener: vi.fn() });
   const appendChild = container.appendChild,
     clouds = new CloudTransition(container as unknown as HTMLElement);
   return { clouds, overlay, wings, frames, appendChild };
@@ -106,6 +111,23 @@ describe("Cloud curtain navigation", () => {
     expect(f.overlay.style.background).toBe("none");
     expect(f.overlay.hidden).toBe(true);
   });
+  it("shows the exact offline waiting copy and the editor-specific offline notice", async () => {
+    const f = setup();
+    vi.stubGlobal('navigator',{onLine:false});
+    f.overlay.querySelector=vi.fn(() => null);
+    f.overlay.append=vi.fn();
+    f.clouds.showRetry(()=>{});
+    expect(f.overlay.append).toHaveBeenCalled();
+    const waiting=f.overlay.append.mock.calls[0][0];
+    expect(waiting.innerHTML).toContain('Cuando la conexión vuelva, se cargará automáticamente');
+
+    f.clouds.showOfflineEditor(()=>{});
+    const offline=f.overlay.append.mock.calls.at(-1)![0];
+    expect(offline.innerHTML).toContain('No puedes editar sin conexión');
+    expect(f.overlay.hidden).toBe(false);
+    expect(f.overlay.classList.add).toHaveBeenCalledWith('is-waiting');
+  });
+
   it("reverses direction on return, ignores repeated clicks, and cancels completed animation effects", async () => {
     const f = setup(),
       prepare = vi.fn(async () => {});

@@ -26,6 +26,19 @@ export class WaterWaveSimulator {
   private timeAccumulator: number = 0;
   private readonly fixedDt: number = 1 / 60;
   private readonly ambientSlope = new THREE.Vector2();
+  private readonly surfaceSlope = new THREE.Vector2();
+  private active = false;
+  private dirty = false;
+  private maxHeight = 0.30;
+  private visualScale = 0.15;
+
+  /** Water is lively; honey is denser, slower and visually calmer. */
+  setFluid(kind: "water" | "honey"): void {
+    const honey = kind === "honey";
+    this.damping = honey ? 0.96 : 0.985;
+    this.maxHeight = honey ? 0.18 : 0.30;
+    this.visualScale = honey ? 0.10 : 0.15;
+  }
 
   constructor(
     width: number,
@@ -141,6 +154,8 @@ export class WaterWaveSimulator {
    * Strictly bounded to guarantee physical stability without spikes.
    */
   disturb(localX: number, localZ: number, impulse: number, radius: number = 0.65): void {
+    this.active = true;
+    this.dirty = true;
     const gx = ((localX + this.width / 2) / this.width) * (this.gridX - 1);
     const gz = ((localZ + this.depth / 2) / this.depth) * (this.gridZ - 1);
 
@@ -166,8 +181,8 @@ export class WaterWaveSimulator {
         const weight = Math.exp(-distSq / (2 * sigmaSq));
         const idx = rowOffset + i;
         const val = this.current[idx] + impulse * weight;
-        // Bounded clamp: allows generous 30cm waves, but completely prevents spikes
-        this.current[idx] = Math.max(-0.30, Math.min(0.30, val));
+        // Bounded clamp: generous waves, but completely prevents spikes.
+        this.current[idx] = Math.max(-this.maxHeight, Math.min(this.maxHeight, val));
       }
     }
   }
@@ -230,10 +245,51 @@ export class WaterWaveSimulator {
     return hTop * (1 - fz) + hBot * fz;
   }
 
+  /**
+   * Height plus the exact bilinear gradient in one pass. This replaces the four
+   * extra height samples previously used for normals on every surface vertex.
+   */
+  sampleHeightAndSlope(worldX: number, worldZ: number, slope: THREE.Vector2): number {
+    const localX = worldX - this.centerX;
+    const localZ = worldZ - this.centerZ;
+    const gx = ((localX + this.width / 2) / this.width) * (this.gridX - 1);
+    const gz = ((localZ + this.depth / 2) / this.depth) * (this.gridZ - 1);
+    if (gx < 0 || gx > this.gridX - 1 || gz < 0 || gz > this.gridZ - 1) {
+      slope.set(0, 0);
+      return 0;
+    }
+
+    const i0 = Math.floor(gx);
+    const j0 = Math.floor(gz);
+    const i1 = Math.min(this.gridX - 1, i0 + 1);
+    const j1 = Math.min(this.gridZ - 1, j0 + 1);
+    const fx = gx - i0;
+    const fz = gz - j0;
+    const row0 = j0 * this.gridX;
+    const row1 = j1 * this.gridX;
+    const h00 = this.current[row0 + i0];
+    const h10 = this.current[row0 + i1];
+    const h01 = this.current[row1 + i0];
+    const h11 = this.current[row1 + i1];
+
+    const hTop = h00 * (1 - fx) + h10 * fx;
+    const hBot = h01 * (1 - fx) + h11 * fx;
+    slope.set(
+      ((h10 - h00) * (1 - fz) + (h11 - h01) * fz) / this.dx,
+      ((h01 - h00) * (1 - fx) + (h11 - h10) * fx) / this.dz,
+    );
+    return hTop * (1 - fz) + hBot * fz;
+  }
+
+  /** True when a disturbance arrived since the last visual update. */
+  consumeDirty(): boolean {const value = this.dirty; this.dirty = false; return value;}
+
+  get running(): boolean {return this.active;}
+
   /** Read-only view for a GPU height texture; the simulation swaps this buffer each tick. */
   getHeightData():Float32Array {return this.current;}
 
-  reset():void {this.current.fill(0);this.previous.fill(0);this.timeAccumulator=0;}
+  reset():void {this.current.fill(0);this.previous.fill(0);this.timeAccumulator=0;this.active=false;this.dirty=false;}
 
   /** Move a local simulation window along a long river without allocating or losing overlapping waves. */
   shiftCenterZ(center:number):void {
@@ -295,23 +351,17 @@ export class WaterWaveSimulator {
       const wx = blockX + lx;
       const wz = blockZ + lz;
 
-      const waveH = this.sampleHeight(wx, wz);
+      const waveH = this.sampleHeightAndSlope(wx, wz, this.surfaceSlope);
       const ambient = ambientWaterWave(wx,wz,animTime,computeNormals ? this.ambientSlope:undefined);
 
-      const height = .15*Math.tanh((waveH+ambient)/.15);
+      const height = this.visualScale*Math.tanh((waveH+ambient)/this.visualScale);
       posArray[k3 + 1] = height;
 
       if (computeNormals && normAttr) {
         const normArray = normAttr.array as Float32Array;
-        const eps = Math.max(0.12, this.dx);
-        const hL = this.sampleHeight(wx - eps, wz);
-        const hR = this.sampleHeight(wx + eps, wz);
-        const hD = this.sampleHeight(wx, wz - eps);
-        const hU = this.sampleHeight(wx, wz + eps);
-
-        const slopeScale = 1-(height/.15)**2;
-        const nx = (-(hR - hL) / (2 * eps)-this.ambientSlope.x)*slopeScale;
-        const nz = (-(hU - hD) / (2 * eps)-this.ambientSlope.y)*slopeScale;
+        const slopeScale = 1-(height/this.visualScale)**2;
+        const nx = (-this.surfaceSlope.x-this.ambientSlope.x)*slopeScale;
+        const nz = (-this.surfaceSlope.y-this.ambientSlope.y)*slopeScale;
         const ny = 1.0;
         const len = Math.sqrt(nx * nx + 1.0 + nz * nz) || 1;
 
@@ -329,8 +379,10 @@ export class WaterWaveSimulator {
 
   /**
    * Steps the wave equation simulation forward in time.
+   * A calm surface costs nothing until the next disturbance wakes it.
    */
   step(delta: number): void {
+    if (!this.active) return;
     this.timeAccumulator += Math.min(delta, 0.05);
 
     // Fixed timestep update for rock-solid stability
@@ -348,6 +400,8 @@ export class WaterWaveSimulator {
     // Unconditionally stable discrete wave propagation stencil:
     // H(t+1) = (H(x-1) + H(x+1) + H(z-1) + H(z+1)) * 0.5 - H(t-1)
     // Multiplied by damping < 1.0, guaranteed non-divergent under spectral radius theorem.
+    const bound = this.maxHeight;
+    let peak = 0;
     for (let j = 1; j < gridZ - 1; j++) {
       const rowOffset = j * gridX;
       for (let i = 1; i < gridX - 1; i++) {
@@ -355,11 +409,12 @@ export class WaterWaveSimulator {
         const sum = curr[idx - 1] + curr[idx + 1] + curr[idx - gridX] + curr[idx + gridX];
         let nextH = (sum * 0.5 - prev[idx]) * damping;
 
-        // Hard clamp displacement (max 30 cm) - keeps waves visible without runaway spikes
-        if (nextH > 0.30) nextH = 0.30;
-        else if (nextH < -0.30) nextH = -0.30;
+        if (nextH > bound) nextH = bound;
+        else if (nextH < -bound) nextH = -bound;
 
         prev[idx] = nextH;
+        const abs = nextH < 0 ? -nextH : nextH;
+        if (abs > peak) peak = abs;
       }
     }
 
@@ -375,6 +430,14 @@ export class WaterWaveSimulator {
     for (let j = 0; j < gridZ; j++) {
       this.current[j * gridX] *= 0.5;
       this.current[j * gridX + gridX - 1] *= 0.5;
+    }
+
+    // Fully calm: rest the whole simulation until the next disturbance.
+    // Residual below 2 mm is invisible under the ambient swell.
+    if (peak < 2e-3) {
+      this.current.fill(0);
+      this.previous.fill(0);
+      this.active = false;
     }
   }
 
@@ -404,7 +467,7 @@ export class WaterWaveSimulator {
         const vertIndex = idx * 3;
 
         const ambient = ambientWaterWave(this.centerX+lx,this.centerZ+lz,ambientTime,this.ambientSlope);
-        const totalHeight = .15*Math.tanh((current[idx]+ambient)/.15);
+        const totalHeight = this.visualScale*Math.tanh((current[idx]+ambient)/this.visualScale);
 
         posArray[vertIndex + 1] = totalHeight;
 
@@ -421,7 +484,7 @@ export class WaterWaveSimulator {
         const dh_dx = (hR - hL) / ((iR - iL || 1) * dx);
         const dh_dz = (hU - hD) / ((jU - jD || 1) * dz);
 
-        const slopeScale = 1-(totalHeight/.15)**2;
+        const slopeScale = 1-(totalHeight/this.visualScale)**2;
         const nx = (-dh_dx-this.ambientSlope.x)*slopeScale;
         const ny = 1.0;
         const nz = (-dh_dz-this.ambientSlope.y)*slopeScale;

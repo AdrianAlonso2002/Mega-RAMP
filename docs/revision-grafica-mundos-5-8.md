@@ -1,5 +1,7 @@
 # Asturias, Londres, Japón y Noruega
 
+> Documento histórico: describe una revisión anterior. La captura `reports/qa/worlds-five-eight-tests.json` se retiró posteriormente como duplicado de una suite más reciente.
+
 Se revisaron las láminas generales de los dieciséis niveles y se volvieron a generar sus 160 vistas de etapas tras los cambios. Las láminas actuales sustituyen a las anteriores en `reports/ui-review/`, conservando un total de 32 imágenes. La vista general puede dejar pasar defectos pequeños o durante animaciones.
 
 El césped de Asturias conserva su verde y flores con una variación menos contrastada. La nieve de Londres recibe sombras más suaves y menos contraste entre baldosas. Los materiales agrupados de Covadonga distinguen agua, metal, madera y piedra. En Japón y Noruega el cambio principal es de memoria de geometría, con un resultado visual equivalente.

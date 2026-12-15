@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Personaje a velocidad real</title>
+<style>html,body,#app{margin:0;width:100%;height:100%;overflow:hidden}#app>:not(canvas){display:none!important}</style>
+<div id="app"></div>
+<script type="module">
+import { Game } from '/src/game/Game.ts';
+
+const errors = [];
+window.addEventListener('error', event => errors.push(event.message));
+window.result = (async () => {
+  const game = new Game(document.querySelector('#app'));
+  game.start();
+  await game.startStage(1, 1, 2);
+  game.scenes.isIntroActive = false;
+  const player = game.scenes.player;
+  const camera = game.camera.object;
+  const base = player.radius * 1.85;
+  const log = [];
+  const sample = () => log.push({
+    scale: +game.renderer.getResolutionScale().toFixed(2),
+    fov: +camera.fov.toFixed(1),
+    distance: +camera.position.distanceTo(player.object.position).toFixed(2),
+    sprite: +(player.sprite.scale.x / base).toFixed(3),
+  });
+  sample();
+  window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+  for (let i = 0; i < 28; i++) { await new Promise(resolve => setTimeout(resolve, 300)); sample(); }
+  game.renderer.render(game.scenes.scene, camera);
+  sample();
+  const png = game.renderer.object.domElement.toDataURL('image/png').split(',')[1];
+  return { log, errors, buffer: [game.renderer.object.domElement.width, game.renderer.object.domElement.height], png };
+})();
+</script></html>

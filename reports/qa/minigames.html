@@ -118,11 +118,11 @@ try{
    cards.forEach((card,i)=>c.drawImage(card?session.sotaArt.front(card):session.sotaArt.back,w/4*(i%4+.5)-cw/2,h/2*(Math.floor(i/4)+.5)-ch/2,cw,ch));
  }
  if(screen.startsWith('mini-hub')){
-   const image=document.querySelector('.mini-preview img');
-   if(!image?.complete||!image.naturalWidth)errors.push('Missing minigame preview image');
+   const art=document.querySelector('.mini-preview canvas');
+   if(!art?.width||!art.height)errors.push('Missing minigame preview art');
    const preview=document.querySelector('.mini-preview'),records=document.querySelector('.mini-detail > .mini-records');
    if(preview&&records&&records.getBoundingClientRect().top<preview.getBoundingClientRect().bottom-.5)errors.push('Preview must be above statistics');
-   if(image&&getComputedStyle(image).objectFit!=='fill')errors.push('Preview must stretch completely inside its frame without cropping');
+   if(art&&getComputedStyle(art).objectFit!=='contain')errors.push('Preview must fit inside its frame without cropping');
    const box=document.querySelector('.mini-sota-records');
    if(box){const bounds=box.getBoundingClientRect();for(const child of box.querySelectorAll('strong,span,b')){const r=child.getBoundingClientRect();if(r.top<bounds.top-.5||r.bottom>bounds.bottom+.5)errors.push('Clipped Sota statistic');}}
  }

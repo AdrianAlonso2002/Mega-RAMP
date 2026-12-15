@@ -122,15 +122,51 @@ export class CloudTransition {
       this.controller = undefined;
     }
   }
+  cancel():void {
+    this.controller?.abort();
+    this.animations.forEach((animation)=>animation.cancel());
+    this.animations=[];
+    this.overlay.querySelector('.cloud-retry-panel')?.remove();
+    this.overlay.classList.remove('is-waiting');
+    this.overlay.hidden=true;
+  }
   showRetry(onRetry:()=>void):void {
     this.overlay.querySelector('.cloud-retry-panel')?.remove();
     this.overlay.setAttribute('aria-hidden','false');
     const panel=document.createElement('div');panel.className='cloud-retry-panel';panel.setAttribute('role','alert');
-    panel.innerHTML='<strong>Esperando conexión…</strong><button class="btn btn-main" type="button">Reintentar</button>';
-    panel.querySelector('button')!.addEventListener('click',()=>{onRetry();},{once:true});
+    panel.innerHTML='<strong>Esperando conexión…</strong><p>Cuando la conexión vuelva, se cargará automáticamente</p><button class="btn btn-main" type="button">Reintentar</button>';
+    let retried=false;
+    let waitTimer:ReturnType<typeof setTimeout>|undefined;
+    const retry=()=>{
+      if(retried)return;
+      if(typeof navigator!=='undefined'&&navigator.onLine===false){
+        const status=panel.querySelector('p')!;status.textContent='Esperando a que vuelva la conexión…';
+        return;
+      }
+      retried=true;
+      if(waitTimer)clearTimeout(waitTimer);
+      window.removeEventListener('online',retry);
+      waitTimer=setTimeout(onRetry,300);
+    };
+    panel.querySelector('button')!.addEventListener('click',retry,{once:true});
+    window.addEventListener('online',retry,{once:true});
     this.overlay.append(panel);this.overlay.hidden=false;
     this.overlay.classList.add('is-waiting');
     panel.querySelector('button')!.focus({preventScroll:true});
+  }
+  showOfflineLevel(onBack:()=>void):void {
+    this.showOfflineEditor(onBack,'No puedes cargar un nivel sin conexión','Los niveles deben descargarse con conexión. Vuelve a Mundos y reinténtalo al recuperar la red.','Volver a Mundos');
+  }
+  showOfflineEditor(onBack:()=>void,title='No puedes editar sin conexión',description='El editor 3D necesita descargar sus recursos. Vuelve al menú y vuelve a intentarlo con conexión.',button='Volver al menú'):void {
+    this.overlay.querySelector('.cloud-retry-panel')?.remove();
+    this.overlay.setAttribute('aria-hidden','false');
+    this.overlay.hidden=false;
+    this.overlay.classList.add('is-waiting');
+    this.wings.forEach((wing)=>{wing.style.transform='translateX(0)';wing.style.opacity='1';});
+    const panel=document.createElement('div');panel.className='cloud-retry-panel';panel.setAttribute('role','alert');
+    panel.innerHTML=`<strong>${title}</strong><p>${description}</p><button class="btn btn-main" type="button">${button}</button>`;
+    panel.querySelector('button')!.addEventListener('click',()=>{panel.remove();this.overlay.classList.remove('is-waiting');onBack();},{once:true});
+    this.overlay.append(panel);panel.querySelector('button')!.focus({preventScroll:true});
   }
   destroy() {
     this.disposed = true;

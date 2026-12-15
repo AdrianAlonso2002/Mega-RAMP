@@ -41,9 +41,20 @@ Three.js dibuja los modelos y los sprites; Rapier mantiene cuerpos, colisiones y
 
 Son techos de presupuesto, no una resolución fija garantizada: `graphicsPixelRatio` tiene en cuenta el tamaño de pantalla y `PerformanceManager` puede reducir la escala de resolución.
 
+El personaje dentro de la bola es un billboard con recorte alfa (`alphaToCoverage`), de modo que el borde se suaviza con el antialiasing que ya pide el renderer sin añadir dibujados. Cuando la cámara de persecución se aleja con la velocidad, `Player.updateSpriteScale` agranda el billboard como máximo un 9 %, siempre dentro del cristal, para que la imagen no pierda legibilidad sin cambiar el encuadre ni la resolución.
+
 `SceneQuality` registra altas, bajas y cambios de material sin recorrer todos los materiales en cada fotograma. `StaticInstances` agrupa únicamente decoraciones estáticas compatibles; conserva sus fuentes de raycast y las colisiones. Algunos modelos complejos disponen de índice espacial para raycasts.
 
 Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D está reservada a calidad alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
+
+### Agua y fluidos
+
+- `Game.enterStage` dibuja una vez, tras la portada o el flash, los pools ocultos de salpicadura y de partículas de impacto. El primer contacto real reutiliza pipeline, VAO y estado ya creados, sin el tirón inicial.
+- `WaterWaveSimulator` duerme cuando la superficie simulada baja de 2 mm y se despierta con `disturb`; la ola ambiente analítica sigue animando el agua mientras el solver está en reposo.
+- La deformación visual se limita por `waterVisualHz` (20/30/60) y por distancia al jugador, pero un impacto fuerza la actualización inmediata de su grupo. `sampleHeightAndSlope` obtiene altura y gradiente en una sola pasada.
+- Agua y miel comparten solver con distinta amortiguación, altura máxima y escala visual; la miel es más densa y baja, sin cambiar el arrastre ni el gameplay.
+- En el Sella, `SellaWater` conserva el segmento del río entre consultas, desvanece la ola simulada en el borde de su ventana móvil y solo recalcula la malla a la frecuencia visual elegida.
+- El tinte subacuático conserva sus colores, pero usa gradientes estáticos y una transición solo de `opacity` con `contain: paint`; no repinta sombras interiores ni patrones animados.
 
 ## Memoria y carga
 
@@ -53,6 +64,7 @@ Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `W
 - Las cachés de texturas, retratos, panoramas e imágenes tienen políticas y límites; las referencias activas y algunos recursos pequeños permanecen protegidos.
 - Los módulos ya importados de los niveles permanecen en la caché del navegador. La memoria no debe interpretarse como una única escena completamente descargada al cambiar de mundo.
 - Una pérdida del contexto WebGL principal pausa la partida y prepara de nuevo los recursos. El área de prueba de personajes tiene un renderizador independiente y merece su propia comprobación de recuperación.
+- La caché atrás/adelante (bfcache) conserva la página viva: `pagehide` pausa sin destruir, `pageshow` con `persisted` rehace el tamaño del lienzo, reinicia el reloj y el bucle, y dibuja un fotograma para que nunca quede en negro. Solo un cierre real (`pagehide` sin `persisted`) destruye el juego. Si el contexto WebGL no vuelve, aparece un aviso con un botón «Recargar» con el estilo del juego.
 
 El diagnóstico local de entradas de etapa se consulta con:
 
@@ -61,6 +73,15 @@ console.table(window.megaRampDiagnostics.loading())
 ```
 
 Incluye tiempos de construcción/compilación y contadores de recursos; no mide por sí solo el coste GPU por fotograma ni las pausas de una sesión larga.
+
+## Celebración de meta y cambio de etapa
+
+- La meta conserva la órbita de cámara 360°, los colores y el confeti. El teletransporte anima únicamente `transform` y `opacity` sobre capas de tamaño fijo; nunca `width`/`height` ni gradientes cónicos gigantes.
+- El flash se retiene opaco mientras se destruye y construye la etapa siguiente, y se funde después de dibujar el primer fotograma de la nueva etapa. La intro cinematográfica se revela debajo del fundido, sin congelar el último fotograma.
+- El HUD (vidas, tiempo, etapa y pausa) y el indicador de FPS siguen visibles por encima del flash. El confeti continúa cayendo durante el cambio y se cancela solo al ocultar el HUD. Una pausa pedida durante la carga se aplica al reanudar el juego.
+- Presupuesto de confeti por calidad: bajo ~60 partículas a 30 FPS y sin estrellas; medio ~100; alto ~135 (hasta 170 en reto). El lienzo se limita a ~1150 px de lado y se estira por CSS, y cada partícula usa `setTransform` en vez de `save`/`restore`.
+- `PerformanceManager` no ajusta la resolución durante la intro ni el outro, para que un efecto 2D no provoque un cambio de resolución del WebGL.
+- La textura `happy` del personaje se sube a la GPU al cargar la etapa, antes de que la meta la necesite.
 
 ## Progreso, tiempos y audio
 

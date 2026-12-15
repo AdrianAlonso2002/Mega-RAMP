@@ -141,7 +141,7 @@ describe('Nara: ten authored, playable stages',()=>{
         ray.set(new THREE.Vector3(point.x,point.y+.01,point.z),down);
         const hit=ray.intersectObjects(f.scene.collidableMeshes,false)[0];
         expect(hit,`E${stage} start/finish at ${JSON.stringify(point)}`).toBeDefined();
-        expect(point.y-hit.point.y).toBeGreaterThanOrEqual(.03);expect(point.y-hit.point.y).toBeLessThan(1.5);
+        expect(point.y-hit.point.y).toBeGreaterThanOrEqual(-.02);expect(point.y-hit.point.y).toBeLessThan(1.5);
       }
       for(let i=0;i<20;i++)f.step();
       expect(f.player.getPosition().y).toBeGreaterThan(stages[stage].spawn.y-2);

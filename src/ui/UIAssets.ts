@@ -1,6 +1,8 @@
 // Small shared cache: only requested images are decoded, failed requests can be retried.
 const images=new Map<string,Promise<HTMLImageElement|null>>();
 export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)return Promise.resolve(null);
+
   const existing=images.get(src);if(existing){images.delete(src);images.set(src,existing);return existing;}
   const promise=(async():Promise<HTMLImageElement>=>{
     for(let attempt=0;attempt<2;attempt++){
@@ -27,7 +29,12 @@ export async function loadFirstUIImage(sources:readonly string[]):Promise<HTMLIm
   return null;
 }
 export async function revealUIBackdrop(element:HTMLElement,sources:readonly string[]):Promise<void> {
-  const image=await loadFirstUIImage(sources);
-  // Detached screens must never affect the current screen when a late image arrives.
-  if(image&&element.isConnected){element.style.backgroundImage=`url("${image.src}")`;element.classList.add('is-ready');}
+  try {
+    const image=await loadFirstUIImage(sources);
+    // Detached screens must never affect the current screen when a late image arrives.
+    if(image&&element.isConnected){element.style.backgroundImage=`url("${image.src}")`;element.classList.add('is-ready');}
+  } catch {
+    // Decorative backgrounds are optional: a blocked or stale image must not
+    // block the menu, cancel cloud transitions or generate a setup error.
+  }
 }

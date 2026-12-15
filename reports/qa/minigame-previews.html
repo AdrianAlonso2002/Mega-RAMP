@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Previews de minijuegos</title>
+<style>
+html,body{margin:0;background:#091426;color:#eaf5fc;font:15px system-ui}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 14px;padding:18px;width:min(1400px,100%);box-sizing:border-box;margin:0 auto}
+figure{margin:0;display:grid;gap:6px}
+figcaption{font-size:12px;color:#8fb3c4;letter-spacing:.08em}
+canvas{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 10px 26px #0003}
+</style>
+<main id="previews"></main>
+<script type="module">
+import { MinigamePreviewArt } from '/src/features/minigames/MinigamePreviewArt.ts';
+window.result = (async () => {
+  const art = new MinigamePreviewArt();
+  await art.prepare();
+  const images = {};
+  for (const ratio of [3.62, 2.6, 16 / 9, 1.05]) {
+    for (const id of ['sota', 'bombas', 'buscados']) {
+      const canvas = art.render(id, ratio);
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = `${id.toUpperCase()} · ${ratio.toFixed(2)}`;
+      figure.append(canvas, caption);
+      document.querySelector('#previews').append(figure);
+      images[`${id}-${ratio.toFixed(2)}`] = canvas.toDataURL('image/png').split(',')[1];
+    }
+  }
+  return { images };
+})();
+</script></html>

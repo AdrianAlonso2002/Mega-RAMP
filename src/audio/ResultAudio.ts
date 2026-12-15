@@ -58,6 +58,7 @@ export class ResultAudio {
     context?: AudioContext,
     destination?: AudioNode,
   ): void {
+    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
     if (!this.audio) {
       this.audio = new Audio();
       this.audio.loop = false;

@@ -16,8 +16,10 @@ export class SellaWater {
   private geometryTime=-Infinity;
   private time=0;
   private quality:GraphicsQuality='medium';
+  private hint=-1;
   private readonly inverse=new THREE.Matrix4();
   private readonly point=new THREE.Vector3();
+  private readonly surfaceSlope=new THREE.Vector2();
   private readonly canoeInverse={value:new THREE.Matrix4()};
   private readonly canoeVisible={value:0};
 
@@ -96,8 +98,12 @@ export class SellaWater {
 
   private coordinates(world:Vector3Data,hint=-1):{across:number;s:number;baseY:number}|null {
     this.group.updateWorldMatrix(true,false);this.inverse.copy(this.group.matrixWorld).invert();this.point.copy(world).applyMatrix4(this.inverse);
-    const sample=sampleSellaRiver(this.points,this.point,this.breaks,hint,this.frames,this.width);
+    const hintUsed=hint<0 ? this.hint:hint;
+    let sample=sampleSellaRiver(this.points,this.point,this.breaks,hintUsed,this.frames,this.width);
+    // A stale cached segment must never hide the river: fall back to the full scan once.
+    if(!sample && hintUsed>=0) sample=sampleSellaRiver(this.points,this.point,this.breaks,-1,this.frames,this.width);
     if(!sample || sample.distance>this.width/2+.6) return null;
+    this.hint=sample.segment;
     const a=this.points[sample.segment],b=this.points[sample.segment+1];
     if((sample.segment===this.points.length-2 || this.breaks.includes(sample.segment+1)) && sample.t>.999 && (this.point.x-b.x)*sample.dx+(this.point.z-b.z)*sample.dz>.3) return null;
     if((sample.segment===0 || this.breaks.includes(sample.segment-1)) && sample.t<.001 && (this.point.x-a.x)*sample.dx+(this.point.z-a.z)*sample.dz<-.3) return null;
@@ -107,7 +113,7 @@ export class SellaWater {
 
   focus(world:Vector3Data,hint=-1):void {
     const c=this.coordinates(world,hint);if(!c) return;
-    if(Math.abs(c.s-this.simulator.centerZ)>12) this.simulator.shiftCenterZ(c.s);
+    if(Math.abs(c.s-this.simulator.centerZ)>8) this.simulator.shiftCenterZ(c.s);
   }
 
   disturb(world:Vector3Data,impulse:number,radius=.9,hint=-1):void {
@@ -133,17 +139,19 @@ export class SellaWater {
     const pos=this.geometry.getAttribute("position") as THREE.BufferAttribute,norm=this.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const coords=this.geometry.getAttribute("riverCoord"),forward=this.geometry.getAttribute("riverForward"),side=this.geometry.getAttribute("riverSide");
     const positions=pos.array as Float32Array,normals=norm.array as Float32Array;
-    const eps=Math.max(.12,this.simulator.dx*.8);
     for(let i=0;i<pos.count;i++) {
       const across=coords.getX(i),s=coords.getY(i),u=across*.75+s*.4-time*2,v=s*.9+across*.4+time*1.7;
-      const local=Math.abs(s-this.simulator.centerZ)<24;
-      const wave=local ? this.simulator.sampleHeight(across,s):0;
-      positions[i*3+1]=this.baseY[i]+wave+Math.sin(u)*.075+Math.sin(v)*.045;
+      // Fade the local simulated swell over the last 5 m of the moving window so
+      // shifting it along the river never shows a hard seam.
+      const edge=24-Math.abs(s-this.simulator.centerZ);
+      const local=edge>0 ? Math.min(1,edge/5):0;
+      const wave=local>0 ? this.simulator.sampleHeightAndSlope(across,s,this.surfaceSlope):0;
+      positions[i*3+1]=this.baseY[i]+wave*local+Math.sin(u)*.075+Math.sin(v)*.045;
       if(!GRAPHICS_PROFILES[this.quality].waterNormals) continue;
       let dA=Math.cos(u)*.075*.75+Math.cos(v)*.045*.4,dS=Math.cos(u)*.075*.4+Math.cos(v)*.045*.9;
-      if(local) {
-        dA+=(this.simulator.sampleHeight(across+eps,s)-this.simulator.sampleHeight(across-eps,s))/(2*eps);
-        dS+=(this.simulator.sampleHeight(across,s+eps)-this.simulator.sampleHeight(across,s-eps))/(2*eps);
+      if(local>0) {
+        dA+=this.surfaceSlope.x*local;
+        dS+=this.surfaceSlope.y*local;
       }
       const sx=side.getX(i),sz=side.getZ(i),fx=forward.getX(i),fz=forward.getZ(i),fy=forward.getY(i)+dS;
       const nx=dA*fz-sz*fy,ny=sz*fx-sx*fz,nz=sx*fy-dA*fx,length=Math.hypot(nx,ny,nz)||1;
@@ -161,6 +169,6 @@ export class SellaWater {
 
   setQuality(quality:GraphicsQuality):void {if(this.quality===quality) return;this.quality=quality;this.deform(this.time);}
 
-  reset():void {this.simulator.reset();this.time=0;this.deform(0);}
+  reset():void {this.simulator.reset();this.time=0;this.hint=-1;this.deform(0);}
   dispose():void {this.geometry=undefined;this.baseY=undefined;}
 }

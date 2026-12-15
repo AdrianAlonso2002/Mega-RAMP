@@ -206,6 +206,40 @@ export class HUD {
     }, durationMs);
   }
 
+  /**
+   * Freezes the flash at full coverage while the next stage is built and compiled.
+   * The held layer is opaque, so the 3D canvas can stay frozen underneath it.
+   */
+  holdTeleport(): void {
+    if (!this.teleportEl || this.teleportEl.style.display === "none") return;
+    if (this.teleportTimeout !== null) {
+      clearTimeout(this.teleportTimeout);
+      this.teleportTimeout = null;
+    }
+    this.teleportEl.classList.remove('is-releasing');
+    this.teleportEl.classList.add('is-holding');
+  }
+
+  /**
+   * Fades the held flash out over the first frames of the new stage.
+   */
+  releaseTeleport(durationMs = 520): void {
+    if (!this.teleportEl || this.teleportEl.style.display === "none") return;
+    const duration = Math.max(120, durationMs);
+    if (this.teleportTimeout !== null) {
+      clearTimeout(this.teleportTimeout);
+      this.teleportTimeout = null;
+    }
+    this.teleportEl.classList.remove('is-holding');
+    this.teleportEl.classList.add('is-releasing');
+    if (typeof this.teleportEl.style.setProperty === "function") {
+      this.teleportEl.style.setProperty("--teleport-release", `${duration}ms`);
+    }
+    this.teleportTimeout = window.setTimeout(() => {
+      this.clearTeleport();
+    }, duration + 80);
+  }
+
   clearTeleport(): void {
     if (this.teleportTimeout !== null) {
       clearTimeout(this.teleportTimeout);
@@ -214,6 +248,8 @@ export class HUD {
     if (this.teleportEl) {
       this.teleportEl.style.display = "none";
       this.teleportEl.classList.remove('is-rapid');
+      this.teleportEl.classList.remove('is-holding');
+      this.teleportEl.classList.remove('is-releasing');
     }
   }
 
@@ -243,19 +279,35 @@ export class HUD {
     }
   }
 
-  /**
-   * Spawns an energetic celebratory confetti burst shooting directly from above the Goal portal
-   */
-  triggerConfetti(goalOrigin?: GoalBeamOrigin,challenge=false): void {
+  private graphicsQuality(): "low" | "medium" | "high" {
+    const value = document.documentElement.dataset.quality;
+    return value === "low" || value === "high" ? value : "medium";
+  }
+
+  private stopConfetti(): void {
     if (this.confettiAnimId !== null) {
       cancelAnimationFrame(this.confettiAnimId);
       this.confettiAnimId = null;
     }
+  }
 
-    if (!this.confettiCtx) return;
+  /**
+   * Spawns an energetic celebratory confetti burst shooting directly from above the Goal portal.
+   * The particle budget follows the selected graphics quality and the loop is capped at 60 FPS
+   * (30 FPS on low). Everything is drawn in CSS pixels over a bounded backing store.
+   */
+  triggerConfetti(goalOrigin?: GoalBeamOrigin,challenge=false): void {
+    this.stopConfetti();
+    const ctx = this.confettiCtx;
+    if (!ctx) return;
 
-    const w = (this.confettiCanvas.width = window.innerWidth);
-    const h = (this.confettiCanvas.height = window.innerHeight);
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const quality = this.graphicsQuality();
+    const maxBackingEdge = quality === "low" ? 900 : quality === "high" ? 1400 : 1150;
+    const backingScale = Math.min(1, maxBackingEdge / Math.max(w, h));
+    this.confettiCanvas.width = Math.max(1, Math.round(w * backingScale));
+    this.confettiCanvas.height = Math.max(1, Math.round(h * backingScale));
 
     const colors = challenge?["#ff3b24","#ff7024","#ffa52b","#ffd43b","#fff0a6"]:[
       "#ffd700", // Gold
@@ -269,7 +321,10 @@ export class HUD {
     ];
 
     const reduced=document.documentElement.dataset.effects==='reduced'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
-    const particleCount = challenge?(reduced?70:170):(reduced?40:135);
+    const particleCount = challenge
+      ? (reduced ? 70 : quality === "high" ? 170 : quality === "low" ? 80 : 125)
+      : (reduced ? 40 : quality === "high" ? 135 : quality === "low" ? 60 : 100);
+    const starChance = reduced ? 0 : quality === "high" ? 0.25 : quality === "medium" ? 0.16 : 0;
     const particles = Array.from({ length: particleCount }, () => {
       let startX: number;
       let startY: number;
@@ -288,7 +343,7 @@ export class HUD {
       }
 
       const shapeType: "rect" | "circle" | "star" =
-        Math.random() < 0.25 ? "star" : Math.random() < 0.5 ? "circle" : "rect";
+        Math.random() < starChance ? "star" : Math.random() < 0.5 ? "circle" : "rect";
 
       return {
         x: startX,
@@ -308,23 +363,35 @@ export class HUD {
     });
 
     // One animation and a bounded burst budget; no extra canvases, timers or textures.
-    const rockets=Array.from({length:challenge?(reduced?2:5):0},(_,i)=>({
+    const rocketCount = challenge ? (reduced ? 2 : quality === "high" ? 5 : quality === "low" ? 2 : 3) : 0;
+    const rockets=Array.from({length:rocketCount},(_,i)=>({
       x:goalOrigin?.center.x??w*.5,y:goalOrigin?.center.y??h*.55,
-      vx:(i-(reduced?.5:2))*2.6,vy:-8-i*.5,age:-i*.075,
+      vx:(i-(rocketCount-1)/2)*2.6,vy:-8-i*.5,age:-i*.075,
       fuse:.32+i*.025,color:colors[i%colors.length],exploded:false
     }));
-    let lastFrame=performance.now();
+
+    const minInterval = quality === "low" ? 1000 / 30 : 1000 / 60;
+    let lastFrame = performance.now();
     const render = (now:number) => {
-      if (!this.confettiCtx) return;
-      const dt=Math.max(0,Math.min((now-lastFrame)/1000,.05)),step=dt*60;lastFrame=now;
-      this.confettiCtx.clearRect(0, 0, w, h);
+      // Skip compositor frames on high refresh displays; physics still advances by real dt.
+      if (now - lastFrame < minInterval * 0.9) {
+        this.confettiAnimId = requestAnimationFrame(render);
+        return;
+      }
+      const dt = Math.max(0, Math.min((now - lastFrame) / 1000, 0.05));
+      const step = dt * 60;
+      lastFrame = now;
+
+      ctx.setTransform(backingScale, 0, 0, backingScale, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, w, h);
 
       let alive = false;
       for(const rocket of rockets){
         if(rocket.exploded)continue;alive=true;rocket.age+=dt;if(rocket.age<0)continue;
         const oldX=rocket.x,oldY=rocket.y;rocket.x+=rocket.vx*step;rocket.y+=rocket.vy*step;
-        this.confettiCtx.beginPath();this.confettiCtx.strokeStyle=rocket.color;this.confettiCtx.lineWidth=reduced?1.5:2;
-        this.confettiCtx.moveTo(oldX,oldY+10);this.confettiCtx.lineTo(rocket.x,rocket.y);this.confettiCtx.stroke();
+        ctx.beginPath();ctx.strokeStyle=rocket.color;ctx.lineWidth=reduced?1.5:2;
+        ctx.moveTo(oldX,oldY+10);ctx.lineTo(rocket.x,rocket.y);ctx.stroke();
         if(rocket.age>=rocket.fuse){
           rocket.exploded=true;const count=reduced?10:18;
           for(let i=0;i<count;i++){
@@ -333,6 +400,7 @@ export class HUD {
           }
         }
       }
+
       for (const p of particles) {
         p.x += p.vx*step;
         p.vy += p.gravity*step;
@@ -341,46 +409,48 @@ export class HUD {
         p.tilt += p.tiltSpeed*step;
         p.alpha -= 0.013*step;
 
-        if (p.alpha > 0) {
-          alive = true;
-          this.confettiCtx.save();
-          this.confettiCtx.globalAlpha = Math.max(0, p.alpha);
-          this.confettiCtx.translate(p.x, p.y);
-          this.confettiCtx.rotate(p.rot);
-          this.confettiCtx.fillStyle = p.color;
+        if (p.alpha <= 0) continue;
+        alive = true;
 
-          // 3D paper flutter simulation
-          const scaleY = Math.cos(p.tilt);
+        const cosR = Math.cos(p.rot), sinR = Math.sin(p.rot);
+        const cosTilt = Math.cos(p.tilt);
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        // Compose translation + rotation + backing scale without save/restore per particle.
+        ctx.setTransform(
+          backingScale * cosR, backingScale * sinR,
+          -backingScale * sinR, backingScale * cosR,
+          backingScale * p.x, backingScale * p.y
+        );
 
-          if (p.shape === "rect") {
-            this.confettiCtx.fillRect(-p.size / 2, (-p.size * 0.6 * scaleY) / 2, p.size, p.size * 0.6 * scaleY);
-          } else if (p.shape === "circle") {
-            this.confettiCtx.beginPath();
-            this.confettiCtx.ellipse(0, 0, p.size * 0.45, Math.abs(p.size * 0.45 * scaleY), 0, 0, Math.PI * 2);
-            this.confettiCtx.fill();
-          } else {
-            // Sparkling star
-            const r = p.size * 0.6;
-            this.confettiCtx.beginPath();
-            this.confettiCtx.moveTo(0, -r * scaleY);
-            this.confettiCtx.lineTo(r * 0.3, -r * 0.3 * scaleY);
-            this.confettiCtx.lineTo(r, 0);
-            this.confettiCtx.lineTo(r * 0.3, r * 0.3 * scaleY);
-            this.confettiCtx.lineTo(0, r * scaleY);
-            this.confettiCtx.lineTo(-r * 0.3, r * 0.3 * scaleY);
-            this.confettiCtx.lineTo(-r, 0);
-            this.confettiCtx.lineTo(-r * 0.3, -r * 0.3 * scaleY);
-            this.confettiCtx.closePath();
-            this.confettiCtx.fill();
-          }
-          this.confettiCtx.restore();
+        if (p.shape === "rect") {
+          ctx.fillRect(-p.size / 2, (-p.size * 0.6 * Math.abs(cosTilt)) / 2, p.size, Math.max(0.01, p.size * 0.6 * Math.abs(cosTilt)));
+        } else if (p.shape === "circle") {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size * 0.45, Math.max(0.01, p.size * 0.45 * Math.abs(cosTilt)), 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Sparkling star, reserved for medium/high quality.
+          const r = p.size * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(0, -r * cosTilt);
+          ctx.lineTo(r * 0.3, -r * 0.3 * cosTilt);
+          ctx.lineTo(r, 0);
+          ctx.lineTo(r * 0.3, r * 0.3 * cosTilt);
+          ctx.lineTo(0, r * cosTilt);
+          ctx.lineTo(-r * 0.3, r * 0.3 * cosTilt);
+          ctx.lineTo(-r, 0);
+          ctx.lineTo(-r * 0.3, -r * 0.3 * cosTilt);
+          ctx.closePath();
+          ctx.fill();
         }
       }
 
       if (alive) {
         this.confettiAnimId = requestAnimationFrame(render);
       } else {
-        this.confettiCtx.clearRect(0, 0, w, h);
+        ctx.setTransform(backingScale, 0, 0, backingScale, 0, 0);
+        ctx.clearRect(0, 0, w, h);
         this.confettiAnimId = null;
       }
     };
@@ -446,11 +516,22 @@ export class HUD {
     }
   }
 
+  setChromeVisible(visible: boolean): void {
+    this.root.classList.toggle("is-chrome-hidden", !visible);
+  }
+
   setVisible(visible: boolean): void {
     this.iconMotion.setVisible(visible);
     this.root.style.display = visible ? "block" : "none";
-    if(!visible) this.updateSpeed(0,false);
-    if(!visible) {this.cannonPanel.hidden=true;this.cannonFire=false;}
+    if (visible) {
+      this.root.classList.remove("is-chrome-hidden");
+    } else {
+      this.stopConfetti();
+      this.clearTeleport();
+      this.updateSpeed(0, false);
+      this.cannonPanel.hidden = true;
+      this.cannonFire = false;
+    }
   }
 
   setSpectatorMode(active:boolean):void {
@@ -480,10 +561,7 @@ export class HUD {
     this.iconMotion.setVisible(false);
     clearTimeout(this.bannerTimeout);
     this.clearTeleport();
-    if (this.confettiAnimId !== null) {
-      cancelAnimationFrame(this.confettiAnimId);
-      this.confettiAnimId = null;
-    }
+    this.stopConfetti();
     this.metrics.remove();
     this.root.remove();
   }

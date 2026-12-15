@@ -109,6 +109,48 @@ describe("WaterWaveSimulator", () => {
       expect(Number.isFinite(posArr[i])).toBe(true);
     }
   });
+
+  it("rests completely until a disturbance wakes it, then returns to rest", () => {
+    const sim = new WaterWaveSimulator(6, 6, 24);
+    expect(sim.running).toBe(false);
+    sim.step(1 / 60);
+    expect(sim.getHeightData().every(value => value === 0)).toBe(true);
+
+    sim.disturb(0, 0, 0.25, 0.7);
+    expect(sim.running).toBe(true);
+    expect(sim.consumeDirty()).toBe(true);
+    expect(sim.consumeDirty()).toBe(false);
+
+    for (let i = 0; i < 600; i++) sim.step(1 / 60);
+    expect(sim.running).toBe(false);
+    expect(sim.getHeightData().every(value => value === 0)).toBe(true);
+  });
+
+  it("lets honey settle faster and lower than water", () => {
+    const peak = (kind: "water" | "honey") => {
+      const sim = new WaterWaveSimulator(6, 6, 24);
+      sim.setFluid(kind);
+      sim.disturb(0, 0, 1, 0.8);
+      for (let i = 0; i < 120; i++) sim.step(1 / 60);
+      let max = 0;
+      for (const value of sim.getHeightData()) max = Math.max(max, Math.abs(value));
+      return max;
+    };
+    expect(peak("honey")).toBeLessThan(peak("water"));
+  });
+
+  it("returns height and the matching bilinear slope in one pass", () => {
+    const sim = new WaterWaveSimulator(6, 6, 24);
+    sim.disturb(0.4, -0.3, 0.3, 0.9);
+    for (let i = 0; i < 10; i++) sim.step(1 / 60);
+    const slope = new THREE.Vector2();
+    for (const [x, z] of [[0.4, -0.3], [-1.2, 0.8], [2.1, 1.7]]) {
+      const height = sim.sampleHeightAndSlope(x, z, slope);
+      expect(height).toBeCloseTo(sim.sampleHeight(x, z), 5);
+      expect(Number.isFinite(slope.x)).toBe(true);
+      expect(Number.isFinite(slope.y)).toBe(true);
+    }
+  });
 });
 
 describe("LevelBuilder water clustering and fusion", () => {

@@ -150,4 +150,18 @@ export class Renderer {
   getPixelRatio(): number {
     return this.object.getPixelRatio();
   }
+
+  /** Recreates the drawing buffer and viewport after the page was frozen or restored. */
+  refreshSurface(): void {
+    this.resize();
+  }
+
+  isContextLost(): boolean {
+    if (this.contextLost) return true;
+    try {
+      return this.object.getContext().isContextLost();
+    } catch {
+      return true;
+    }
+  }
 }

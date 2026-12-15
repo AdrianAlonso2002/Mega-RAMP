@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mattressLaunchSpeed } from '../src/levels/MattressBounce';
+import { readFileSync } from 'node:fs';
+import { mattressBounceAllowed, mattressLaunchSpeed } from '../src/levels/MattressBounce';
 
 describe('progressive mattress launch', () => {
   it('increases over five bounces and caps further bounces at goal + 5', () => {
@@ -15,6 +16,18 @@ describe('progressive mattress launch', () => {
       }
     }
   });
+  it('allows the first bounce immediately after death/respawn reset', () => {
+    expect(mattressBounceAllowed(0, -10)).toBe(true);
+    expect(mattressBounceAllowed(0.1, -10)).toBe(true);
+    expect(mattressBounceAllowed(0, 20)).toBe(false);
+
+    const builder = readFileSync('src/levels/LevelBuilder.ts', 'utf8');
+    expect(builder).toContain('p.bounceCount = 1; p.lastBounceTime = -10');
+    expect(builder).toContain('p.movementType === "padel_racket") p.lastBoostTime = undefined');
+    expect(builder).toContain('polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2');
+    expect(builder).toContain('Closed, inset end caps');
+  });
+
   it('accounts for launch height and gravity without launching above a lower ceiling', () => {
     for (const gravity of [-9, -18, -30]) {
       const speed = mattressLaunchSpeed(5, 3, 12.8, gravity);

@@ -40,6 +40,41 @@ describe("Assigned music", () => {
     expect(profiles.every((p) => p.melody.length === 32)).toBe(true);
     expect(new Set(profiles.map((p) => p.bpm)).size).toBe(3);
   });
+  it('downloads the level and E5 streams into a reusable offline source',async()=>{
+    const instances:FakeOfflineAudio[]=[];
+    class FakeOfflineAudio {
+      loop=false;preload='';volume=1;paused=true;readyState=0;currentTime=0;
+      play=vi.fn(async()=>{this.paused=false;});pause=vi.fn(()=>{this.paused=true;});
+      load=vi.fn();removeAttribute=vi.fn();addEventListener=vi.fn();
+      constructor(readonly src:string){instances.push(this);}
+    }
+    vi.stubGlobal('Audio',FakeOfflineAudio);
+    vi.stubGlobal('navigator',{onLine:true});
+    vi.stubGlobal('document',{hidden:false});
+    vi.stubGlobal('window',{setInterval:vi.fn(()=>1),clearInterval:vi.fn()});
+    vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,blob:async()=>new Blob(['audio'])})));
+    vi.stubGlobal('URL',{createObjectURL:vi.fn((blob:Blob)=>`blob:cached-${blob.size}`),revokeObjectURL:vi.fn()});
+    const manager=Object.assign(Object.create(AudioManager.prototype),{
+      currentTrackId:'level_1_1',bgmIntervalId:null,audioUnlocked:true,isMuted:false,bgmVolume:.5,
+      cachedMusicSources:new Map(),musicPrecache:new Map(),menuRecoveryDelay:1000,menuRequested:false,
+    }) as AudioManager;
+    await manager.precacheLevelMusic(1,1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    manager.startBGM('level_1_1');
+    expect(instances).toHaveLength(1);
+    Object.assign(manager,{failedFileTrack:'stage_collectibles'});
+    Object.assign(navigator,{onLine:false});
+    manager.startBGM('stage_collectibles');
+    expect(instances).toHaveLength(2);
+    expect(instances.at(-1)?.src).toBe('blob:cached-5');
+    expect(instances.at(-1)?.play).toHaveBeenCalledOnce();
+    expect(manager.getCurrentBGMTrack()).toBe('stage_collectibles');
+    manager.startBGM('level_1_1');
+    expect(instances).toHaveLength(3);
+    expect(instances.at(-1)?.src).toBe('blob:cached-5');
+    expect(manager.getCurrentBGMTrack()).toBe('level_1_1');
+  });
+
   it("loops one assigned stream, reuses it across stages and releases it on exit", async () => {
     const instances: FakeAudio[] = [];
     class FakeAudio {
