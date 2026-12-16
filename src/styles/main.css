@@ -1121,6 +1121,11 @@ button:active {
   isolation: isolate;
 }
 
+.hud-teleport-overlay.is-effects-paused,
+.hud-teleport-overlay.is-effects-paused > * {
+  animation-play-state: paused !important;
+}
+
 .hud-teleport-overlay.is-rapid {
   --warp-primary: 255, 128, 0;
   --warp-secondary: 239, 48, 34;
@@ -1774,21 +1779,6 @@ html[data-quality="low"] :is(.hud-badge, .btn-hud, .hud-fps-badge, .hud-speed-ba
   image-rendering: high-quality;
 }
 
-/* CRT RETRO SCANLINES OVERLAY (Dedicated to map background video / image) */
-.map-video-crt-overlay,
-.map-bg-crt-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 2;
-  background:
-    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.32) 50%),
-    linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.015), rgba(0, 0, 255, 0.04));
-  background-size: 100% 4px, 6px 100%;
-}
-
 /* ==========================================================================
    MEGA RAMP CONTINENTAL OVERWORLD MAP
    ========================================================================== */
@@ -2342,21 +2332,6 @@ html[data-quality="low"] :is(.hud-badge, .btn-hud, .hud-fps-badge, .hud-speed-ba
 
 .sidebar-preview-box:hover .sidebar-preview-img {
   transform: scale(1.06);
-}
-
-/* CRT RETRO SCANLINES OVERLAY FOR LEVEL SIDEBAR PREVIEW */
-.sidebar-preview-crt-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-  background:
-    linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.32) 50%),
-    linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.015), rgba(0, 0, 255, 0.04));
-  background-size: 100% 4px, 6px 100%;
-  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.6);
 }
 
 .sidebar-preview-overlay {

@@ -133,8 +133,8 @@ export class OverworldMap {
           
           <canvas class="map-clouds-canvas" id="map-clouds-canvas" width="2064" height="1152" style="width: 4128px; height: 2304px;"></canvas>
         </div>
-          <!-- CRT scanlines cover the scenery and clouds, below the interactive markers. -->
-          <div class="map-video-crt-overlay" id="map-video-crt-overlay"></div>
+          <!-- Cinematic vignette covers the scenery and clouds, below the interactive markers. -->
+          <div class="map-video-cinema-overlay" id="map-video-cinema-overlay"></div>
 
         <div class="map-surface" id="map-surface" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
           <!-- Layer 1: World Hub Pins across the continent -->
@@ -1040,10 +1040,10 @@ export class OverworldMap {
         <div class="sidebar-subtitle">${node.subtitle}</div>
       </div>
 
-      <!-- Preview Image Box on the Right with Retro CRT Scanlines Effect -->
+      <!-- Preview Image Box on the Right with Cinematic Vignette -->
       <div class="sidebar-preview-box">
         <img src="${node.image}" alt="${node.name}" class="sidebar-preview-img" />
-        <div class="sidebar-preview-crt-overlay"></div>
+        <div class="sidebar-preview-cinema-overlay"></div>
         <div class="sidebar-preview-overlay">
           ${
             isCompleted

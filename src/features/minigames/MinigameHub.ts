@@ -100,7 +100,8 @@ export class MinigameHub {
   private detail(): void {
     const stats = this.progress.getMinigameStats(),
       id = this.selected;
-    const detail = this.root.querySelector(".mini-detail")!;
+    const detail = this.root.querySelector<HTMLElement>(".mini-detail")!;
+    detail.dataset.mini = id;
     detail.innerHTML = `<div class="mini-detail-title">${tileArt(id)}<div><span class="mini-eyebrow">MEGA RAMP</span><h2>${MINI_NAMES[id]}</h2></div></div><p class="mini-description">${descriptions[id]}</p><figure class="mini-preview"></figure>${id === "sota" ? `<div class="mini-difficulties" role="group" aria-label="Dificultad">${DIFFICULTIES.map((d) => `<button data-difficulty="${d}" aria-pressed="${d === this.difficulty}" ${this.progress.isMinigameDifficultyUnlocked(d) ? "" : "disabled"}>${DIFFICULTY_NAMES[d]}${this.progress.isMinigameDifficultyUnlocked(d) ? "" : " 🔒"}</button>`).join("")}</div><div class="mini-records mini-sota-records">${DIFFICULTIES.map((d) => `<div><strong>${DIFFICULTY_NAMES[d]}</strong><span>${stats.sota[d].plays} partidas</span><b>${miniTime(stats.sota[d].bestTime)}</b></div>`).join("")}</div>` : `<div class="mini-records"><div><span>Partidas</span><b>${stats[id].plays}</b></div><div><span>Récord de puntos</span><b>${stats[id].bestScore}</b></div>${id === "bombas" ? `<div><span>Mejor duración</span><b>${miniTime(stats[id].bestDuration)}</b></div>` : ""}</div>`}<button class="btn btn-main mini-start" data-mini-start>Jugar${id === "sota" ? ` · ${DIFFICULTY_NAMES[this.difficulty]}` : ""}</button>`;
     detail
       .querySelectorAll<HTMLButtonElement>("[data-difficulty]")

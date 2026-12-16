@@ -513,7 +513,7 @@ export class Game {
       this.state.screen = "pause";
       this.input.reset();
       this.touchControls.reset();
-      this.hud.setVisible(false);
+      this.hud.setVisible(false, true);
       this.touchControls.setVisible(false);
       this.ui.showScreen("pause");
     }
@@ -533,6 +533,7 @@ export class Game {
   private restartStage(): void {
     this.state.lives = 5;
     this.state.elapsedTime = 0;
+    this.hud.clearTeleport();
     this.state.screen = "gameplay";
     this.ui.showScreen("gameplay");
     this.hud.setVisible(true);

@@ -86,7 +86,6 @@ export class SceneManager {
   private isGameOverTriggered = false;
   private respawnCooldown = 0;
   private gameOverTimeoutId: number | null = null;
-  private stageClearTimeoutId: number | null = null;
 
   private ambientLight: THREE.HemisphereLight | null = null;
   private directionalLight: THREE.DirectionalLight | null = null;
@@ -1170,11 +1169,6 @@ export class SceneManager {
       this.gameOverTimeoutId = null;
     }
 
-    if (this.stageClearTimeoutId !== null) {
-      window.clearTimeout(this.stageClearTimeoutId);
-      this.stageClearTimeoutId = null;
-    }
-
     this.isGameOverTriggered = false;
     this.isStageCompleted = false;
     this.isIntroActive = false;
@@ -1567,23 +1561,13 @@ export class SceneManager {
     this.outroStartRadius = Math.max(5.5, Math.hypot(dx, dz));
     this.outroStartHeight = Math.max(2.2, camPos.y - this.outroTarget.y);
 
-    if (this.stageClearTimeoutId !== null) {
-      window.clearTimeout(this.stageClearTimeoutId);
-    }
-    // Transition behind an opaque flash so the stage rebuild and shader compile are never seen.
-    this.stageClearTimeoutId = window.setTimeout(() => {
-      this.stageClearTimeoutId = null;
-      this.context?.hud.holdTeleport?.();
-      this.isOutroActive = false;
-      this.context?.onStageClear();
-    }, 2100);
   }
 
   /**
    * Updates the 360-degree victory camera sweep around the character during teleportation.
    */
   private updateOutroCamera(delta: number): void {
-    if (!this.context) return;
+    if (!this.context || !this.isOutroActive) return;
     this.outroTime += delta;
     const t = Math.min(this.outroTime / this.outroDuration, 1.0);
 
@@ -1606,6 +1590,14 @@ export class SceneManager {
 
     this.context.camera.object.position.set(camX, camY, camZ);
     this.context.camera.object.lookAt(lookX, lookY, lookZ);
+
+    // Use the cinematic clock, not wall time: a pause freezes both this sweep
+    // and the stage transition, and resuming continues at the exact same point.
+    if (this.outroTime >= this.outroDuration) {
+      this.isOutroActive = false;
+      this.context.hud.holdTeleport?.();
+      this.context.onStageClear();
+    }
   }
 
   destroy(): void {

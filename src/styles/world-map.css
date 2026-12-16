@@ -12,6 +12,7 @@
   width: 100%;
   height: 100%;
   image-rendering: auto;
+  filter: saturate(1.06) contrast(1.04);
 }
 .overworld-container .map-bg-image { z-index: 0; }
 .overworld-container .map-bg-video { z-index: 1; opacity: 0; transition: opacity .3s ease; }
@@ -32,15 +33,17 @@
   from { transform: rotate(0deg) translateX(var(--bird-radius)); }
   to { transform: rotate(360deg) translateX(var(--bird-radius)); }
 }
-.overworld-container .map-video-crt-overlay {
+.overworld-container .map-video-cinema-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   /* Above the cloud blanket (6), below interactive world/level markers (8/10). */
   z-index: 1;
-  /* Static phosphor mask and scanlines: no animated flicker or full-map blur. */
-  background:
-    radial-gradient(ellipse at 50% 45%, transparent 40%, #10202c55 100%),
-    linear-gradient(180deg, transparent 50%, #0a13262d 50%),
-    linear-gradient(90deg, #ef8b8b09 0 33.33%, #9eddb707 33.33% 66.66%, #89abeb0b 66.66% 100%);
-  background-size: 100% 100%, 100% 4px, 3px 100%;
+  /* Cinematic vignette: no scanlines, flicker or full-map blur. */
+  background: radial-gradient(ellipse at 50% 45%, transparent 52%, #0817274d 100%);
+  background-size: 100% 100%;
   opacity: 1;
   transition: opacity .3s ease;
 }
@@ -48,7 +51,7 @@
 .overworld-container .map-viewport { contain:layout paint style; overscroll-behavior:none; }
 .overworld-container .map-scenery { position:absolute; top:0; left:0; transform-origin:0 0; z-index:0; pointer-events:none; }
 .overworld-container .map-surface { z-index:2; }
-/* Cache the two moving layers; keep the CRT and HUD fixed in screen space. */
+/* Cache the two moving layers; keep the vignette and HUD fixed in screen space. */
 .overworld-container :is(.map-surface,.map-scenery) { will-change:transform; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .hud-metrics.is-map-metrics { isolation:isolate; }
@@ -123,13 +126,16 @@
 .overworld-container .sidebar-subtitle { color: #d8c7a0; font-size: .85rem; font-weight: 500; line-height: 1.5; }
 .overworld-container .sidebar-preview-box { border: 1px solid #e4d8b84d; box-shadow: 0 6px 18px #07172140; margin-top: 4px; aspect-ratio: 16 / 10; }
 .overworld-container .sidebar-preview-img { image-rendering: auto; filter: saturate(1.06) contrast(1.035); }
-.overworld-container .sidebar-preview-crt-overlay {
-  background:
-    linear-gradient(180deg, transparent 50%, #0c142c3d 50%),
-    linear-gradient(90deg, #fa55550b, #83eaa806, #739af50c),
-    radial-gradient(ellipse at center, transparent 45%, #0813213d);
-  background-size: 100% 4px, 3px 100%, 100% 100%;
-  box-shadow: inset 0 0 20px #09142170;
+.overworld-container .sidebar-preview-cinema-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(ellipse at center, transparent 52%, #08132145 100%);
+  background-size: 100% 100%;
+  box-shadow: inset 0 0 16px #09142140;
 }
 .overworld-container .sidebar-description { font-size: .88rem; line-height: 1.65; color: #d9e0de; }
 .overworld-container .btn-play-map { background: linear-gradient(135deg, #efdbad, #c9ab71); color: #172f3d; border: 1px solid #efdfb5; box-shadow: 0 5px 15px #06151c40; font-weight: 800; letter-spacing: .04em; animation: none; }

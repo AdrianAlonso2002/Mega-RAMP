@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {PhysicsWorld} from '../src/physics/PhysicsWorld';
 import {Player} from '../src/player/Player';
 import {CHARACTERS} from '../src/player/Characters';
+import {createCharacterSpriteMaterial} from '../src/rendering/CharacterOutline';
 import {SpriteTextures} from '../src/rendering/SpriteTextures';
 
 vi.mock('@dimforge/rapier3d-compat', async () => {
@@ -40,6 +41,19 @@ const shot = (player:Player, distance:number, height:number, fov:number) => {
 };
 
 describe('Readable character inside the ball at speed', () => {
+  it('blends the antialiased contour continuously instead of a hard alpha cutout', () => {
+    const map = new THREE.Texture();
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    const material = createCharacterSpriteMaterial(map);
+    expect(material.alphaTest).toBe(0);
+    expect(material.alphaToCoverage).toBe(false);
+    expect(material.transparent).toBe(true);
+    expect(material.depthWrite).toBe(false);
+    expect(material.map).toBe(map);
+    material.dispose();
+  });
+
   it('keeps the near framing untouched and enlarges the billboard only when it shrinks', async () => {
     const physics = new PhysicsWorld();
     await physics.waitForReady();

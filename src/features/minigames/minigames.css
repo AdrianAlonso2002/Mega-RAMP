@@ -698,6 +698,37 @@
   }
 }
 
+/* Give Sota's illustration real height on shorter desktop screens. */
+@media (min-width: 900px) and (min-height: 501px) and (max-height: 760px) {
+  .mini-detail[data-mini="sota"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(170px, .7fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    gap: 10px 14px;
+  }
+  .mini-detail[data-mini="sota"] .mini-detail-title { grid-column: 1 / -1; grid-row: 1; }
+  .mini-detail[data-mini="sota"] .mini-description { grid-column: 1 / -1; grid-row: 2; }
+  .mini-detail[data-mini="sota"] .mini-preview {
+    grid-column: 1;
+    grid-row: 3;
+    height: 100%;
+    min-height: 180px;
+    max-height: none;
+  }
+  .mini-detail[data-mini="sota"] .mini-sota-records {
+    grid-column: 2;
+    grid-row: 3;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    height: 100%;
+    padding: 10px;
+  }
+  .mini-detail[data-mini="sota"] .mini-difficulties { grid-column: 1 / -1; grid-row: 4; }
+  .mini-detail[data-mini="sota"] .mini-start { grid-column: 1 / -1; grid-row: 5; }
+}
+
 .mini-session.is-arcade {
   grid-template-rows: auto minmax(0, 1fr);
 }

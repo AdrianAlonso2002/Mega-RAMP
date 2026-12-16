@@ -44,6 +44,9 @@ export class HUD {
 
   private bannerTimeout = 0;
   private teleportTimeout: number | null = null;
+  private teleportDeadline: number | null = null;
+  private teleportRemaining = 0;
+  private teleportSuspended = false;
 
   constructor(container: HTMLElement, callbacks: HUDCallbacks) {
     this.metrics=document.createElement("div");
@@ -201,6 +204,7 @@ export class HUD {
     this.clearTeleport();
     this.teleportEl.classList.toggle('is-rapid',rapid);
     this.teleportEl.style.display = "flex";
+    this.teleportDeadline = performance.now() + durationMs;
     this.teleportTimeout = window.setTimeout(() => {
       this.clearTeleport();
     }, durationMs);
@@ -215,6 +219,8 @@ export class HUD {
     if (this.teleportTimeout !== null) {
       clearTimeout(this.teleportTimeout);
       this.teleportTimeout = null;
+      this.teleportDeadline = null;
+      this.teleportRemaining = 0;
     }
     this.teleportEl.classList.remove('is-releasing');
     this.teleportEl.classList.add('is-holding');
@@ -229,12 +235,15 @@ export class HUD {
     if (this.teleportTimeout !== null) {
       clearTimeout(this.teleportTimeout);
       this.teleportTimeout = null;
+      this.teleportDeadline = null;
+      this.teleportRemaining = 0;
     }
     this.teleportEl.classList.remove('is-holding');
     this.teleportEl.classList.add('is-releasing');
     if (typeof this.teleportEl.style.setProperty === "function") {
       this.teleportEl.style.setProperty("--teleport-release", `${duration}ms`);
     }
+    this.teleportDeadline = performance.now() + duration + 80;
     this.teleportTimeout = window.setTimeout(() => {
       this.clearTeleport();
     }, duration + 80);
@@ -245,11 +254,39 @@ export class HUD {
       clearTimeout(this.teleportTimeout);
       this.teleportTimeout = null;
     }
+    this.teleportDeadline = null;
+    this.teleportRemaining = 0;
+    this.teleportSuspended = false;
     if (this.teleportEl) {
       this.teleportEl.style.display = "none";
       this.teleportEl.classList.remove('is-rapid');
       this.teleportEl.classList.remove('is-holding');
       this.teleportEl.classList.remove('is-releasing');
+      this.teleportEl.classList.remove('is-effects-paused');
+    }
+  }
+
+  private suspendTeleport(): void {
+    if (!this.teleportEl) return;
+    this.teleportSuspended = true;
+    this.teleportEl.classList.add('is-effects-paused');
+    if (this.teleportTimeout !== null) {
+      this.teleportRemaining = Math.max(0, (this.teleportDeadline ?? performance.now()) - performance.now());
+      clearTimeout(this.teleportTimeout);
+      this.teleportTimeout = null;
+      this.teleportDeadline = null;
+    }
+  }
+
+  private resumeTeleport(): void {
+    if (!this.teleportSuspended) return;
+    this.teleportSuspended = false;
+    this.teleportEl?.classList.remove('is-effects-paused');
+    if (this.teleportRemaining > 0 && this.teleportEl && this.teleportEl.style.display !== 'none') {
+      const remaining = this.teleportRemaining;
+      this.teleportRemaining = 0;
+      this.teleportDeadline = performance.now() + remaining;
+      this.teleportTimeout = window.setTimeout(() => this.clearTeleport(), remaining);
     }
   }
 
@@ -288,6 +325,14 @@ export class HUD {
     if (this.confettiAnimId !== null) {
       cancelAnimationFrame(this.confettiAnimId);
       this.confettiAnimId = null;
+    }
+    // Cancelling the RAF is not enough: the last bitmap would otherwise return
+    // as a frozen burst when the HUD becomes visible again after a pause.
+    const ctx = this.confettiCtx;
+    if (ctx) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, this.confettiCanvas.width, this.confettiCanvas.height);
     }
   }
 
@@ -520,14 +565,16 @@ export class HUD {
     this.root.classList.toggle("is-chrome-hidden", !visible);
   }
 
-  setVisible(visible: boolean): void {
+  setVisible(visible: boolean, preserveEffects = false): void {
     this.iconMotion.setVisible(visible);
     this.root.style.display = visible ? "block" : "none";
     if (visible) {
       this.root.classList.remove("is-chrome-hidden");
+      this.resumeTeleport();
     } else {
       this.stopConfetti();
-      this.clearTeleport();
+      if (preserveEffects) this.suspendTeleport();
+      else this.clearTeleport();
       this.updateSpeed(0, false);
       this.cannonPanel.hidden = true;
       this.cannonFire = false;

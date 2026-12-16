@@ -66,6 +66,44 @@ describe('independent stage time challenge',()=>{
     audio.note.mockClear();audio.isMuted=true;audio.playGoal(true);expect(audio.note).not.toHaveBeenCalled();
     audio.isMuted=false;audio.effectsBlocked=true;audio.playGoal(true);expect(audio.note).not.toHaveBeenCalled();
   });
+  it('suspends and resumes the goal flash with its remaining time',()=>{
+    vi.useFakeTimers();
+    try{
+      const classes=new Set<string>(),style={display:'none',setProperty:vi.fn()};
+      const classList={
+        add:(...names:string[])=>names.forEach(name=>classes.add(name)),
+        remove:(...names:string[])=>names.forEach(name=>classes.delete(name)),
+        toggle:(name:string,on?:boolean)=>{if(on===undefined)classes.has(name)?classes.delete(name):classes.add(name);else if(on)classes.add(name);else classes.delete(name);},
+      };
+      vi.stubGlobal('window',{setTimeout,clearTimeout});
+      const hud=Object.assign(Object.create(HUD.prototype),{
+        teleportEl:{style,classList},teleportTimeout:null,teleportDeadline:null,teleportRemaining:0,teleportSuspended:false,
+        root:{style:{display:'block'},classList:{remove:vi.fn()}},iconMotion:{setVisible:vi.fn()},
+        confettiAnimId:null,confettiCtx:null,updateSpeed:vi.fn(),cannonPanel:{hidden:false},cannonFire:false,
+      });
+      hud.triggerTeleport(2500,false);vi.advanceTimersByTime(1000);
+      hud.setVisible(false,true);
+      expect(classes.has('is-effects-paused')).toBe(true);expect(style.display).toBe('flex');
+      vi.advanceTimersByTime(5000);expect(style.display).toBe('flex');
+      hud.setVisible(true);
+      expect(classes.has('is-effects-paused')).toBe(false);
+      vi.advanceTimersByTime(1499);expect(style.display).toBe('flex');
+      vi.advanceTimersByTime(1);expect(style.display).toBe('none');
+    }finally{vi.useRealTimers();}
+  });
+  it('clears the frozen confetti bitmap when hiding the HUD on pause',()=>{
+    const clearRect=vi.fn(),setTransform=vi.fn(),cancel=vi.fn();
+    vi.stubGlobal('cancelAnimationFrame',cancel);
+    const hud=Object.assign(Object.create(HUD.prototype),{
+      root:{style:{display:'block'}},iconMotion:{setVisible:vi.fn()},confettiAnimId:42,
+      confettiCanvas:{width:800,height:450},confettiCtx:{clearRect,setTransform},
+      clearTeleport:vi.fn(),updateSpeed:vi.fn(),cannonPanel:{hidden:false},cannonFire:true,
+    });
+    hud.setVisible(false);
+    expect(cancel).toHaveBeenCalledWith(42);expect(hud.confettiAnimId).toBeNull();
+    expect(setTransform).toHaveBeenCalledWith(1,0,0,1,0,0);
+    expect(clearRect).toHaveBeenCalledWith(0,0,800,450);
+  });
   it.each([30,60])('keeps one finite animation at %i FPS, with extra rockets and fewer effects in reduced mode',fps=>{
     vi.spyOn(performance,'now').mockReturnValue(0);
     const run=(challenge:boolean,reduced:boolean)=>{
