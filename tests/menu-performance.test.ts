@@ -2,7 +2,8 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {CharacterPreview} from '../src/ui/CharacterPreview';
 import {FramePacer} from '../src/core/FramePacer';
 import {FrameRateMeter} from '../src/core/FrameRateMeter';
-import {OverworldMap} from '../src/ui/OverworldMap';
+import {assetUrl} from '../src/core/AssetUrl';
+import {OverworldMap,mapVideoSourceForQuality} from '../src/ui/OverworldMap';
 
 afterEach(()=>vi.unstubAllGlobals());
 
@@ -31,12 +32,41 @@ for(const quality of ['low','medium','high'])for(const effects of ['normal','red
 it(`uses the still for ${quality}/${effects}/reduced-motion=${reduceMotion} when required`,()=>{
   vi.stubGlobal('window',{matchMedia:()=>({matches:reduceMotion})});
   const map=Object.create(OverworldMap.prototype) as any;
-  const mode=vi.fn(),setPreference=vi.fn();
+  const mode=vi.fn(),source=vi.fn(),setPreference=vi.fn();
   Object.assign(map,{progression:{getGraphicsQuality:()=>quality,getVisualEffects:()=>effects,setMapAnimated:setPreference},
-    backdrop:{setMode:mode},syncAmbientPlayback:vi.fn()});
+    backdrop:{setMode:mode,setSource:source},syncAmbientPlayback:vi.fn()});
   map.setMapAnimatedMode(true);
   expect(mode).toHaveBeenLastCalledWith(quality!=='low'&&!reduceMotion);
+  expect(source).toHaveBeenLastCalledWith(quality==='low'?null:assetUrl(quality==='high'?'assets/maps/overworld_master_loop_1080.mp4':'assets/maps/overworld_master_loop_720.mp4'));
   // Automatic quality reduction must not overwrite the user's requested animation preference.
   expect(setPreference).toHaveBeenLastCalledWith(true);
   map.setMapAnimatedMode(false);expect(mode).toHaveBeenLastCalledWith(false);
+});
+
+it('maps each graphics quality to its exclusive map backdrop clip',()=>{
+  expect(mapVideoSourceForQuality('low')).toBeNull();
+  expect(mapVideoSourceForQuality('medium')).toBe(assetUrl('assets/maps/overworld_master_loop_720.mp4'));
+  expect(mapVideoSourceForQuality('high')).toBe(assetUrl('assets/maps/overworld_master_loop_1080.mp4'));
+});
+
+it('switches map backdrop clip on quality change without altering the saved preference',()=>{
+  let quality='medium';
+  vi.stubGlobal('window',{matchMedia:()=>({matches:false})});
+  const map=Object.create(OverworldMap.prototype) as any;
+  const mode=vi.fn(),source=vi.fn(),setPreference=vi.fn();
+  Object.assign(map,{progression:{getGraphicsQuality:()=>quality,isMapAnimated:()=>true,setMapAnimated:setPreference},
+    backdrop:{setMode:mode,setSource:source},syncAmbientPlayback:vi.fn()});
+  map.setMapQuality('high');
+  expect(source).toHaveBeenLastCalledWith(assetUrl('assets/maps/overworld_master_loop_1080.mp4'));
+  expect(mode).toHaveBeenLastCalledWith(true);
+  quality='low';
+  map.setMapQuality('low');
+  expect(source).toHaveBeenLastCalledWith(null);
+  expect(mode).toHaveBeenLastCalledWith(false);
+  expect(map.isAnimatedMode).toBe(false);
+  quality='medium';
+  map.setMapQuality('medium');
+  expect(source).toHaveBeenLastCalledWith(assetUrl('assets/maps/overworld_master_loop_720.mp4'));
+  expect(mode).toHaveBeenLastCalledWith(true);
+  expect(setPreference).not.toHaveBeenCalled();
 });

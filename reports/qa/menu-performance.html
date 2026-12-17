@@ -26,13 +26,14 @@ try{
   check(image.complete&&image.naturalWidth>0,'Map still is missing');
   check(ui.overworldMap.isAnimatedMode===animated,'Incorrect effective map animation mode');
   if(animated){
-    check(video.hasAttribute('src')&&video.src.includes('overworld_master_loop.mp4'),'Normal map did not attach video source');
+    const expected=quality==='high'?'overworld_master_loop_1080.mp4':'overworld_master_loop_720.mp4';
+    check(video.hasAttribute('src')&&video.src.includes(expected),'Map did not attach the clip for its quality');
     check(video.preload==='auto','Animated video is not prepared');
   }else{
     await delay(150);
     check(!video.hasAttribute('src')&&video.preload==='none'&&video.paused,'Static map still activates video');
     check(video.style.opacity==='0','Static mode exposes video');
-    check(!performance.getEntriesByType('resource').some(entry=>entry.name.includes('overworld_master_loop.mp4')),'Static map downloaded MP4');
+    check(!performance.getEntriesByType('resource').some(entry=>entry.name.includes('overworld_master_loop')),'Static map downloaded MP4');
     check(document.querySelector('.overworld-container').classList.contains('map-ambient-paused'),'Static map ambient animation not paused');
   }
   document.querySelectorAll('.cloud-transition').forEach(element=>element.remove());

@@ -73,6 +73,29 @@ describe("Collectible quality and character changes", () => {
     quality.dispose();
     item.dispose();
   });
+  it("gives the turkey dish a glossy single-material finish matched to the other prizes", () => {
+    const turkey = new CollectibleVisual("lonchas_pavo", "high");
+    const pan = new CollectibleVisual("pan", "high");
+    const mesh = turkey.children[0] as THREE.Mesh;
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    const panMaterial = (pan.children[0] as THREE.Mesh)
+      .material as THREE.MeshStandardMaterial;
+    expect(Array.isArray(mesh.material)).toBe(false);
+    expect(mesh.geometry.groups).toHaveLength(0);
+    expect(material.roughness).toBeLessThan(panMaterial.roughness);
+    expect(material.metalness).toBeGreaterThan(panMaterial.metalness);
+    turkey.dispose();
+    pan.dispose();
+  });
+  it("gives the turkey dish the same wide presence as the other prizes", () => {
+    const turkey = new CollectibleVisual("lonchas_pavo", "high");
+    const ball = new CollectibleVisual("dragon_ball", "high");
+    const radius = (item: CollectibleVisual) =>
+      (item.children[0] as THREE.Mesh).geometry.boundingSphere!.radius;
+    expect(radius(turkey)).toBeGreaterThan(radius(ball));
+    turkey.dispose();
+    ball.dispose();
+  });
   it("keeps cached model instances independent and resolves every UI alias to the same design", () => {
     const first = new CollectibleVisual("pan", "high"),
       second = new CollectibleVisual("rony", "high");

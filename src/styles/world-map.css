@@ -26,12 +26,35 @@
   position: absolute; left: 0; top: 0;
   width: var(--bird-size); height: calc(var(--bird-size) * .8);
   transform: translate(-50%, -50%) rotate(var(--bird-heading));
-  fill: #24303d; opacity: .48;
+  opacity: .5;
 }
-.overworld-container.map-ambient-paused .map-bird-orbit { animation-play-state: paused; }
+.overworld-container .map-distant-bird svg { display: block; width: 100%; height: 100%; fill: #24303d; overflow: visible; }
+.overworld-container .map-bird-flap {
+  display: block; width: 100%; height: 100%;
+  transform-origin: 50% 50%;
+  animation: map-bird-flap var(--bird-flap, 1.1s) ease-in-out var(--bird-flap-delay, 0s) infinite;
+}
+.overworld-container .map-bird-flap.is-soaring { animation-name: map-bird-soar; }
+.overworld-container.map-ambient-paused .map-bird-orbit,
+.overworld-container.map-ambient-paused .map-bird-flap { animation-play-state: paused; }
+.overworld-container.map-ambient-static .map-bird-flap { animation: none; transform: none; }
 @keyframes map-bird-circle {
   from { transform: rotate(0deg) translateX(var(--bird-radius)); }
   to { transform: rotate(360deg) translateX(var(--bird-radius)); }
+}
+/* The silhouette compresses toward its own wing line, which reads as a wing beat
+   at these sizes while staying a single composited transform per bird. */
+@keyframes map-bird-flap {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  38% { transform: translateY(calc(var(--bird-size, 12px) * -.055)) scaleY(var(--bird-flap-min, .58)); }
+  62% { transform: translateY(calc(var(--bird-size, 12px) * -.02)) scaleY(.92); }
+}
+@keyframes map-bird-soar {
+  0%, 58%, 100% { transform: translateY(0) scaleY(1); }
+  66% { transform: translateY(calc(var(--bird-size, 12px) * -.05)) scaleY(var(--bird-flap-min, .7)); }
+  73% { transform: translateY(calc(var(--bird-size, 12px) * -.012)) scaleY(.96); }
+  80% { transform: translateY(calc(var(--bird-size, 12px) * -.05)) scaleY(var(--bird-flap-min, .7)); }
+  88% { transform: translateY(0) scaleY(1); }
 }
 .overworld-container .map-video-cinema-overlay {
   position: absolute;
@@ -52,7 +75,7 @@
 .overworld-container .map-scenery { position:absolute; top:0; left:0; transform-origin:0 0; z-index:0; pointer-events:none; }
 .overworld-container .map-surface { z-index:2; }
 /* Cache the two moving layers; keep the vignette and HUD fixed in screen space. */
-.overworld-container :is(.map-surface,.map-scenery) { will-change:transform; }
+.overworld-container :is(.map-surface,.map-scenery) { will-change:transform; backface-visibility:hidden; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .hud-metrics.is-map-metrics { isolation:isolate; }
 .hud-metrics.is-map-metrics .hud-fps-badge { backdrop-filter:none; -webkit-backdrop-filter:none; background:#081728ed; }
@@ -83,7 +106,8 @@
 }
 .overworld-container .btn-map-hud svg { width: 21px; height: 21px; flex: none; }
 .overworld-container .btn-map-hud:hover:not(:disabled) { background: #294453; border-color: #e6cf9f; color: #fff3d8; box-shadow: 0 5px 18px #07172136; }
-.overworld-container .map-breadcrumb-badge { top: 22px; border: 1px solid #e4d8b83b; background: #142a37ed; box-shadow: 0 5px 18px #07172136; backdrop-filter: none; padding: 8px 20px 8px 10px; }
+.overworld-container .map-breadcrumb-badge { top: 22px; border: 1px solid #e4d8b83b; background: #142a37ed; box-shadow: 0 5px 18px #07172136; backdrop-filter: none; padding: 8px 20px 8px 10px; opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility .22s ease; }
+.overworld-container .map-breadcrumb-badge.is-visible { opacity: 1; visibility: visible; }
 .overworld-container .breadcrumb-icon { width: 43px; height: 43px; display: inline-flex; }
 .overworld-container .breadcrumb-title { font-family: Georgia, Cambria, serif; font-size: 1.3rem; font-weight: 500; color: #f2dfb5; letter-spacing: .015em; }
 .overworld-container .breadcrumb-sub { font-size: .72rem; margin-top: 4px; color: #c6d1d2; }
@@ -118,14 +142,14 @@
 .overworld-container .node-crown { color: #ffe2a0; background: #233b49; border-radius: 50%; width: 22px; height: 22px; padding: 3px; font-size: 0; filter: none; }
 .overworld-container .hub-crown svg,
 .overworld-container .node-crown svg { width: 100%; height: 100%; }
-.overworld-container .map-detail-sidebar { background: linear-gradient(155deg, #213b49fa, #122936fa); border: 1px solid #e4d8b84d; box-shadow: 0 12px 40px #07172155; backdrop-filter: blur(10px); padding: 25px; transition: transform .28s ease, opacity .24s ease; scrollbar-width: thin; scrollbar-color: #82969a #142a37; }
+.overworld-container .map-detail-sidebar { background: linear-gradient(155deg, #213b49fa, #122936fa); border: 1px solid #e4d8b84d; box-shadow: 0 12px 40px #07172155; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 25px; transition: transform .28s ease, opacity .24s ease; scrollbar-width: thin; scrollbar-color: #82969a #142a37; }
 .overworld-container .map-detail-sidebar:not(.open) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .overworld-container .sidebar-title { font-family: Georgia, Cambria, serif; font-size: 1.85rem; font-weight: 500; color: #fff1d3; padding-right: 16px; }
 .overworld-container .sidebar-badge { background: transparent !important; padding: 0; display: inline-flex; align-items: center; gap: 7px; letter-spacing: .07em; font-size: .67rem; font-weight: 600; color: #c0d4d3; margin-bottom: 12px; }
 .overworld-container .sidebar-badge .world-art-icon { width: 30px; height: 30px; }
 .overworld-container .sidebar-subtitle { color: #d8c7a0; font-size: .85rem; font-weight: 500; line-height: 1.5; }
-.overworld-container .sidebar-preview-box { border: 1px solid #e4d8b84d; box-shadow: 0 6px 18px #07172140; margin-top: 4px; aspect-ratio: 16 / 10; }
-.overworld-container .sidebar-preview-img { image-rendering: auto; filter: saturate(1.06) contrast(1.035); }
+.overworld-container .sidebar-preview-box { border: 1px solid #e4d8b84d; box-shadow: 0 6px 18px #07172140; margin-top: 4px; aspect-ratio: 16 / 10; background: #07131c; }
+.overworld-container .sidebar-preview-img { image-rendering: auto; filter: saturate(1.1) contrast(1.06) brightness(.99) sepia(.06); }
 .overworld-container .sidebar-preview-cinema-overlay {
   position: absolute;
   inset: 0;
@@ -133,9 +157,11 @@
   height: 100%;
   pointer-events: none;
   z-index: 1;
-  background: radial-gradient(ellipse at center, transparent 52%, #08132145 100%);
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 50%, #07131c73 100%),
+    linear-gradient(180deg, #0a192333 0%, transparent 30%, transparent 64%, #07131c73 100%);
   background-size: 100% 100%;
-  box-shadow: inset 0 0 16px #09142140;
+  box-shadow: inset 0 0 24px #050e1466, inset 0 0 0 1px #f4e6c21f;
 }
 .overworld-container .sidebar-description { font-size: .88rem; line-height: 1.65; color: #d9e0de; }
 .overworld-container .btn-play-map { background: linear-gradient(135deg, #efdbad, #c9ab71); color: #172f3d; border: 1px solid #efdfb5; box-shadow: 0 5px 15px #06151c40; font-weight: 800; letter-spacing: .04em; animation: none; }

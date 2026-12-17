@@ -10,6 +10,22 @@ import { SpriteTextures } from "../rendering/SpriteTextures";
 import { AudioManager } from "../audio/AudioManager";
 import type { ProgressionManager } from "../progression/ProgressionManager";
 import type { GameState } from "../game/GameState";
+import type { GraphicsQuality } from "../rendering/GraphicsQuality";
+
+const MAP_VIDEO_720 = assetUrl('/assets/maps/overworld_master_loop_720.mp4');
+const MAP_VIDEO_1080 = assetUrl('/assets/maps/overworld_master_loop_1080.mp4');
+const MAP_MAX_ZOOM = 1.6;
+// Smooth, frame-rate independent camera settling: inputs move a clamped target,
+// and the rendered camera eases toward it without overshoot or reloading layers.
+const WHEEL_ZOOM_SPEED = 0.0012;
+const WHEEL_CTRL_ZOOM_SPEED = 0.006;
+const WHEEL_GLIDE_TAU_MS = 68;
+const PINCH_GLIDE_TAU_MS = 52;
+
+/** Low quality keeps the still image; medium and high stream their matching clip only. */
+export function mapVideoSourceForQuality(quality: GraphicsQuality): string | null {
+  return quality === 'high' ? MAP_VIDEO_1080 : quality === 'medium' ? MAP_VIDEO_720 : null;
+}
 
 export interface MapLevelNode {
   id: string;
@@ -41,7 +57,6 @@ export class OverworldMap {
   private readonly sparklesLayer: HTMLElement;
   private readonly sidebarEl: HTMLElement;
   private readonly medalTotals:HTMLElement;
-  private readonly mapVideoEl: HTMLVideoElement | null;
   private readonly backdrop: MapBackdrop | null;
   private readonly eventCleanup = new AbortController();
   private isAnimatedMode = true;
@@ -77,11 +92,15 @@ export class OverworldMap {
   private panX = 0;
   private panY = 0;
   private zoom = 0.55;
+  private targetPanX = 0;
+  private targetPanY = 0;
+  private targetZoom = 0.55;
+  private glideRafId: number | null = null;
+  private glideLastTime = 0;
+  private glideTau = WHEEL_GLIDE_TAU_MS;
   private viewportWidth = 0;
   private viewportHeight = 0;
   private markerScale?: number;
-  private interacting = false;
-  private wheelIdle?: ReturnType<typeof setTimeout>;
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
   private suppressMapTapUntil = 0;
@@ -119,7 +138,6 @@ export class OverworldMap {
           <video
             id="map-bg-video"
             class="map-bg-video"
-            data-src="${assetUrl('/assets/maps/overworld_master_loop.mp4')}"
             loop
             muted
             playsinline
@@ -156,7 +174,7 @@ export class OverworldMap {
       </div>
 
       <!-- Floating World Breadcrumb Top Center -->
-      <div class="map-breadcrumb-badge" id="map-breadcrumb-badge">
+      <div class="map-breadcrumb-badge" id="map-breadcrumb-badge" aria-hidden="true">
         <span class="breadcrumb-icon" id="breadcrumb-icon">🏘️</span>
         <div class="breadcrumb-text">
           <span class="breadcrumb-title" id="breadcrumb-title">Villamanta</span>
@@ -194,8 +212,8 @@ export class OverworldMap {
     this.cloudsCtx = this.cloudsCanvas.getContext("2d")!;
     this.sparklesLayer = this.container.querySelector("#map-sparkles-layer")!;
     this.sidebarEl = this.container.querySelector("#map-detail-sidebar")!;
-    this.mapVideoEl = this.container.querySelector<HTMLVideoElement>("#map-bg-video");
-    this.backdrop = this.mapVideoEl ? new MapBackdrop(this.mapVideoEl) : null;
+    const mapVideoEl = this.container.querySelector<HTMLVideoElement>("#map-bg-video");
+    this.backdrop = mapVideoEl ? new MapBackdrop(mapVideoEl) : null;
 
     this.isAnimatedMode = this.progression.isMapAnimated();
     this.setMapAnimatedMode(this.isAnimatedMode);
@@ -213,7 +231,7 @@ export class OverworldMap {
       this.worldHubsLayer.querySelectorAll('.active-hub').forEach(el=>el.classList.remove('active-hub'));
       this.centerOnCoordinates(50,50,this.getMinZoom(),false,false);
     }
-    this.sidebarEl.classList.remove("open");
+    this.setSidebarOpen(false);
     this.startCloudAnimation();
 
     // Check if new unlocks require cloud dissipation animation
@@ -237,9 +255,9 @@ export class OverworldMap {
         return;
       }
       this.isDragging = true;
-      this.setMapInteracting(true);
       this.isOverview = false;
       this.stopCameraAnimation();
+      this.syncCameraTargets();
       this.dragStartX = e.clientX;
       this.dragStartY = e.clientY;
       this.initialPanX = this.panX;
@@ -253,31 +271,38 @@ export class OverworldMap {
       const dy = e.clientY - this.dragStartY;
       this.panX = this.initialPanX + dx;
       this.panY = this.initialPanY + dy;
+      this.clampPan();
+      this.syncCameraTargets();
       this.requestPanUpdate();
     }, { signal: this.eventCleanup.signal });
 
     window.addEventListener("mouseup", () => {
       if (this.isDragging) {
         this.isDragging = false;
-        this.setMapInteracting(false);
         this.mapCanvasWrapper.style.cursor = "grab";
+        this.clampPan();
+        this.syncCameraTargets();
       }
     }, { signal: this.eventCleanup.signal });
 
     // Anchor zoom to the moving midpoint, rather than the viewport centre.
     let lastX=0,lastY=0,lastDistance=0,touchLeft=0,touchTop=0;
     const rebaseTouch=(touches:TouchList)=>{
+      const previousMode=this.touchMode;
       if(touches.length>=2){
         const rect=this.mapCanvasWrapper.getBoundingClientRect();touchLeft=rect.left;touchTop=rect.top;
         const a=touches[0],b=touches[1];lastX=(a.clientX+b.clientX)/2;lastY=(a.clientY+b.clientY)/2;
         lastDistance=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));this.touchMode='pinch';
         this.suppressMapTapUntil=performance.now()+400;
-      }else if(touches.length===1){lastX=touches[0].clientX;lastY=touches[0].clientY;this.touchMode='drag';}
-      else this.touchMode='none';
+      }else if(touches.length===1){
+        // Commit the smoothed pinch before one remaining finger starts a 1:1 drag.
+        if(previousMode==='pinch')this.settleCameraTarget();
+        lastX=touches[0].clientX;lastY=touches[0].clientY;this.touchMode='drag';
+      }else this.touchMode='none';
       this.isDragging=false;
     };
     this.mapCanvasWrapper.addEventListener('touchstart',e=>{
-      this.stopCameraAnimation();this.isOverview=false;this.setMapInteracting(true);rebaseTouch(e.touches);
+      this.stopCameraAnimation();this.syncCameraTargets();this.isOverview=false;rebaseTouch(e.touches);
       if(e.touches.length>=2&&e.cancelable)e.preventDefault();
     },{passive:false,signal:this.eventCleanup.signal});
     window.addEventListener('touchmove',e=>{
@@ -288,60 +313,87 @@ export class OverworldMap {
       if(mode==='pinch'){
         const a=e.touches[0],b=e.touches[1],x=(a.clientX+b.clientX)/2,y=(a.clientY+b.clientY)/2;
         const distance=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));
-        const zoom=Math.max(this.getMinZoom(),Math.min(1.6,this.zoom*distance/lastDistance)),factor=zoom/this.zoom;
-        this.panX=x-touchLeft-(lastX-touchLeft-this.panX)*factor;
-        this.panY=y-touchTop-(lastY-touchTop-this.panY)*factor;
-        this.zoom=zoom;lastX=x;lastY=y;lastDistance=distance;
+        const previousZoom=this.targetZoom;
+        const zoom=Math.max(this.getMinZoom(),Math.min(MAP_MAX_ZOOM,previousZoom*distance/lastDistance)),factor=zoom/previousZoom;
+        this.targetPanX=x-touchLeft-(lastX-touchLeft-this.targetPanX)*factor;
+        this.targetPanY=y-touchTop-(lastY-touchTop-this.targetPanY)*factor;
+        this.targetZoom=zoom;
+        this.clampCameraTarget();
+        lastX=x;lastY=y;lastDistance=distance;
         this.suppressMapTapUntil=performance.now()+400;
+        this.startCameraGlide(PINCH_GLIDE_TAU_MS);
       }else if(mode==='drag'){
         const t=e.touches[0],dx=t.clientX-lastX,dy=t.clientY-lastY;
-        this.panX+=dx;this.panY+=dy;lastX=t.clientX;lastY=t.clientY;
+        this.panX+=dx;this.panY+=dy;
+        this.clampPan();
+        this.syncCameraTargets();
+        lastX=t.clientX;lastY=t.clientY;
         if(Math.hypot(dx,dy)>2)this.suppressMapTapUntil=performance.now()+400;
+        this.requestPanUpdate();
       }
-      this.clampPan();this.requestPanUpdate();
     },{passive:false,signal:this.eventCleanup.signal});
     window.addEventListener('touchend',e=>{
       if(this.touchMode==='none')return;
       if(this.touchMode==='pinch')this.suppressMapTapUntil=performance.now()+400;
       rebaseTouch(e.touches);
-      if(e.touches.length===0)this.setMapInteracting(false);
+      if(e.touches.length===0){
+        if(this.glideRafId===null){this.clampPan();this.syncCameraTargets();}
+        else this.clampCameraTarget();
+      }
     },{signal:this.eventCleanup.signal});
     window.addEventListener('touchcancel',()=>{
       this.touchMode='none';this.isDragging=false;this.suppressMapTapUntil=performance.now()+400;
-      this.setMapInteracting(false);
+      this.stopCameraGlide();
+      this.clampPan();
+      this.syncCameraTargets();
     },{signal:this.eventCleanup.signal});
     window.addEventListener('blur',()=>{
-      this.touchMode='none';this.isDragging=false;this.setMapInteracting(false);
+      const hadGesture=this.isDragging||this.touchMode!=='none'||this.glideRafId!==null;
+      const wasDragging=this.isDragging;
+      this.touchMode='none';this.isDragging=false;
+      if(wasDragging)this.mapCanvasWrapper.style.cursor='grab';
+      if(hadGesture){
+        this.stopCameraGlide();
+        this.clampPan();
+        this.syncCameraTargets();
+      }
     },{signal:this.eventCleanup.signal});
 
-    // Mouse wheel zoom
+    // Mouse wheel and precision trackpad zoom toward the cursor.
     this.mapCanvasWrapper.addEventListener(
       "wheel",
       e => {
         e.preventDefault();
         this.isOverview = false;
-        this.setMapInteracting(true);clearTimeout(this.wheelIdle);
-        this.wheelIdle=setTimeout(()=>{this.wheelIdle=undefined;if(!this.isDestroyed)this.setMapInteracting(false);},140);
-        this.stopCameraAnimation();
-        const minZ = this.getMinZoom();
-        const maxZ = 1.6;
-        const zoomDelta = e.deltaY < 0 ? 0.06 : -0.06;
-        const newZoom = Math.max(minZ, Math.min(maxZ, this.zoom + zoomDelta));
-        if (newZoom !== this.zoom) {
-          const rect = this.mapCanvasWrapper.getBoundingClientRect();
-          const mouseX = e.clientX - rect.left;
-          const mouseY = e.clientY - rect.top;
-
-          const factor = newZoom / this.zoom;
-          this.panX = mouseX - (mouseX - this.panX) * factor;
-          this.panY = mouseY - (mouseY - this.panY) * factor;
-          this.zoom = newZoom;
-
-          this.clampPan();
-          this.requestPanUpdate();
+        const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (this.viewportHeight || window.innerHeight) : 1;
+        const rawDelta = e.deltaY * unit;
+        if (!Number.isFinite(rawDelta) || rawDelta === 0) return;
+        const flightActive = this.cameraRafId !== null;
+        const glideActive = this.glideRafId !== null;
+        if (flightActive) {
+          this.stopCameraAnimation();
+          this.syncCameraTargets();
+        } else if (!glideActive) {
+          this.syncCameraTargets();
         }
+        const maxStep = e.ctrlKey ? 80 : 300;
+        const delta = Math.max(-maxStep, Math.min(maxStep, rawDelta));
+        const sensitivity = e.ctrlKey ? WHEEL_CTRL_ZOOM_SPEED : WHEEL_ZOOM_SPEED;
+        const minZ = this.getMinZoom();
+        const previousZoom = this.targetZoom;
+        const newZoom = Math.max(minZ, Math.min(MAP_MAX_ZOOM, previousZoom * Math.exp(-delta * sensitivity)));
+        if (newZoom === previousZoom) return;
+        const rect = this.mapCanvasWrapper.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const factor = newZoom / previousZoom;
+        this.targetPanX = mouseX - (mouseX - this.targetPanX) * factor;
+        this.targetPanY = mouseY - (mouseY - this.targetPanY) * factor;
+        this.targetZoom = newZoom;
+        this.clampCameraTarget();
+        this.startCameraGlide(WHEEL_GLIDE_TAU_MS);
       },
-      { passive: false }
+      { passive: false, signal: this.eventCleanup.signal }
     );
 
     this.container.querySelector("#btn-map-back")?.addEventListener("click", () => {
@@ -349,32 +401,56 @@ export class OverworldMap {
     });
 
     this.container.querySelector("#btn-close-sidebar")?.addEventListener("click", () => {
-      this.sidebarEl.classList.remove("open");
+      this.setSidebarOpen(false);
     });
 
     window.addEventListener("resize", this.onWindowResize, { signal: this.eventCleanup.signal });
   }
 
+  /** Opens or closes the level detail panel and its matching breadcrumb badge. */
+  private setSidebarOpen(open: boolean): void {
+    this.sidebarEl.classList.toggle("open", open);
+    const badge = this.container.querySelector<HTMLElement>("#map-breadcrumb-badge");
+    if (!badge) return;
+    badge.classList.toggle("is-visible", open);
+    badge.setAttribute("aria-hidden", String(!open));
+  }
+
   setMapAnimatedMode(animated: boolean): void {
-    this.isAnimatedMode = animated && this.progression.getGraphicsQuality()!=='low'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.progression.setMapAnimated(animated);
+    this.applyBackdrop(animated);
+  }
+
+  /** Re-selects the quality clip when graphics quality changes while the map stays open. */
+  setMapQuality(quality: GraphicsQuality): void {
+    this.applyBackdrop(this.progression.isMapAnimated(), quality);
+  }
+
+  private applyBackdrop(animatedPreference: boolean, quality = this.progression.getGraphicsQuality()): void {
+    this.isAnimatedMode = animatedPreference && quality !== 'low'
+      && !this.prefersReducedMotion();
+    this.backdrop?.setSource(mapVideoSourceForQuality(quality));
     this.backdrop?.setMode(this.isAnimatedMode);
     this.syncAmbientPlayback();
   }
 
   private readonly syncAmbientPlayback = (): void => {
     this.container.classList.toggle("map-ambient-static", !this.isAnimatedMode);
-    this.container.classList.toggle("map-ambient-paused", document.hidden || !this.isAnimatedMode || this.interacting);
+    // Only hidden tabs and static/reduced-motion modes pause the ambience;
+    // map gestures never pause the video or the decorative CSS animations.
+    this.container.classList.toggle("map-ambient-paused", document.hidden || !this.isAnimatedMode);
   };
-  private setMapInteracting(active:boolean):void {
-    if(this.interacting===active)return;
-    this.interacting=active;this.backdrop?.setInteracting(active);this.syncAmbientPlayback();
+
+  private prefersReducedMotion(): boolean {
+    return typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
   private readonly onWindowResize = (): void => this.resizeMap();
 
   private resizeMap(): void {
+    this.stopCameraAnimation();
     this.measureViewport();
     if(this.isOverview){this.centerOnCoordinates(50,50,this.getMinZoom(),false,false);return;}
     const minZ = this.getMinZoom();
@@ -383,6 +459,7 @@ export class OverworldMap {
     }
     this.clampPan();
     this.applyTransform();
+    this.syncCameraTargets();
   }
 
   private requestPanUpdate(): void {
@@ -404,34 +481,98 @@ export class OverworldMap {
     return Math.max((vpW + 1) / this.MAP_WIDTH, (vpH + 1) / this.MAP_HEIGHT);
   }
 
-  private clampPan(): void {
+  private clampPanAt(zoom: number, panX: number, panY: number): [number, number] {
     const vpW = this.viewportWidth || this.mapCanvasWrapper?.clientWidth || window.innerWidth;
     const vpH = this.viewportHeight || this.mapCanvasWrapper?.clientHeight || window.innerHeight;
-    const scaledW = this.MAP_WIDTH * this.zoom;
-    const scaledH = this.MAP_HEIGHT * this.zoom;
+    const scaledW = this.MAP_WIDTH * zoom;
+    const scaledH = this.MAP_HEIGHT * zoom;
 
     // Bound larger axes and centre smaller axes in the full-continent overview.
     if (scaledW <= vpW) {
-      this.panX = (vpW - scaledW) / 2;
+      panX = (vpW - scaledW) / 2;
     } else {
-      const minX = vpW - scaledW;
-      const maxX = 0;
-      this.panX = Math.min(maxX, Math.max(minX, this.panX));
+      panX = Math.min(0, Math.max(vpW - scaledW, panX));
     }
 
     if (scaledH <= vpH) {
-      this.panY = (vpH - scaledH) / 2;
+      panY = (vpH - scaledH) / 2;
     } else {
-      const minY = vpH - scaledH;
-      const maxY = 0;
-      this.panY = Math.min(maxY, Math.max(minY, this.panY));
+      panY = Math.min(0, Math.max(vpH - scaledH, panY));
     }
+    return [panX, panY];
+  }
+
+  private clampPan(): void {
+    [this.panX, this.panY] = this.clampPanAt(this.zoom, this.panX, this.panY);
+  }
+
+  private clampCameraTarget(): void {
+    [this.targetPanX, this.targetPanY] = this.clampPanAt(this.targetZoom, this.targetPanX, this.targetPanY);
+  }
+
+  private syncCameraTargets(): void {
+    this.targetPanX = this.panX;
+    this.targetPanY = this.panY;
+    this.targetZoom = this.zoom;
+  }
+
+  /** Eases the rendered camera toward the clamped target with no overshoot. */
+  private startCameraGlide(tau: number): void {
+    this.glideTau = Math.max(16, tau);
+    if (this.prefersReducedMotion()) {
+      this.settleCameraTarget();
+      return;
+    }
+    if (this.glideRafId !== null) return;
+    this.glideLastTime = 0;
+    const step = (timestamp: number) => {
+      this.glideRafId = null;
+      if (this.isDestroyed) return;
+      const now = Number.isFinite(timestamp)
+        ? timestamp
+        : (typeof performance !== 'undefined' ? performance.now() : 0);
+      const dt = this.glideLastTime > 0 ? Math.min(64, Math.max(1, now - this.glideLastTime)) : 16.67;
+      this.glideLastTime = now;
+      const alpha = 1 - Math.exp(-dt / this.glideTau);
+      this.zoom += (this.targetZoom - this.zoom) * alpha;
+      this.panX += (this.targetPanX - this.panX) * alpha;
+      this.panY += (this.targetPanY - this.panY) * alpha;
+      this.clampPan();
+      this.applyTransform();
+      const settled = Math.abs(this.targetZoom - this.zoom) < 0.0005
+        && Math.abs(this.targetPanX - this.panX) < 0.05
+        && Math.abs(this.targetPanY - this.panY) < 0.05;
+      if (settled) {
+        this.settleCameraTarget();
+        return;
+      }
+      this.glideRafId = requestAnimationFrame(step);
+    };
+    this.glideRafId = requestAnimationFrame(step);
+  }
+
+  /** Commits the current target immediately (reduced motion, gesture hand-off). */
+  private settleCameraTarget(): void {
+    this.stopCameraGlide();
+    this.clampCameraTarget();
+    this.zoom = this.targetZoom;
+    this.panX = this.targetPanX;
+    this.panY = this.targetPanY;
+    this.clampPan();
+    this.applyTransform();
+    this.syncCameraTargets();
+  }
+
+  private stopCameraGlide(): void {
+    if (this.glideRafId !== null) cancelAnimationFrame(this.glideRafId);
+    this.glideRafId = null;
+    this.glideLastTime = 0;
   }
 
   private applyTransform(): void {
-    const transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
-    this.mapSurface.style.transform = transform;
-    if(this.mapScenery)this.mapScenery.style.transform = transform;
+    const transform = `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.zoom})`;
+    if (this.mapSurface.style.transform !== transform) this.mapSurface.style.transform = transform;
+    if (this.mapScenery && this.mapScenery.style.transform !== transform) this.mapScenery.style.transform = transform;
     const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));
     // At low zoom this stays capped: do not invalidate every descendant each frame.
     if(scale!==this.markerScale){this.markerScale=scale;this.mapSurface.style.setProperty("--map-marker-scale",String(scale));}
@@ -554,7 +695,7 @@ export class OverworldMap {
     if (firstPlayable) {
       this.selectLevelNode(firstPlayable, false, openSidebar);
     } else {
-      this.sidebarEl.classList.remove("open");
+      this.setSidebarOpen(false);
     }
   }
 
@@ -706,11 +847,7 @@ export class OverworldMap {
     }
 
     this.renderSidebar(node);
-    if (openSidebar) {
-      this.sidebarEl.classList.add("open");
-    } else {
-      this.sidebarEl.classList.remove("open");
-    }
+    this.setSidebarOpen(openSidebar);
   }
 
   private initCloudAssets(): void {
@@ -1042,7 +1179,7 @@ export class OverworldMap {
 
       <!-- Preview Image Box on the Right with Cinematic Vignette -->
       <div class="sidebar-preview-box">
-        <img src="${node.image}" alt="${node.name}" class="sidebar-preview-img" />
+        <img src="${node.image}" alt="${node.name}" class="sidebar-preview-img" decoding="async" draggable="false" />
         <div class="sidebar-preview-cinema-overlay"></div>
         <div class="sidebar-preview-overlay">
           ${
@@ -1213,21 +1350,26 @@ export class OverworldMap {
     if (smooth) {
       this.animatePanTo(targetPanX, targetPanY, clampedZoom);
     } else {
+      this.stopCameraAnimation();
       this.zoom = clampedZoom;
       this.panX = targetPanX;
       this.panY = targetPanY;
       this.clampPan();
       this.applyTransform();
+      this.syncCameraTargets();
     }
   }
 
   private animatePanTo(targetX: number, targetY: number, targetZoom: number): void {
     this.stopCameraAnimation();
+    this.targetPanX = targetX;
+    this.targetPanY = targetY;
+    this.targetZoom = targetZoom;
     const startX = this.panX;
     const startY = this.panY;
     const startZ = this.zoom;
     let startTime: number | null = null;
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500;
+    const duration = this.prefersReducedMotion() ? 0 : 500;
 
     const step = (now: number) => {
       this.cameraRafId = null;
@@ -1256,6 +1398,7 @@ export class OverworldMap {
   private stopCameraAnimation(): void {
     if (this.cameraRafId !== null) cancelAnimationFrame(this.cameraRafId);
     this.cameraRafId = null;
+    this.stopCameraGlide();
   }
 
 
@@ -1414,7 +1557,6 @@ export class OverworldMap {
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
-    clearTimeout(this.wheelIdle);
     this.medalTotals.parentElement?.classList.remove("is-map-metrics");
     this.medalTotals.remove();
     this.stopCloudAnimation();
@@ -1422,16 +1564,6 @@ export class OverworldMap {
     this.stopCameraAnimation();
     if (this.panRafId !== null) cancelAnimationFrame(this.panRafId);
     this.backdrop?.destroy();
-    if (this.mapVideoEl) {
-      try {
-        this.mapVideoEl.pause();
-        this.mapVideoEl.removeAttribute('src');
-        this.mapVideoEl.querySelectorAll('source').forEach(source=>source.removeAttribute('src'));
-        this.mapVideoEl.load();
-      } catch {
-        // ignore
-      }
-    }
     if (this.unlockAnimRafId !== null) {
       cancelAnimationFrame(this.unlockAnimRafId);
       this.unlockAnimRafId = null;

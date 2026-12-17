@@ -18,6 +18,27 @@ function starShape(radius: number): THREE.Shape {
   shape.closePath();
   return shape;
 }
+function pawPrintGeometry(high: boolean): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [],
+    segments = high ? 12 : 8;
+  const disc = (x: number, y: number, sx: number, sy: number) => {
+    const g = new THREE.CircleGeometry(1, segments);
+    g.scale(sx, sy, 1);
+    g.translate(x, y, 0);
+    parts.push(g);
+  };
+  disc(0, 0, 0.038, 0.03);
+  for (const [x, y, r] of [
+    [-0.04, 0.038, 0.015],
+    [-0.014, 0.053, 0.016],
+    [0.014, 0.053, 0.016],
+    [0.04, 0.038, 0.015],
+  ])
+    disc(x, y, r, r * 1.2);
+  const merged = mergeGeometries(parts, false)!;
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
 function modelGeometry(
   kind: CollectibleKind,
   high: boolean,
@@ -176,53 +197,121 @@ function modelGeometry(
       add(g, "#bb181c");
     }
   } else if (kind === "lonchas_pavo") {
-    for (let sheet = 0; sheet < 3; sheet++) {
-      const across = high ? 12 : 8,
-        around = high ? 22 : 14,
-        vertices: number[] = [],
-        indices: number[] = [];
-      // Two connected surfaces with sealed rims: thin slices, not intersecting cylinders.
-      const layerSize = (across + 1) * (around + 1);
-      for (let side = 0; side < 2; side++) {
-      for (let u = 0; u <= across; u++)
-        for (let v = 0; v <= around; v++) {
-          const t = u / across,
-            s = v / around,
-            theta = -1.8 + s * 4.9 + .09 * Math.sin(t * Math.PI * 2 + sheet),
-            r = .15 + .035 * s + .012 * Math.sin(t * Math.PI) + side * .009,
-            edge = .9 + .1 * Math.sin(s * Math.PI);
-          vertices.push(
-            (t - 0.5) * .86 * edge,
-            Math.cos(theta) * r * .8,
-            Math.sin(theta) * r,
-          );
-          if (u && v) {
-            const n = side * layerSize + u * (around + 1) + v;
-            const face = [n - 1, n - around - 2, n, n, n - around - 2, n - around - 1];
-            indices.push(...(side ? face.reverse() : face));
-          }
-        }
+    // Deep glazed pet dish: a lathe profile keeps the wall and rim cheap and sealed.
+    const profile: [number, number][] = [
+      [0.0, 0.045],
+      [0.108, 0.043],
+      [0.236, 0.045],
+      [0.344, 0.065],
+      [0.408, 0.1],
+      [0.451, 0.15],
+      [0.473, 0.2],
+      [0.483, 0.238],
+      [0.558, 0.248],
+      [0.585, 0.232],
+      [0.58, 0.205],
+      [0.58, 0.055],
+      [0.564, 0.03],
+      [0.494, 0.008],
+      [0.387, 0.0],
+      [0.215, 0.0],
+      [0.0, 0.0],
+    ];
+    const dish = new THREE.LatheGeometry(
+      profile.map(([x, y]) => new THREE.Vector2(x, y)),
+      high ? 32 : 18,
+    );
+    add(dish, "#f2bf3e");
+    const dishColors = parts[parts.length - 1].getAttribute("color");
+    const dishPositions = parts[parts.length - 1].getAttribute("position");
+    const dishDark = new THREE.Color("#d99312"),
+      dishLight = new THREE.Color("#ffce4a");
+    for (let i = 0; i < dishColors.count; i++) {
+      color
+        .copy(dishDark)
+        .lerp(
+          dishLight,
+          THREE.MathUtils.clamp((dishPositions.getY(i) - 0.01) / 0.24, 0, 1),
+        );
+      dishColors.setXYZ(i, color.r, color.g, color.b);
+    }
+    // Deterministic scatter keeps the stamped wall identical in every cached copy.
+    const scatter = (seed: number) => {
+      const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    const paw = pawPrintGeometry(high),
+      pawCount = 12;
+    for (let i = 0; i < pawCount; i++) {
+      const angle =
+          (i / pawCount) * Math.PI * 2 + (scatter(i + 1) - 0.5) * 0.24,
+        y = 0.108 + scatter(i + 17) * 0.05,
+        scale = 0.84 + scatter(i + 53) * 0.14,
+        g = paw.clone(),
+        matrix = new THREE.Matrix4().makeRotationY(Math.PI / 2 - angle);
+      matrix.multiply(
+        new THREE.Matrix4().makeRotationZ(
+          (scatter(i + 37) - 0.5) * 0.42,
+        ),
+      );
+      matrix.scale(new THREE.Vector3(scale, scale, scale));
+      matrix.setPosition(
+        Math.cos(angle) * 0.584,
+        y,
+        Math.sin(angle) * 0.584,
+      );
+      g.applyMatrix4(matrix);
+      add(g, "#ee7d1f");
+    }
+    paw.dispose();
+    for (let sheet = 0; sheet < 4; sheet++) {
+      // Four thick, gently curled oval slices piled above the rim so it overflows.
+      const t = sheet - 1.5,
+        g = new THREE.SphereGeometry(1, high ? 16 : 10, high ? 10 : 6),
+        positions = g.getAttribute("position") as THREE.BufferAttribute,
+        phase = sheet * 1.7;
+      for (let i = 0; i < positions.count; i++) {
+        let x = positions.getX(i),
+          y = positions.getY(i),
+          z = positions.getZ(i);
+        const angle = Math.atan2(z, x),
+          radius = Math.hypot(x, z);
+        x *=
+          1 +
+          0.1 * Math.sin(3 * angle + phase) +
+          0.05 * Math.sin(5 * angle - phase);
+        z *=
+          1 +
+          0.1 * Math.sin(3 * angle + phase) +
+          0.05 * Math.sin(5 * angle - phase);
+        y += 0.22 * Math.sin(2 * angle + phase) * Math.pow(radius, 1.5);
+        positions.setXYZ(i, x, y, z);
       }
-      const rim = (a: number, b: number) => indices.push(a, b, a + layerSize, b, b + layerSize, a + layerSize);
-      for (let v = 0; v < around; v++) {
-        rim(v, v + 1);
-        rim(across * (around + 1) + v + 1, across * (around + 1) + v);
-      }
-      for (let u = 0; u < across; u++) {
-        rim((u + 1) * (around + 1), u * (around + 1));
-        rim(u * (around + 1) + around, (u + 1) * (around + 1) + around);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-      g.setIndex(indices);
       g.computeVertexNormals();
       add(
         g,
-        ['#ecc1a5', '#f4ceb3', '#f7d8bd'][sheet],
-        new THREE.Vector3((sheet - 1) * .045, (sheet - 1) * .1, (sheet - 1) * .24),
-        new THREE.Vector3(1, 1, 1),
-        new THREE.Euler(.12, (sheet - 1) * .12, (sheet - 1) * .06),
+        ["#e0967a", "#e8a488", "#d98b70", "#e39b80"][sheet],
+        new THREE.Vector3(t * 0.075, 0.135 + sheet * 0.052, t * 0.09),
+        new THREE.Vector3(0.36, 0.068, 0.24),
+        new THREE.Euler(t * 0.09, t * 0.36, t * 0.11),
       );
+      const sliceColors = parts[parts.length - 1].getAttribute("color");
+      const slicePositions = parts[parts.length - 1].getAttribute("position");
+      const sliceLight = new THREE.Color("#f8cbb4"),
+        sliceDark = new THREE.Color("#a85f4e");
+      for (let i = 0; i < sliceColors.count; i++) {
+        color
+          .copy(sliceDark)
+          .lerp(
+            sliceLight,
+            THREE.MathUtils.clamp(
+              (slicePositions.getY(i) - 0.04) / 0.32,
+              0,
+              1,
+            ),
+          );
+        sliceColors.setXYZ(i, color.r, color.g, color.b);
+      }
     }
   } else {
     add(
@@ -296,11 +385,16 @@ export class CollectibleVisual extends THREE.Group {
       this.visual = new THREE.Sprite(material);
       this.visual.scale.set(1.18, 1.18, 1);
     } else {
-      const food = this.kind === "pan" || this.kind === "lonchas_pavo";
+      const food = this.kind === "pan";
       const material = new THREE.MeshStandardMaterial({
         vertexColors: true,
-        roughness: this.kind === 'pan' ? .32 : this.kind === 'lonchas_pavo' ? .27 : .2,
-        metalness: food ? 0 : 0.15,
+        roughness:
+          this.kind === "pan"
+            ? 0.32
+            : this.kind === "lonchas_pavo"
+              ? 0.16
+              : 0.2,
+        metalness: food ? 0 : this.kind === "lonchas_pavo" ? 0.1 : 0.15,
         side: THREE.DoubleSide,
       });
       material.name = `collectible-${this.kind}`;

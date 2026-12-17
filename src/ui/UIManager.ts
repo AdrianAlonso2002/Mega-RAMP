@@ -472,8 +472,8 @@ export class UIManager {
                 c => {
                   const isSelected = c.id === activeCharId;
                   return `
-                  <div class="char-card ${isSelected ? "selected" : ""}" data-char="${c.id}" style="--char-color: ${c.themeColor}">
-                    <div class="char-header" style="background: ${c.themeColor}; display: flex; align-items: center; justify-content: center; position: relative;">
+                  <div class="char-card ${isSelected ? "selected" : ""}" data-char="${c.id}" style="--char-color: ${c.themeColor}; --char-dark: ${c.darkColor}">
+                    <div class="char-header">
                       <div class="char-canvas-slot" data-slot="${c.id}"></div>
                     </div>
                     <div class="char-body">
@@ -1273,6 +1273,7 @@ export class UIManager {
     this.root.querySelector("#select-graphics-quality")?.addEventListener("change", e => {
       const q = (e.target as HTMLSelectElement).value as "low" | "medium" | "high";
       this.progression.setGraphicsQuality(q);
+      this.overworldMap?.setMapQuality(q);
       if (this.callbacks.onQualityChange) {
         this.callbacks.onQualityChange(q);
       }

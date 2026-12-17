@@ -3,6 +3,7 @@ export interface CharacterDefinition {
   name: string;
   description: string;
   themeColor: string;
+  darkColor: string;
 
   speed: number;
   acceleration: number;

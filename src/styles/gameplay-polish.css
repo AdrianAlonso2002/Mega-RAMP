@@ -71,7 +71,7 @@
  .char-header button{padding:7px 10px;font-size:13px;min-height:36px;}
  .char-grid-compact{gap:6px;}
  .char-name-row h3{font-size:15px;}
- .char-card{padding:6px;}
+ .char-card{padding:0;}
  .char-preview-header{padding:8px;}
  .title-shell{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;}
  .title-screen-refined{padding:12px 24px;}

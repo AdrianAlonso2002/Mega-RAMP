@@ -18,6 +18,7 @@
   min-height: 0;
 }
 .mini-hub {
+  overflow: clip;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: clamp(8px, 2vmin, 22px);
@@ -56,6 +57,8 @@
   height: 100%;
 }
 .mini-tiles {
+  grid-column: 1;
+  grid-row: 1;
   display: grid;
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: clamp(7px, 1.5vmin, 16px);
@@ -139,6 +142,8 @@
   flex-shrink: 1;
 }
 .mini-detail {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -149,6 +154,96 @@
   border-radius: 24px;
   min-height: 0;
   min-width: 0;
+}
+/* Decorative chase over the rounded card border. It is its own grid item so the
+   sprites never grow the card's scroll area; the path is measured once per size
+   in JS and every frame only animates transforms and offset-distance. */
+.mini-chase {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  display: block;
+  z-index: 2;
+  pointer-events: none;
+  --chase-duration: 14s;
+  --chase-size: clamp(24px, 5.4vmin, 46px);
+}
+.mini-chase:not([data-ready]) { display: none; }
+.mini-chase-runner {
+  position: absolute;
+  top: 0;
+  opacity: 0,9;
+  left: 0;
+  width: 0;
+  height: 0;
+  offset-path: var(--chase-path);
+  offset-distance: 0%;
+  /* Stuck to the border: the tangent keeps them facing forward all around,
+     rotated 90deg on the right side and upside down along the bottom. */
+  offset-rotate: auto;
+  animation: mini-chase-run var(--chase-duration) linear infinite;
+  animation-delay: var(--chase-delay, 0s);
+}
+.mini-chase-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--chase-size);
+  height: calc(var(--chase-size) * 0.75);
+  transform: translate(-50%, -50%);
+}
+.mini-chase-pose {
+  width: 100%;
+  height: 100%;
+  animation: mini-chase-lean 0.4s ease-in-out infinite;
+}
+.mini-chase-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 1px #00000066);
+  animation: mini-chase-bob 0.2s ease-in-out infinite;
+}
+.mini-chase .chase-limb {
+  transform-box: fill-box;
+  transform-origin: 50% 4%;
+  animation: mini-chase-stride 0.4s ease-in-out infinite;
+  animation-delay: var(--limb-delay, 0s);
+}
+.mini-chase .chase-arm {
+  animation-name: mini-chase-swing;
+}
+.mini-chase .chase-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 60%;
+  animation: mini-chase-tail 0.45s ease-in-out infinite alternate;
+}
+@keyframes mini-chase-run {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@keyframes mini-chase-lean {
+  0%, 100% { transform: rotate(2.5deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes mini-chase-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.2px); }
+}
+@keyframes mini-chase-stride {
+  0%, 100% { transform: rotate(-30deg); }
+  50% { transform: rotate(30deg); }
+}
+@keyframes mini-chase-swing {
+  0%, 100% { transform: rotate(-42deg); }
+  50% { transform: rotate(42deg); }
+}
+@keyframes mini-chase-tail {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-chase { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .mini-detail > :is(.mini-detail-title, .mini-description, .mini-records) {

@@ -12,6 +12,24 @@ const silhouettes: Record<BirdKind, string> = {
   eagle: 'M18 12 9 5 1 3 0 6 4 8 0 9 7 12 3 13 14 18 18 17 17 25 23 25 22 17 26 18 37 13 33 12 40 9 36 8 40 6 39 3 31 5 22 12 22 8 20 7 18 8Z',
 };
 
+interface FlightStyle {
+  period: number;
+  fold: number;
+  soar?: boolean;
+}
+
+// Small birds beat fast and deep; large raptors mostly glide with short flap bursts.
+const flightStyles: Record<BirdKind, FlightStyle> = {
+  swallow: { period: .62, fold: .5 },
+  pigeon: { period: .82, fold: .58 },
+  crow: { period: .94, fold: .55 },
+  owl: { period: 1.2, fold: .66 },
+  falcon: { period: 1.05, fold: .56 },
+  gull: { period: 3.6, fold: .72, soar: true },
+  stork: { period: 3.9, fold: .7, soar: true },
+  eagle: { period: 4.6, fold: .68, soar: true },
+};
+
 interface DistantBird {
   kind: BirdKind;
   dx: number;
@@ -42,7 +60,7 @@ const birdsByWorld: Record<number, DistantBird[]> = {
   ],
   5: [
     { kind: 'gull', dx: 3, dy: -2, radius: 109, seconds: 70, phase: 35, size: 12 },
-    { kind: 'stork', dx: -3, dy: 1, radius: 90, seconds: 96, phase: 8, size: 15, reverse: true },
+    { kind: 'stork', dx: -3, dy: 1, radius: 90, seconds: 96, phase: 8, size: 16, reverse: true },
   ],
   6: [
     { kind: 'crow', dx: -3, dy: 1, radius: 75, seconds: 59, phase: 4, size: 11 },
@@ -53,15 +71,30 @@ const birdsByWorld: Record<number, DistantBird[]> = {
     { kind: 'swallow', dx: 1.4, dy: -2.5, radius: 105, seconds: 56, phase: 10, size: 9 },
   ],
   8: [
-    { kind: 'eagle', dx: 2, dy: 2, radius: 118, seconds: 105, phase: 48, size: 14, reverse: true },
+    { kind: 'eagle', dx: 2, dy: 2, radius: 118, seconds: 105, phase: 48, size: 17, reverse: true },
   ],
+};
+
+const flightStyle = (kind: BirdKind, phase: number): string => {
+  const { period, fold } = flightStyles[kind];
+  const delay = -(((phase % period) + period) % period);
+  return `--bird-flap:${period}s;--bird-flap-min:${fold};--bird-flap-delay:${delay.toFixed(2)}s;`;
+};
+
+const birdMarkup = (kind: BirdKind, phase: number, layout: string): string => {
+  const { soar } = flightStyles[kind];
+  return `<span class="map-distant-bird" style="${layout}${flightStyle(kind, phase)}">
+      <span class="map-bird-flap${soar ? " is-soaring" : ""}">
+        <svg viewBox="0 0 40 32" aria-hidden="true"><path d="${silhouettes[kind]}" /></svg>
+      </span>
+    </span>`;
 };
 
 /** Fixed markup: all motion uses small CSS transforms; no timers, frame loop or textures. */
 export function mapBirdsMarkup(worlds: readonly { id: number; mapX?: number; mapY?: number }[]): string {
   const individualBirds = worlds.map(world => (birdsByWorld[world.id] ?? []).map(bird => `
     <span class="map-bird-anchor" style="left:${(world.mapX ?? 50) + bird.dx}%;top:${(world.mapY ?? 50) + bird.dy}%;--bird-radius:${bird.radius}px;--bird-period:${bird.seconds}s;--bird-phase:-${bird.phase}s;--bird-size:${bird.size}px;--bird-direction:${bird.reverse ? 'reverse' : 'normal'};--bird-heading:${bird.reverse ? '0deg' : '180deg'}">
-      <span class="map-bird-orbit"><svg class="map-distant-bird" viewBox="0 0 40 32" aria-hidden="true"><path d="${silhouettes[bird.kind]}" /></svg></span>
+      <span class="map-bird-orbit">${birdMarkup(bird.kind, bird.phase, `--bird-size:${bird.size}px;`)}</span>
     </span>`).join('')).join('');
 
   // Each flock has ONE shared orbit, so its members cannot drift apart.
@@ -77,7 +110,7 @@ export function mapBirdsMarkup(worlds: readonly { id: number; mapX?: number; map
       const side = index % 2 === 1 ? -1 : 1;
       const x = rank * side * 13 + (index === 0 ? 0 : (index % 3) - 1);
       const y = -rank * 15 - (index % 2) * 2;
-      return `<svg class="map-distant-bird" style="left:${x}px;top:${y}px;--bird-size:${8 + index % 3}px" viewBox="0 0 40 32" aria-hidden="true"><path d="${silhouettes[flock.kind]}" /></svg>`;
+      return birdMarkup(flock.kind, flock.phase + index * .31, `left:${x}px;top:${y}px;--bird-size:${8 + index % 3}px;`);
     }).join('');
     return `<span class="map-bird-anchor map-bird-flock" data-flock-size="${flock.count}" style="left:${(world.mapX ?? 50) + flock.dx}%;top:${(world.mapY ?? 50) + flock.dy}%;--bird-radius:${flock.radius}px;--bird-period:${flock.seconds}s;--bird-phase:-${flock.phase}s;--bird-direction:normal;--bird-heading:180deg"><span class="map-bird-orbit">${members}</span></span>`;
   }).join('');

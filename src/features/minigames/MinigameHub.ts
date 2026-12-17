@@ -12,6 +12,7 @@ import {
 import { MinigameSession } from "./MinigameSession";
 import { MinigameTileArt } from "./MinigameTileArt";
 import { MinigamePreviewArt } from "./MinigamePreviewArt";
+import { chaseMarkup, chasePath } from "./MiniChaseArt";
 
 export const MINI_NAMES = {
   sota: "Sota",
@@ -51,6 +52,8 @@ export class MinigameHub {
   private readonly previews = new Map<string,HTMLCanvasElement>();
   private previewResize?: ResizeObserver;
   private previewObserved?: Element;
+  private chaseResize?: ResizeObserver;
+  private chaseObserved?: Element;
   private selected: MinigameId = "sota";
   private difficulty: Difficulty = "easy";
   private session: MinigameSession | null = null;
@@ -77,7 +80,7 @@ export class MinigameHub {
   }
   private render(): void {
     if (this.destroyed) return;
-    this.root.innerHTML = `<section class="mini-hub" aria-label="Minijuegos"><header class="mini-heading"><button class="btn btn-back" data-mini-back>← Volver</button><h1>Minijuegos</h1>${menuIcon("minigames")}</header><div class="mini-hub-layout"><nav class="mini-tiles" aria-label="Elegir minijuego">${(["sota", "bombas", "buscados"] as MinigameId[]).map((id) => `<button class="mini-tile" data-mini="${id}" aria-pressed="${id === this.selected}">${tileArt(id)}<strong>${MINI_NAMES[id]}</strong></button>`).join("")}</nav><article class="mini-detail"></article></div></section>`;
+    this.root.innerHTML = `<section class="mini-hub" aria-label="Minijuegos"><header class="mini-heading"><button class="btn btn-back" data-mini-back>← Volver</button><h1>Minijuegos</h1>${menuIcon("minigames")}</header><div class="mini-hub-layout"><nav class="mini-tiles" aria-label="Elegir minijuego">${(["sota", "bombas", "buscados"] as MinigameId[]).map((id) => `<button class="mini-tile" data-mini="${id}" aria-pressed="${id === this.selected}">${tileArt(id)}<strong>${MINI_NAMES[id]}</strong></button>`).join("")}</nav><article class="mini-detail"></article>${chaseMarkup()}</div></section>`;
     this.root
       .querySelector("[data-mini-back]")!
       .addEventListener("click", this.back);
@@ -114,7 +117,36 @@ export class MinigameHub {
     detail
       .querySelector("[data-mini-start]")!
       .addEventListener("click", () => void this.start());
+    this.fitChase();
     this.portraits();
+  }
+  /** Fits the decorative chase path to the rounded card once per size. */
+  private fitChase(): void {
+    const supported =
+      typeof CSS !== "undefined" &&
+      typeof CSS.supports === "function" &&
+      CSS.supports("offset-path", 'path("M 0 0 H 1")') &&
+      CSS.supports("offset-rotate", "0deg");
+    if (!supported) return;
+    const detail = this.root.querySelector<HTMLElement>(".mini-detail");
+    const track = this.root.querySelector<HTMLElement>("[data-mini-chase]");
+    if (!detail || !track) return;
+    const paint = () => {
+      const width = detail.offsetWidth,
+        height = detail.offsetHeight;
+      if (width < 60 || height < 60) return;
+      track.style.setProperty("--chase-path", chasePath(width, height));
+      track.dataset.ready = "";
+    };
+    paint();
+    if (this.chaseObserved !== detail) {
+      this.chaseObserved = detail;
+      this.chaseResize?.disconnect();
+      if (typeof ResizeObserver !== "undefined") {
+        this.chaseResize = new ResizeObserver(paint);
+        this.chaseResize.observe(detail);
+      }
+    }
   }
   private portraits(): void {
     this.tileArt.paint(this.root);
@@ -256,6 +288,8 @@ export class MinigameHub {
     this.previewArt.destroy();
     this.previewResize?.disconnect();
     this.previewObserved=undefined;
+    this.chaseResize?.disconnect();
+    this.chaseObserved=undefined;
     this.previews.clear();
     this.session?.destroy();
     this.session = null;

@@ -17,6 +17,26 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   }
   ctx.closePath();
 }
+function paw(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = "#ee7d1f";
+  ctx.beginPath();
+  ctx.ellipse(0, 2.2, 4.2, 3.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [dx, dy, r] of [
+    [-4.4, -2.4, 1.7],
+    [-1.5, -4.2, 1.8],
+    [1.5, -4.2, 1.8],
+    [4.4, -2.4, 1.7],
+  ]) {
+    ctx.beginPath();
+    ctx.ellipse(dx, dy, r, r * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 /** One antialiased drawing shared by every menu, map badge, HUD and low-quality billboard. */
 export function drawCollectibleArt(
   ctx: CanvasRenderingContext2D,
@@ -95,55 +115,94 @@ export function drawCollectibleArt(
       break;
     }
     case "lonchas_pavo": {
-      // Exactly two thin slices, curled at the open ends, with restrained deli-meat tones.
-      for (let i = 0; i < 2; i++) {
+      // Deep yellow pet bowl with stamped orange paws and overflowing turkey.
+      const body = () => {
+        ctx.beginPath();
+        ctx.moveTo(7, 29);
+        ctx.bezierCurveTo(8, 47, 17, 55, 32, 55);
+        ctx.bezierCurveTo(47, 55, 56, 47, 57, 29);
+        ctx.closePath();
+      };
+      const wall = ctx.createLinearGradient(0, 29, 0, 55);
+      wall.addColorStop(0, "#ffd968");
+      wall.addColorStop(0.45, "#f4bd35");
+      wall.addColorStop(1, "#c98a1b");
+      ctx.fillStyle = wall;
+      body();
+      ctx.fill();
+      ctx.strokeStyle = "#b07316";
+      ctx.lineWidth = 1.2;
+      body();
+      ctx.stroke();
+      body();
+      ctx.save();
+      ctx.clip();
+      for (const [x, y, s, tilt] of [
+        [13, 37, 0.72, -0.3],
+        [23, 44, 0.8, 0.18],
+        [35, 40, 0.7, -0.12],
+        [44, 47, 0.78, 0.24],
+        [51, 36, 0.68, 0.1],
+        [30, 51, 0.66, -0.2],
+      ]) {
         ctx.save();
-        ctx.translate(i ? 35 : 28, i ? 26 : 38);
-        ctx.rotate(i ? 0.18 : -0.18);
-        const meat = ctx.createLinearGradient(0, -11, 0, 13);
-        meat.addColorStop(0, "#fff0df");
-        meat.addColorStop(0.45, "#e7b1a5");
-        meat.addColorStop(0.76, "#f6d2be");
-        meat.addColorStop(1, "#bd7e73");
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+        paw(ctx, 0, 0, s);
+        ctx.restore();
+      }
+      ctx.restore();
+      const rim = ctx.createLinearGradient(0, 20, 0, 38);
+      rim.addColorStop(0, "#fff0b8");
+      rim.addColorStop(0.5, "#ffd35c");
+      rim.addColorStop(1, "#e7a624");
+      ctx.fillStyle = rim;
+      ctx.strokeStyle = "#b07316";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(32, 29, 25, 9.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      const inside = ctx.createRadialGradient(28, 26, 1, 32, 29, 21);
+      inside.addColorStop(0, "#d89a26");
+      inside.addColorStop(0.6, "#f1bd45");
+      inside.addColorStop(1, "#ffe28c");
+      ctx.fillStyle = inside;
+      ctx.beginPath();
+      ctx.ellipse(32, 29, 19.5, 6.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let i = 0; i < 4; i++) {
+        const t = i - 1.5;
+        ctx.save();
+        ctx.translate(32 + t * 3.8, 27 - i * 3.5);
+        ctx.rotate(t * 0.15);
+        const meat = ctx.createLinearGradient(0, -12, 0, 9);
+        meat.addColorStop(0, "#fff2e5");
+        meat.addColorStop(0.42, "#f3c9b2");
+        meat.addColorStop(0.78, "#e3ab92");
+        meat.addColorStop(1, "#c98c78");
         ctx.fillStyle = meat;
-        ctx.strokeStyle = "#bd8678";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = "#b87c6c";
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.moveTo(-22, 1);
-        ctx.bezierCurveTo(-24, -13, 13, -16, 22, -5);
-        ctx.bezierCurveTo(27, 2, 18, 13, 6, 12);
-        ctx.bezierCurveTo(-5, 11, -23, 14, -22, 1);
+        ctx.moveTo(-16, 4.5);
+        ctx.bezierCurveTo(-18, -8, 9, -14, 16.5, -5.5);
+        ctx.bezierCurveTo(21, 1, 14, 8.5, 3, 8.5);
+        ctx.bezierCurveTo(-6, 8.5, -15, 10, -16, 4.5);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#a86f68";
+        ctx.strokeStyle = "#ffe7d3";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.ellipse(13, 0, 9, 8, -0.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "#ffdfc9";
-        ctx.lineWidth = 3.4;
-        ctx.beginPath();
-        ctx.ellipse(12, -0.3, 8, 7, -0.2, -2.2, 2.4);
+        ctx.ellipse(7.5, -1.8, 8, 6.2, -0.15, -2.3, 2.2);
         ctx.stroke();
-        ctx.strokeStyle = "#ce9c8b";
-        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = "rgba(255,255,255,.7)";
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(-16, -2);
-        ctx.bezierCurveTo(-9, -8, 2, -7, 10, -6);
+        ctx.moveTo(-10, -4.5);
+        ctx.bezierCurveTo(-3, -9.5, 5, -9.5, 11, -6.5);
         ctx.stroke();
-        for (let j = 0; j < 13; j++) {
-          ctx.fillStyle = j % 2 ? "#efc4b1" : "#d6a295";
-          ctx.beginPath();
-          ctx.ellipse(
-            -15 + j * 1.7,
-            -3 + Math.sin(j * 2.7) * 3,
-            0.55,
-            0.32,
-            j,
-            0,
-            Math.PI * 2,
-          );
-          ctx.fill();
-        }
         ctx.restore();
       }
       break;
