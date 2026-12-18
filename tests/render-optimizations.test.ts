@@ -31,6 +31,17 @@ describe('Bounded render work',()=>{
   expect((changed.material as THREE.MeshPhongMaterial).color.getHex()).toBe(0xff0000);
   quality.dispose();expect(Object.getOwnPropertyDescriptor(changed,'material')?.get).toBeUndefined();
  });
+ it('keeps normalized and raw vertex colours in separate batches',()=>{
+  const root=new THREE.Group(), group=new THREE.Group();
+  group.userData.levelObjectId='trees';root.add(group);
+  for(const normalized of [false,true]){
+   const geometry=new THREE.BoxGeometry();
+   geometry.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(geometry.attributes.position.count*3).fill(100),3,normalized));
+   group.add(new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({vertexColors:true})));
+  }
+  expect(instanceStaticDecorations(root,new Set(['trees']))).toBe(0);
+  disposeStageResources(root);
+ });
  it('instances identical static parts while retaining their raycast sources and releases geometry once',()=>{
   const root=new THREE.Group(),ids=new Set<string>();
   for(let i=0;i<4;i++){const group=new THREE.Group();group.userData.levelObjectId=`tree${i}`;ids.add(`tree${i}`);group.position.x=i*4;group.add(new THREE.Mesh(new THREE.BoxGeometry(1,2,1),new THREE.MeshPhongMaterial({color:0x334455})));root.add(group);}
@@ -39,6 +50,26 @@ describe('Bounded render work',()=>{
   const source=root.children[0].children[0] as THREE.Mesh;expect(source.visible).toBe(false);
   const ray=new THREE.Raycaster(new THREE.Vector3(0,5,0),new THREE.Vector3(0,-1,0));expect(ray.intersectObject(source)).not.toHaveLength(0);
   const dispose=vi.spyOn(source.geometry,'dispose');disposeStageResources(root);expect(dispose).toHaveBeenCalledOnce();
+ });
+ it('preserves local transforms and independent animated pivots',()=>{
+  const body=new THREE.Group(), head=new THREE.Group();
+  body.position.set(1,2,3);body.rotation.y=.4;body.add(head);
+  const material=new THREE.MeshStandardMaterial(), geometry=new THREE.BoxGeometry();
+  for(const parent of [body,head])for(const x of [-1,1]){
+    const mesh=new THREE.Mesh(geometry,material);mesh.position.x=x;parent.add(mesh);
+  }
+  for(const parent of [body,head])expect(instanceStaticDecorations(parent,new Set(),true)).toBe(1);
+  head.rotation.x=.6;head.position.y=2;body.updateMatrixWorld(true);
+  for(const parent of [body,head]){
+    const batch=parent.children.find(n=>n instanceof THREE.InstancedMesh) as THREE.InstancedMesh;
+    const sources=parent.children.filter(n=>n.userData.instanceSource);
+    expect(sources).toHaveLength(2);
+    sources.forEach((source,i)=>{
+      const matrix=new THREE.Matrix4();batch.getMatrixAt(i,matrix);
+      matrix.premultiply(batch.matrixWorld).elements.forEach((value,k)=>expect(value).toBeCloseTo(source.matrixWorld.elements[k],5));
+    });
+  }
+  disposeStageResources(body);
  });
  it('evicts old inactive textures while protecting live scene and preview textures',()=>{
   const cache=new SharedTextureCache(),a=new THREE.Texture(),live=new THREE.Texture(),sphere=new THREE.Texture();cache.set('old',a);cache.set('live',live);cache.set('sphere_rony',sphere);

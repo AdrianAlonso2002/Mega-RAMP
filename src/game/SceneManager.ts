@@ -84,6 +84,12 @@ export class SceneManager {
 
   private isStageCompleted = false;
   private isGameOverTriggered = false;
+  private impactTime = 0;
+  private land(position: THREE.Vector3): void {
+    this.impactTime = .16;
+    this.atmosphere.burst(position, 'land');
+  }
+
   private respawnCooldown = 0;
   private gameOverTimeoutId: number | null = null;
 
@@ -278,7 +284,7 @@ export class SceneManager {
     this.context.state.timeLimit=this.stageClock.limit;
     this.context.hud.setBombLimit(this.stageClock.limit);
     delete this.scene.userData.artPreviewData;this.artPreview=undefined;
-    this.applyWorldLighting(world,level);
+
 
     // Configure cinematic camera mode for Tram, Bus, and Padel stages (Tranvia, Tranvia2, Bus35, Bus34, La Mina, Padel3)
     const stageName = levelData?.name || "";
@@ -302,6 +308,7 @@ export class SceneManager {
       this.currentQuality
     );
     this.scene.add(this.currentLevel.group);
+    this.applyWorldLighting(world,level);
     this.currentLevel.museum?.setEffectsIntensity(this.effectsIntensity);
     this.configureStageCamera();
 
@@ -313,7 +320,7 @@ export class SceneManager {
       this.context.progression.getBallFinish()
     );
     this.scene.add(this.player.object);
-    this.player.onLand=position=>this.atmosphere.burst(position,'land');
+    this.player.onLand=position=>this.land(position);
     this.warmGoalTextures(charDef);
 
     // 5.5. Configure nocturnal pitch-black route atmosphere (M3-N4-E9: Ruta Nocturna)
@@ -342,6 +349,7 @@ export class SceneManager {
 
   /** True while a cinematic intro or goal outro drives the camera. */
   isCinematicActive():boolean {return this.isIntroActive||this.isOutroActive;}
+  isStageIntroActive():boolean {return this.isIntroActive;}
 
   private warmGoalTextures(charDef:CharacterDefinition):void {
     // Upload the happy sprite now so the first goal frame never waits on a GPU texture upload.
@@ -417,7 +425,7 @@ export class SceneManager {
       this.context.progression.getBallFinish()
     );
     this.scene.add(this.player.object);
-    this.player.onLand=position=>this.atmosphere.burst(position,'land');
+    this.player.onLand=position=>this.land(position);
     this.warmGoalTextures(charDef);
 
     this.applyLevelEnvironment(data.world || 1, data.level || 1);
@@ -506,7 +514,7 @@ export class SceneManager {
     }
     const art=this.scene.userData.artDirection as ReturnType<typeof artDirection>|undefined;
     this.scene.userData.artDark=this.isPitchBlackMode||art?.dark===true;
-    this.visualFocus.copy(this.player?.getPosition()??this.context.camera.object.position);
+    this.visualFocus.copy((preview ? this.scene.userData.artPreviewRoot?.userData.orbitTarget : undefined) ?? this.player?.getPosition() ?? this.context.camera.object.position);
     if(this.context.state.screen!=="gameplay")this.speedTrail.reset();
     this.backdropEffects.update(delta);
     this.atmosphere.update(delta,this.visualFocus,this.currentLevel?.goal);
@@ -527,6 +535,12 @@ export class SceneManager {
 
     if (!this.player || !this.currentLevel) {
       return;
+    }
+
+    if (this.impactTime > 0) {
+      this.impactTime = Math.max(0, this.impactTime - delta);
+      const squash = .075 * Math.sin(Math.PI * this.impactTime / .16) * this.effectsIntensity;
+      this.player.object.scale.set(1 + squash / 2, 1 - squash, 1 + squash / 2);
     }
 
     if (this.isPitchBlackMode) {
@@ -1153,6 +1167,7 @@ export class SceneManager {
   }
 
   cleanupCurrentStage(options:{keepTeleport?:boolean}={}): void {
+    this.impactTime = 0;
     this.introClockPortal?.setOpening(0);this.introClockPortal=undefined;
     this.timeoutShown=false;
     this.context?.hud.hideTimeout();
@@ -1763,9 +1778,6 @@ export class SceneManager {
     return texture;
   }
 
-  /**
-   * Applies the texture to the skydome sphere mesh and the scene background/environment.
-   */
   private releaseTemporarySkyTexture(texture:THREE.CanvasTexture):void {
     if(this.temporarySkyTextures.delete(texture))texture.dispose();
   }
@@ -1780,7 +1792,9 @@ export class SceneManager {
       if(!hadMap)mat.needsUpdate=true;
     }
     if(previous&&previous!==texture)this.releaseTemporarySkyTexture(previous);
-    this.scene.background = this.isPitchBlackMode ? new THREE.Color(0x000000):texture;
+    // The opaque, camera-centred skydome already covers the viewport.
+    // A background texture would draw the same panorama underneath it.
+    this.scene.background = this.isPitchBlackMode ? new THREE.Color(0x000000) : null;
     this.scene.environment = !this.isPitchBlackMode&&this.currentQuality === "high" ? texture : null;
   }
 
@@ -1792,10 +1806,16 @@ export class SceneManager {
 
     const preview=this.scene.userData.artPreviewData as LevelData|undefined;
     const data=preview??(this.currentLevelData?.world===world&&this.currentLevelData.level===level ? this.currentLevelData:undefined);
-    const art=artDirection(world,level,data);this.scene.userData.artDirection=art;
+    const art=artDirection(world,level,data);
+    this.scene.userData.artDirection=art;
     this.ambientLight.color.setHex(art.sky);this.ambientLight.groundColor.setHex(art.ground);this.ambientLight.intensity=art.ambient;
     this.directionalLight.color.setHex(art.sun);this.directionalLight.intensity=art.sunIntensity;
     this.directionalLight.position.set(...art.sunOffset);this.fillLight.color.setHex(art.fill);this.fillLight.intensity=art.fillIntensity;
+    if (!art.dark && !art.interior && art.environmentEffect !== 'neon' && art.environmentEffect !== 'aurora') {
+      this.directionalLight.color.lerp(new THREE.Color(0xffdbac), .16);
+      this.fillLight.color.lerp(new THREE.Color(0x9cc9fa), .24);
+      this.fillLight.intensity *= 1.08;
+    }
     // Side fill opposite the key reveals vertical faces without lighting floors from below.
     this.fillLight.position.set(-art.sunOffset[0],art.sunOffset[1]*.32,-art.sunOffset[2]);
     this.horizonColor.value.setHex(art.horizon);this.atmosphere.configure(art,world,data,preview?this.scene.userData.artPreviewRoot:this.currentLevel?.group);this.backdropEffects.configure(art,data?.stage);this.backdropEffects.setQuality(this.currentQuality);

@@ -371,7 +371,8 @@ const stage=WORLD_03_LEVEL_03_STAGES[8];
 
   it("should verify M3-N3-E8 ('Río Los Ángeles') deep water pools, banks, and bridge arch configuration", () => {
 const stage=WORLD_03_LEVEL_03_STAGES[8];expect(stage.name).toBe('Río Los Ángeles');
-    const deep=stage.objects.find(o=>o.id==='w3s28-river-water-1')!;expect(deep.type).toBe('water');expect(deep.scale.y).toBe(20);
+    const deep=stage.objects.find(o=>o.id==='w3s28-river-water-1')!;expect(deep.type).toBe('water');expect(deep.scale.y).toBe(28);
+    expect(deep.position.y - deep.scale.y / 2).toBe(-5);
     const solid=stage.objects.find(o=>o.id==='w3s28-river-water-2')!;expect(solid.properties?.hasCollision).toBe(true);expect(solid.properties?.passable).toBe(false);
     expect(stage.objects.some(o=>o.id.startsWith('w3s28-bank1-'))).toBe(false);
     expect(stage.objects.filter(o=>o.type==='ramp'&&o.id.startsWith('obj-custom'))).toHaveLength(2);

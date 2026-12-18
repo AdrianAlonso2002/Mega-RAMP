@@ -19,6 +19,14 @@ export function getAsturiasFinish(finish: string): THREE.CanvasTexture {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  // Soft baked marbling follows the cut of each ingredient.
+  for (let band = 0; band < 12; band++) {
+    ctx.fillStyle = band % 2 ? "#ffffff13" : "#5826140c";
+    for (let x = 0; x < 128; x++) {
+      const y = band * 11 + 3 * Math.sin(x * Math.PI / 32 + band);
+      ctx.fillRect(x, y, 1, finish === "ham" ? 2 : 5);
+    }
+  }
   for (let i = 0; finish !== "parking" && i < 650; i++) {
     const x = random() * 128, y = random() * 128;
     const r = 0.45 + random() * (finish === "crumb" ? 2.6 : 1.3);
@@ -91,7 +99,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
     mesh.position.set(x, y, z);
     group.add(mesh); meshes.push(mesh);
   };
-  const wood = 0x805037, slate = 0x454e56, stone = 0xb6aa93, green = 0x3f743c;
+  const wood = 0x805037, slate = 0x454e56, stone = 0xb6aa93;
   const ivory = 0xf5eedb, iron = 0x31393d, blue = 0x2571ac, gold = 0xe9b246;
 
   switch (model.slice(9)) {
@@ -108,7 +116,10 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
         positions.push(...a, ...b, ...c);
         // Continuous altitude tint prevents alternating triangles looking like separate stones.
         for(const vertex of [a,b,c]){
-          tint.copy(moss).lerp(limestone,vertex[1]).multiplyScalar(shade);
+          const altitude = vertex[1];
+          const exposure = .08 * vertex[0] - .06 * vertex[2];
+          tint.copy(moss).lerp(limestone, THREE.MathUtils.smoothstep(altitude + exposure,.08,.84))
+            .multiplyScalar(shade * (.82 + .21 * altitude + exposure));
           colors.push(tint.r,tint.g,tint.b);
         }
       };
@@ -127,6 +138,11 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
       break;
     }
     case "cathedral":
+      for(const y of [5.4,7.9,8.65]) box(1.86,.13,2.14,1.65,y,.45,ivory);
+      for(const x of [1.32,1.98]) {
+        box(.37,1.32,.08,x,6.65,1.47,slate);
+        oval(.185,.2,.04,x,7.31,1.47,slate);
+      }
       box(5.8,5,3.2,0,2.5,0,stone);
       box(1.7,8.8,2,1.65,4.4,0.45,0xc1b69f);
       tube(0,.96,2.55,1.65,10.07,.45,slate,"y",4);
@@ -156,6 +172,11 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
       box(1.1,1.85,.12,0,.93,1.21,wood);
       for (const x of [-1.55,1.55]) box(.95,.82,.09,x,1.47,1.22,0x37565d);
       box(4.4,.13,.7,0,1.99,1.48,0x557348);
+      for(const x of [-1.55,1.55]){
+        box(.06,.84,.05,x,1.47,1.29,ivory);
+        box(1.1,.09,.19,x,1.03,1.27,wood);
+      }
+      for(let i=0;i<8;i++)box(.26,.08,.68,-2+i*.55,2.04,1.48,ivory);
       plaque("SIDRERÍA","LLAGAR ASTURIANU",0,2.63,1.23);
       break;
     case "bronze":
@@ -182,7 +203,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
       break;
     case "apple_tree":
       tube(.13,.27,2,0,1,0,wood,"y",8);
-      for (const [i,x] of [-.72,0,.72].entries()) oval(.95,1.10,.95,x,2.36+(i%2)*.46,0,green);
+      for (const [i,x] of [-.72,0,.72].entries()) oval(.95,1.10,.95,x,2.36+(i%2)*.46,0,[0x54813c,0x759843,0x47754c][i]);
       for (let i=0;i<12;i++) oval(.105,.105,.1,Math.sin(i*2.4)*1.23,2+i%4*.34,Math.cos(i*2.4)*.88,0xc74432);
       break;
     case "horreo":
@@ -190,6 +211,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
         tube(.14,.23,1.2,x,.61,z,stone,"y",4);
         tube(.33,.33,.13,x,1.27,z,stone);
       }
+      for(const y of [1.44,2.63]) box(3.56,.12,2.56,0,y,0,0x503826);
       box(3.4,1.35,2.45,0,2.05,0,wood);
       for (let i=0;i<8;i++) box(.08,1.25,.06,(i-3.5)*.4,2.05,1.25,0x543727);
       shape(new THREE.CylinderGeometry(0,2.67,1.1,4).rotateY(Math.PI/4).scale(1,1,.75),slate,0,3.1,0);
@@ -201,6 +223,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
         tube(.16,.19,.69,x,.35,0,0x54713d);
         tube(.076,.15,.16,x,.77,0,0x54713d);
         tube(.07,.075,.27,x,.96,0,0x54713d);
+        tube(.082,.083,.05,x,1.08,0,gold);
         box(.19,.22,.025,x,.39,.182,ivory);
       }
       break;
@@ -219,6 +242,10 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
     case "cow":
       oval(1.1,.66,.55,0,1.04,0,ivory);
       oval(.48,.47,.43,1.02,1.24,0,ivory);
+      for(const side of [-1,1]){
+        oval(.055,.067,.05,1.29,1.38,side*.31,iron);
+        oval(.036,.024,.036,1.61,1.16,side*.115,0x633f37);
+      }
       oval(.27,.19,.31,1.37,1.11,0,0xd99d91);
       for (const x of [-.65,.65]) for (const z of [-.34,.34]) box(.15,.64,.16,x,.35,z,slate);
       oval(.4,.45,.16,-.43,1.08,.45,0x464440);
@@ -230,6 +257,10 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
         box(.43,.24,.46,(i-3.5)*.46+(row%2)*.15,.13+row*.23,0,(i+row)%2 ? stone : 0x828478);
       break;
     case "cart":
+      for(const z of [-.59,.59]){
+        box(2.46,.17,.08,0,.91,z,0xa67642);
+        tube(.18,.18,.18,0,.55,z>0?.73:-.73,wood,"z");
+      }
       box(2.5,.24,1.25,0,.68,0,wood);
       for (const z of [-.72,.72]) tube(.54,.54,.12,0,.55,z,iron,"z");
       for (const x of [-.3,.3]) box(.11,.11,1.4,x,.65,1.09,wood);
@@ -238,6 +269,11 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
       box(1,.015,1,0,0,0,ivory);
       break;
     case "car":
+      for(const x of [-1,1]){
+        box(.48,.16,.05,x,.74,2.66,0xc5332f);
+        box(.08,.75,.16,x*1.26,1.37,-.31,iron);
+      }
+      box(1.25,.25,.07,0,.62,-2.65,iron);
       box(2.9,.68,5.3,0,.68,0,0x47717e);
       box(2.51,.77,2.83,0,1.39,-.26,0x284a58);
       box(2.64,.12,3,0,1.82,-.24,0x47717e);
@@ -292,13 +328,7 @@ export function createAsturiasModel(obj: LevelObjectData, detail = true, quality
       tube(8.4,7.5,1.2,0,1.1,0,iron,"y",32);
       tube(8.4,8.35,.15,0,1.77,0,slate,"y",32);
       box(3,1.2,8,0,1,11,iron);
-      for (let i=0;i<14;i++) {
-        const curve = new THREE.CatmullRomCurve3(Array.from({length:12},(_,j)=> {
-          const t=j/11*5.2;
-          return new THREE.Vector3(Math.cos(t+i)* (2.4+i*.28),2.06+Math.sin(t*3+i)*.065,Math.sin(t+i)*(2.4+i*.28));
-        }));
-        shape(new THREE.TubeGeometry(curve,20,.075,4), i%2 ? gold : 0xe9c371,0,0,0);
-      }
+      // The noodles share a separate visual mesh with the finish plate.
       break;
     case "mafalda":
       oval(.62,.79,.37,0,1.14,0,0xc74643);

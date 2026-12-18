@@ -104,7 +104,10 @@ function mountain(b: LondonBatch, seed: number) {
       vertices.push(...a.toArray(), ...c.toArray(), ...d.toArray());
       for (const point of [a,c,d]) {
         color.setHex(tone);
-        if(tone!==snow)color.lerp(scree,.45*point.y/height);
+        const altitude = point.y / height;
+        const exposure = (point.x - x) / radius;
+        if(tone!==snow) color.lerp(scree,.54*altitude).multiplyScalar(.8+.24*altitude+.1*exposure);
+        else color.lerp(scree, (1-altitude)*(.46-.18*exposure));
         color.toArray(colors,colors.length);
       }
     };
@@ -194,9 +197,9 @@ export function createNorwayModel(
         properties: {
           ...p,
           subType: "kyoto_path",
-          surfaceColor: p.wood ? 0x99836c : p.snow ? snow : 0xd2e5ee,
-          surfaceAltColor: p.wood ? 0x85705c : p.snow ? 0xe0edf4 : 0xbcd5e2,
-          edgeColor: ice,
+          surfaceColor: p.wood ? 0x99836c : p.snow ? 0xd3e7ed : 0xb4d5e6,
+          surfaceAltColor: p.wood ? 0x85705c : p.snow ? 0xc1dbe6 : 0xa5ccdf,
+          edgeColor: 0x52859e,
           sideColor: dark,
         },
       },
@@ -266,7 +269,7 @@ export function createNorwayModel(
       for (let i = 0; i < 4; i++) {
         const r = 2.7 - i * 0.5,
           y = 3 + i * 1.5;
-        b.add(new THREE.ConeGeometry(r, 3.5, 9), 0x35575a, v(0, y, 0));
+        b.add(new THREE.ConeGeometry(r, 3.5, 9), [0x23434b,0x2d5155,0x355e60,0x426b68][i], v(0, y, 0));
         b.add(new THREE.ConeGeometry(r * 0.88, 2.5, 9), snow, v(0, y + 0.6, 0));
       }
       break;

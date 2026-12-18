@@ -48,6 +48,7 @@ it("changes characters and finishes with live low, medium and high quality ball 
   const player = new Player(CHARACTERS[0], physics, { x: 0, y: 2, z: 0 }),
     quality = new SceneQuality(),
     root = new THREE.Group();
+  expect(player.getPosition().toArray()).toEqual([0, 2, 0]);
   root.add(player.object);
   const textures = CHARACTERS.map(() => new THREE.CanvasTexture({width:1,height:1} as HTMLCanvasElement));
   vi.mocked(SpriteTextures.getSphereTexture).mockImplementation(

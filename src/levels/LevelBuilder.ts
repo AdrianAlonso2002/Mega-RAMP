@@ -1,3 +1,5 @@
+import { finishScenery } from '../rendering/SceneryFinish';
+import { addStageInlays, stagePaintColor } from '../rendering/StageInlays';
 import {orchardCrownGeometry, palmCrownGeometry} from '../rendering/FoliageGeometry';
 import {createBusAssembly} from './world-01/BusAssembly';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
@@ -409,7 +411,8 @@ export class LevelBuilder {
       objIndex = 0
     ): THREE.Material | THREE.Material[] => {
       const propTheme = (properties?.theme as string) || "default";
-      const customColor = (properties?.customColor as string) || (properties?.color as string);
+      const baseColor = (properties?.customColor as string) || (properties?.color as string);
+      const customColor = stagePaintColor(data.id, baseColor);
       const offsetIndex = objIndex % 4;
       const finish = properties?.asturiasFinish;
       const cacheKey = `${propTheme}_${customColor || ""}_${finish ?? ""}_${isMoving ? "mov" : "sta"}_${activeQuality}_${offsetIndex}_${surfaceFamily(data.objects[objIndex]?.id??'')}`;
@@ -438,7 +441,9 @@ export class LevelBuilder {
 
       if (propTheme === "custom_color" && customColor) {
         const texture = typeof finish === "string" ? getAsturiasFinish(finish) : null;
-        const mat = makeMaterial(texture, texture ? null : customColor, isMoving ? new THREE.Color(0x222233) : new THREE.Color(0x000000), texture ? .86 : .4, texture ? 0 : .1);
+        const paint = !texture && data.world >= 1 && data.world <= 8 && typeof document !== 'undefined'
+          ? SpriteTextures.paintedSurface(data.world, data.level) : null;
+        const mat = makeMaterial(texture ?? paint, texture ? null : customColor, isMoving ? new THREE.Color(0x222233) : new THREE.Color(0x000000), texture ? .86 : .4, texture ? 0 : .1);
         if(rockingPivot&&texture)mat.polygonOffset=false;
         materialCache.set(cacheKey, mat);
         return mat;
@@ -481,7 +486,7 @@ export class LevelBuilder {
       else if (propTheme === "alicante") targetSet = SpriteTextures.getWorldBlockSet(2);
       else if (propTheme === "mesegal") targetSet = SpriteTextures.getWorldBlockSet(3);
       else if (propTheme === "era_slate") targetSet = SpriteTextures.getEraSlateBlockSet();
-      else if (propTheme === "pebbles") targetSet = SpriteTextures.getPebblesBlockSet();
+      else if (propTheme === "pebbles") targetSet = SpriteTextures.getPebblesBlockSet(data.world);
       else if (propTheme === "carabanchel") targetSet = SpriteTextures.getWorldBlockSet(4);
       else if (propTheme === "asturias") targetSet = SpriteTextures.getWorldBlockSet(5);
       else if (propTheme === "londres") targetSet = SpriteTextures.getWorldBlockSet(6);
@@ -520,8 +525,21 @@ export class LevelBuilder {
       return collider;
     };
 
+    // Only rigid scenery in profiled stages. Moving assemblies must keep their own pivot.
+    const denseStage = [1107,2208,2209,2210,2309,2403,2406,3107,3207,3210,4102,4201,4210,4302,4401,4408,6304]
+      .includes(data.world*1000+data.level*100+data.stage);
+    const slate = new Map<THREE.Material[], THREE.Mesh[]>();
+    const rigidKinds = new Set([
+      'fence','lantern','shop','market_stall','yacht','hippie_stall','shopping_carts',
+      'mercadona_shelves','supermarket_checkout','salamander_platform','a4_sheet',
+      'moss_patch','village_stones','madrid_residential_building','madrid_parked_car',
+      'madrid_recycle_bins','madrid_bus_stop','madrid_street_lamp_urban','madrid_traffic_light',
+      'membrillo_cube','tgb_burger','oxford_campus','london_christmas_tree'
+    ]);
+    const rigidIds = new Set<string>();
     const decorationBodies = new DecorationBodies(physics);
     data.objects.forEach((obj, objIdx) => {
+      const firstChild = root.children.length;
       tempEuler.set(obj.rotation.x, obj.rotation.y, obj.rotation.z, "YXZ");
       tempQuat.setFromEuler(tempEuler);
 
@@ -5095,6 +5113,39 @@ export class LevelBuilder {
           }
         }
       }
+      const kind=String(obj.properties?.subType??obj.properties?.variant);
+      for (let i=firstChild; i<root.children.length; i++) {
+        const part=root.children[i];
+        finishScenery(part,obj);
+        if(!denseStage)continue;
+        if(rigidKinds.has(kind) && !obj.properties?.movementType && obj.type!=='moving-platform'){
+          // Keep the authored footprint used by weather and scenery unchanged.
+          rigidIds.add(part.uuid);
+        }
+        if(obj.properties?.theme==='era_slate' && obj.type==='platform' &&
+           part instanceof THREE.Mesh && part.geometry.type==='BoxGeometry' && Array.isArray(part.material)){
+          const tiles=slate.get(part.material)??[];
+          tiles.push(part);
+          slate.set(part.material,tiles);
+        }
+        part.traverse(mesh=>{
+          if(!(mesh instanceof THREE.Mesh)||!Array.isArray(mesh.material)||mesh.geometry.type!=='BoxGeometry')return;
+          // Adjacent box faces share a material and contiguous index ranges.
+          const groups=mesh.geometry.groups;
+          for(let j=groups.length-1;j>0;j--){
+            const a=groups[j-1],b=groups[j];
+            if(a.start+a.count===b.start && mesh.material[a.materialIndex]===mesh.material[b.materialIndex]){
+              a.count+=b.count;groups.splice(j,1);
+            }
+          }
+        });
+        if(['bull','bike_wheel_vertical','a4_sheet','carabanchel_hooded_man','carabanchel_dog','emt_bus_34','emt_bus_35'].includes(kind) && part instanceof THREE.Group){
+          // Never combine parts across animated pivots (e.g. the bull's head).
+          part.traverse(pivot=>{
+            if(pivot instanceof THREE.Group)instanceStaticDecorations(pivot,rigidIds,true);
+          });
+        }
+      }
     });
 
     // The cinema seating is entirely static. Combine the 16 rows into one
@@ -5256,7 +5307,7 @@ export class LevelBuilder {
     // Build and seamlessly fuse all connected water / honey blocks into unified clusters
     const waterObjects = data.objects.filter(obj => (obj.type === "water" || obj.type === "honey") && obj.properties?.subType!=="asturias_sella_river");
     if (waterObjects.length > 0) {
-      this.buildWaterClusters(waterObjects, physics, root, waterBlocks, tempEuler, tempQuat, activeQuality);
+      this.buildWaterClusters(waterObjects, physics, root, waterBlocks, tempEuler, tempQuat, activeQuality, data.world === 2);
     }
 
     // Fireworks celebration for Stage 10 (Fuegos Artificiales & Banderitas)
@@ -7039,6 +7090,37 @@ export class LevelBuilder {
       for(const item of collectibles)if(item.mesh instanceof CollectibleVisual)item.mesh.setQuality(newQuality);
     };
     const staticIds=new Set(data.objects.filter(o=>o.type==='decoration'&&['tree','bush','bench','lamp','lamppost','asturias_lamp','asturias_bench','asturias_shelf'].includes(String(o.properties?.subType))).map(o=>o.id));
+    // La Era has unique world UVs. Keep every vertex and regroup only the
+    // triangle indices by material, preserving the original depth bias.
+    for(const [materials,tiles] of slate){
+      if(tiles.length<2)continue;
+      const parts=tiles.map(tile=>{
+        tile.updateMatrix();
+        return tile.geometry.clone().applyMatrix4(tile.matrix);
+      });
+      const merged=mergeGeometries(parts,false);
+      parts.forEach(part=>part.dispose());
+      if(!merged?.index)continue;
+      const indices:number[]=[];
+      for(const mat of new Set(materials)){
+        const start=indices.length;
+        let offset=0;
+        for(const tile of tiles){
+          for(const group of tile.geometry.groups){
+            if(materials[group.materialIndex??0]!==mat)continue;
+            for(let k=0;k<group.count;k++)indices.push(merged.index.getX(offset+group.start+k));
+          }
+          offset+=tile.geometry.index!.count;
+        }
+        merged.addGroup(start,indices.length-start,materials.indexOf(mat));
+      }
+      merged.setIndex(indices);
+      const batch=new THREE.Mesh(merged,materials);
+      batch.name='slate-surface';
+      root.add(batch);
+      for(const tile of tiles){tile.visible=false;tile.userData.instanceSource=true;}
+    }
+    rigidIds.forEach(id=>staticIds.add(id));
     instanceStaticDecorations(root,staticIds);
     const destroy = () => {
       norway?.destroy();
@@ -7084,10 +7166,12 @@ export class LevelBuilder {
       bigben?.reset();
       for (const p of movingPlatforms) {
         p.tramPassenger?.reset();
-        if(p.movementType === "slamming_door") { p.subMeshes!.doorPivot.rotation.y = 0; p.lastBoostTime = undefined; }
-        if(p.movementType === "padel_racket") p.lastBoostTime = undefined;
-        if(p.movementType === "mattress_bouncer") { p.bounceCount = 1; p.lastBounceTime = -10; }
-        if(p.movementType==="fan_5blades"){p.rotSpeed=0;p.lastBoostTime=undefined;p.subMeshes!.rotor.position.set(0,0,0);p.subMeshes!.rotor.quaternion.identity();}
+        // These timestamps use gameplayMoveTime, which restarts on every life.
+        p.lastBoostTime = undefined;
+        p.lastBounceTime = undefined;
+        if(p.movementType === "slamming_door") p.subMeshes!.doorPivot.rotation.y = 0;
+        if(p.movementType === "mattress_bouncer") p.bounceCount = 1;
+        if(p.movementType==="fan_5blades"){p.rotSpeed=0;p.subMeshes!.rotor.position.set(0,0,0);p.subMeshes!.rotor.quaternion.identity();}
         p.mesh.position.copy(p.basePosition);
         if (p.movementType === "tram_square") {
           tempEuler.set(0, Math.PI / 2, 0, "YXZ");
@@ -7154,6 +7238,7 @@ export class LevelBuilder {
       rockingGoalPosition = activeGoal?.position.clone();
       rockingGoalRotation = activeGoal?.quaternion?.clone();
     }
+    addStageInlays(root, data);
     kyoto?.attachCoins(collectibles);
     setQuality(currentQuality);
 
@@ -7384,10 +7469,27 @@ export class LevelBuilder {
     context?: {world:number;level:number;quality?:"low"|"medium"|"high"}
   ): { group: THREE.Group; decoration?: ActiveDecoration; meshes: THREE.Mesh[] } {
     const model=LevelBuilder.buildDecorationMesh(obj,quality,context);
+    const textured = context && context.world >= 5 && context.world <= 8 &&
+      typeof document !== 'undefined' && /_(path|tile|island|disc|pier|bridge|street|pontoon|building|column|wall|shelf|rock|peak|track)$/.test(String(obj.properties?.subType));
     const fallback=surfaceFamily(obj.id+' '+String(obj.properties?.subType??''));
     model.group.traverse(node=>{
       if(!(node instanceof THREE.Mesh))return;
       for(const material of Array.isArray(node.material)?node.material:[node.material]){
+        if (textured && context && material instanceof THREE.MeshStandardMaterial &&
+            !material.map && !material.transparent && material.emissive.getHex() === 0) {
+          const geometry = node.geometry;
+          const positions = geometry.getAttribute("position");
+          if (positions && !geometry.hasAttribute("uv")) {
+            // Continuous local projection for merged paths and vertical facades.
+            const uv = new Float32Array(positions.count * 2);
+            for (let i = 0; i < positions.count; i++) {
+              uv[2*i] = (positions.getX(i) + .43*positions.getY(i)) / 5;
+              uv[2*i+1] = (positions.getZ(i) + .76*positions.getY(i)) / 5;
+            }
+            geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+          }
+          if (positions) material.map = SpriteTextures.paintedSurface(context.world, context.level, true);
+        }
         if(material.userData.graphicsSurface)continue;
         const family=surfaceFamily(material.name);
         material.userData.graphicsSurface=family==='neutral'?fallback:family;
@@ -7491,7 +7593,7 @@ export class LevelBuilder {
           [-0.5, 2.15, 0.45],
           [0.1, 1.7, 0.85]
         ];
-        const fruitMat = makeMat(0xff5722);
+        const fruitMat = makeMat(0xe96835);
         for (const [fx, fy, fz] of fruits) {
           const fg = new THREE.SphereGeometry(0.08, 5, 4);
           fg.translate(fx, fy, fz);
@@ -7503,21 +7605,21 @@ export class LevelBuilder {
       }
 
       case "bush": {
-        const b1Geo = new THREE.SphereGeometry(0.55, 8, 6);
+        const b1Geo = new THREE.SphereGeometry(0.55, 12, 8);
         b1Geo.translate(0, 0.4, 0);
-        const b1 = new THREE.Mesh(b1Geo, makeMat(0x388e3c));
+        const b1 = new THREE.Mesh(b1Geo, makeMat(0x438554));
         group.add(b1);
         meshes.push(b1);
 
-        const b2Geo = new THREE.SphereGeometry(0.42, 7, 5);
+        const b2Geo = new THREE.SphereGeometry(0.42, 10, 7);
         b2Geo.translate(-0.38, 0.32, 0.1);
-        const b2 = new THREE.Mesh(b2Geo, makeMat(0x43a047));
+        const b2 = new THREE.Mesh(b2Geo, makeMat(0x679c4a));
         group.add(b2);
         meshes.push(b2);
 
-        const b3Geo = new THREE.SphereGeometry(0.45, 7, 5);
+        const b3Geo = new THREE.SphereGeometry(0.45, 10, 7);
         b3Geo.translate(0.38, 0.35, -0.1);
-        const b3 = new THREE.Mesh(b3Geo, makeMat(0x2e7d32));
+        const b3 = new THREE.Mesh(b3Geo, makeMat(0x356e47));
         group.add(b3);
         meshes.push(b3);
 
@@ -9717,7 +9819,10 @@ export class LevelBuilder {
         corniceMat.userData.graphicsSurface = "stone";
         const balconyIronMat = makeMat(0x212121, 0.5, 0.7);
         balconyIronMat.userData.graphicsSurface = "paintedMetal";
-        const glassMat = makeMat(0x80deea, 0.2, 0.2, 0x003344);
+        const glassMat = makeMat(rawColor === "brick" ? 0x6a9db7 : 0x91bbcc, 0.24, 0.2, 0x102736);
+        if (typeof document !== "undefined" && facadeMat instanceof THREE.MeshStandardMaterial) {
+          facadeMat.map = SpriteTextures.paintedSurface(4,1,true);
+        }
         glassMat.userData.graphicsSurface = "glass";
         const blindMat = makeMat(blindHex, 0.7, 0.05);
         blindMat.userData.graphicsSurface = "plastic";
@@ -16372,13 +16477,20 @@ static createPokemonBoosterWallMesh(
     });
     const frontBackMat = new THREE.MeshStandardMaterial({
       map: packTex,
-      metalness: 0.42,
+      metalness: 0.13,
       roughness: 0.24
     });
 
     // Box faces: [Right, Left, Top, Bottom, Front, Back]
     const materials = [foilMat, foilMat, foilMat, foilMat, frontBackMat, frontBackMat];
     const wallGeo = new THREE.BoxGeometry(width, height, depth);
+    const repeats = Math.max(1, Math.round(width / (2 * height)));
+    const uv = wallGeo.getAttribute("uv");
+    for (let i=0; i<uv.count; i++) uv.setX(i, uv.getX(i)*repeats);
+    // Consolidate the four foil faces and both printed faces.
+    wallGeo.clearGroups();
+    wallGeo.addGroup(0,24,0);
+    wallGeo.addGroup(24,12,4);
     const wallMesh = new THREE.Mesh(wallGeo, materials);
     wallMesh.position.set(0, height / 2, 0);
     group.add(wallMesh);
@@ -16769,7 +16881,8 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
     waterBlocks: ActiveWaterBlock[],
     tempEuler: THREE.Euler,
     tempQuat: THREE.Quaternion,
-    activeQuality: "low" | "medium" | "high" = "medium"
+    activeQuality: "low" | "medium" | "high" = "medium",
+    coastal = false
   ): void {
     if (waterObjects.length === 0) return;
 
@@ -16879,7 +16992,19 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
 
         const isHoney = obj.type === "honey" || obj.properties?.fluidType === "honey" || obj.properties?.theme === "honey";
         const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : waterTex;
-        const fluidColor = isHoney ? 0xf59e0b : 0xc2e4e5;
+        const fluidColor = isHoney ? 0xf59e0b : coastal ? 0x9fe5ee : 0xc2e4e5;
+        if (coastal && !isHoney && cluster.length === 1) {
+          const tint = new Float32Array(posAttr.count*3);
+          for(let k=0;k<posAttr.count;k++){
+            const x=posAttr.getX(k), z=posAttr.getZ(k);
+            const edge=isCircular ? Math.hypot(x,z)/radius : Math.max(2*Math.abs(x)/obj.scale.x,2*Math.abs(z)/obj.scale.z);
+            const foam=THREE.MathUtils.smoothstep(edge,.84,1)*(.78+.22*Math.sin(x*2+z*3));
+            tint[k*3]=.75+1.6*foam;
+            tint[k*3+1]=.94+.5*foam;
+            tint[k*3+2]=1+.32*foam;
+          }
+          surfaceGeo.setAttribute("color",new THREE.BufferAttribute(tint,3));
+        }
         const fluidBodyColor = isHoney ? 0xb45309 : 0x176575;
 
         let surfaceMat: THREE.Material;
@@ -16887,6 +17012,7 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
           surfaceMat = new THREE.MeshBasicMaterial({
             map: fluidTex,
             color: new THREE.Color(fluidColor),
+            vertexColors: surfaceGeo.hasAttribute("color"),
             transparent: true,
             opacity: isHoney ? 0.88 : 0.82,
             depthWrite: false,
@@ -16898,6 +17024,7 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
             bumpMap:isHoney ? null:fluidTex,
             bumpScale:.06,
             color: new THREE.Color(fluidColor),
+            vertexColors: surfaceGeo.hasAttribute("color"),
             shininess: isHoney ? 90 : 70,
             specular: new THREE.Color(isHoney ? 0xfff0aa : 0xffffff),
             transparent: true,
@@ -16912,6 +17039,7 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
             bumpScale:.06,
             roughnessMap: isHoney ? fluidTex:null,
             color: new THREE.Color(fluidColor),
+            vertexColors: surfaceGeo.hasAttribute("color"),
             roughness: isHoney ? 0.05 : 0.2,
             metalness: isHoney ? 0.18 : 0,
             transparent: true,
@@ -18143,6 +18271,3 @@ static createVivaGymTreadmillMesh(
   }
 
 }
-
-
-

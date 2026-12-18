@@ -128,14 +128,14 @@ function animateCowRig(mesh:THREE.Object3D,time:number,stride:number,phase:numbe
 }
 function tree(parts:Parts,x:number,y:number,z:number,scale=1):void {
   parts.cylinder(.22*scale,4.7*scale,x,y+2.35*scale,z,0x736247,"wood",7);
-  for(let j=0;j<3;j++) parts.sphere((1.9+j*.15)*scale,(2.5-j*.15)*scale,1.9*scale,x+Math.sin(j*2)*scale,y+(5+j*.7)*scale,z+Math.cos(j*2)*scale,j%2 ? 0x4e773d:0x71934a,"foliage");
+  for(let j=0;j<3;j++) parts.sphere((1.9+j*.15)*scale,(2.5-j*.15)*scale,1.9*scale,x+Math.sin(j*2)*scale,y+(5+j*.7)*scale,z+Math.cos(j*2)*scale,[0x436d45,0x668746,0x91a452][j],"foliage");
 }
 function arch(parts:Parts,x:number,y:number,z:number,width:number,height:number,color:number):void {
   parts.box(width,height-width/2,.17,x,y+(height-width/2)/2,z,color);
   parts.add(new THREE.CircleGeometry(width/2,16,0,Math.PI),color,{x,y:y+height-width/2,z});
 }
 function basilica(parts:Parts):void {
-  const pink=0xb98e80,light=0xd7b7a4,roof=0x725f59,dark=0x344847;
+  const pink=0xc98e78,light=0xe6bfaa,roof=0x604e51,dark=0x344847;
   parts.box(26,1.6,46,0,.8,-12,0xada795);
   parts.box(18,25,39,0,13.9,-12,pink);
   const gable=new THREE.Shape();gable.moveTo(-9.8,0);gable.lineTo(0,7);gable.lineTo(9.8,0);gable.closePath();
@@ -313,6 +313,7 @@ export function createCovadongaModel(obj:LevelObjectData,detail = true,quality =
     const group=new THREE.Group(),parts=new Parts();let solids:THREE.Mesh[]|undefined;
     switch(kind) {
       case "bus": {
+        for(const x of [-1.404,1.404]) parts.box(.018,.14,6.32,x,1.48,0,0x216485);
         parts.box(2.8,1.05,6.6,0,1.2,0,0x82bdd4);parts.box(2.68,1.6,6.35,0,2.47,0,0xa6d7e5);
         parts.box(2.55,.8,.08,0,2.55,-3.21,0x253f4b);parts.box(2.55,.65,.08,0,2.55,3.21,0x304f5b);
         for(const side of [-1,1]) for(let i=0;i<5;i++) parts.box(.07,.8,.82,side*1.35,2.6,-2.1+i*1.04,0x2c4b55);

@@ -39,7 +39,7 @@ export interface UICallbacks {
   onChangeBGM?: (trackId: string) => void;
   onChangeBackground?: (skyThemeId: string) => void;
   onQualityChange?: (quality: "low" | "medium" | "high") => void;
-  onCameraModeChange?: (mode:1|2)=>void;
+  onCameraModeChange?: (mode:1|2|3)=>void;
 }
 
 export class UIManager {
@@ -1014,6 +1014,7 @@ export class UIManager {
             <div class="pause-camera-switch" role="group" aria-label="Cámara">
               <button type="button" data-pause-camera="1" aria-pressed="${this.progression.getCameraMode()===1}">Cámara 1</button>
               <button type="button" data-pause-camera="2" aria-pressed="${this.progression.getCameraMode()===2}">Cámara 2</button>
+              <button type="button" data-pause-camera="3" aria-pressed="${this.progression.getCameraMode()===3}">Cámara 3</button>
             </div>
           </div>
 
@@ -1029,7 +1030,7 @@ export class UIManager {
 
     const bgmSlider = this.root.querySelector<HTMLInputElement>("#pause-slider-bgm");
     this.root.querySelectorAll<HTMLButtonElement>('[data-pause-camera]').forEach(button=>button.addEventListener('click',()=>{
-      const mode=button.dataset.pauseCamera==='2'?2:1;
+      const mode=button.dataset.pauseCamera==='3'?3:button.dataset.pauseCamera==='2'?2:1;
       this.progression.setCameraMode(mode);this.callbacks.onCameraModeChange?.(mode);
       this.root.querySelectorAll('[data-pause-camera]').forEach(option=>option.setAttribute('aria-pressed',String((option as HTMLElement).dataset.pauseCamera===String(mode))));
     }));
@@ -1149,16 +1150,11 @@ export class UIManager {
                 </select>
               </label>
             </div>
-            <label class="options-camera-row" for="select-camera-mode"><span>Cámara:</span>
-              <select id="select-camera-mode" aria-describedby="camera-1-description camera-2-description">
-                <option value="1" ${this.progression.getCameraMode()===1?'selected':''}>Cámara 1</option>
-                <option value="2" ${this.progression.getCameraMode()===2?'selected':''}>Cámara 2</option>
-              </select>
-            </label>
-          </div>
-          <div class="options-summary">
-            <div class="options-camera-note ${this.progression.getCameraMode()===1?'is-active':''}" data-camera-note="1" id="camera-1-description"><strong>Cámara 1</strong><p>Sigue tu movimiento, gira suavemente con izquierda o derecha y se aleja al ganar velocidad.</p></div>
-            <div class="options-camera-note ${this.progression.getCameraMode()===2?'is-active':''}" data-camera-note="2" id="camera-2-description"><strong>Cámara 2</strong><p>Mantiene el encuadre clásico durante el movimiento y se orienta al detenerte.</p></div>
+            <div class="options-camera-row" role="group" aria-label="Cámara">
+              ${([1,2,3] as const).map(mode => `
+                <button type="button" data-camera="${mode}" aria-pressed="${this.progression.getCameraMode() === mode}">Cámara ${mode}</button>
+              `).join('')}
+            </div>
           </div>
           <div class="options-group backup-options">
             <h3>Tu partida</h3>
@@ -1278,11 +1274,13 @@ export class UIManager {
         this.callbacks.onQualityChange(q);
       }
     });
-    this.root.querySelector('#select-camera-mode')?.addEventListener('change',e=>{
-      const mode=(e.target as HTMLSelectElement).value==='2'?2:1;this.progression.setCameraMode(mode);this.callbacks.onCameraModeChange?.(mode);
-      this.root.querySelectorAll<HTMLElement>('[data-camera-note]').forEach(note=>note.classList.toggle('is-active',note.dataset.cameraNote===String(mode)));
-    });
-
+    const cameras = this.root.querySelectorAll<HTMLButtonElement>('.options-camera-row button');
+    cameras.forEach(button => button.addEventListener('click', () => {
+      const mode = Number(button.dataset.camera) as 1 | 2 | 3;
+      this.progression.setCameraMode(mode);
+      this.callbacks.onCameraModeChange?.(mode);
+      cameras.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    }));
     this.root.querySelector("#btn-cheat-unlock")?.addEventListener("click", () => {
       if(!this.progression.isAdmin())return;
       if (this.progression.isAllUnlocked()) {

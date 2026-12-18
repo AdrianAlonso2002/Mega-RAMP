@@ -182,3 +182,21 @@
 @media (prefers-reduced-motion: reduce) {
   .overworld-container *, .overworld-container *::before, .overworld-container *::after { transition: none !important; animation: none !important; }
 }
+
+/* Region colours are shared with the route markers. */
+.overworld-container .hub-label,
+.overworld-container .node-label {
+  background: linear-gradient(150deg,#193952fa,#0a1c30fa);
+  border: 1px solid #ffffff80;
+  border-bottom: 3px solid var(--map-world-color);
+  box-shadow: 0 4px 9px #0e253956;
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+.overworld-container .hub-label-text,
+.overworld-container .node-label-title { color: #fff; font-weight: 750; letter-spacing: .01em; }
+.overworld-container .node-label-num { color: #bdf1ff; }
+.overworld-container .level-pin:is(:focus-visible,.selected,:hover) .node-label {
+  border-color: #ffe697; box-shadow: 0 0 0 3px #153755,0 6px 12px #163c5470;
+}
+.overworld-container .node-pin-body { outline: 3px solid #fff9e6; box-shadow: 0 5px 12px #12253a77; }

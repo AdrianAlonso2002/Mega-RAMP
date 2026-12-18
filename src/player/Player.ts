@@ -155,6 +155,7 @@ export class Player {
     this.object.add(this.ballMesh);
 
     // 3. Initialize Rapier Physics Body
+    this.object.position.copy(this.spawnPosition);
     this.initPhysics();
   }
 
@@ -237,6 +238,7 @@ export class Player {
 
   respawn(): void {
     this.teleportVersion++;
+    this.currentVel.set(0, 0, 0);
     this.fallHeight=-12;
     this.distanceSpriteScale=1;
     this.setVehicleMounted(false);

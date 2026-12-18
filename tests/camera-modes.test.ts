@@ -56,5 +56,16 @@ describe('Selectable chase camera and stage departure framing',()=>{
     const progression=new ProgressionManager();expect(progression.getCameraMode()).toBe(1);
     values.set('mega-ramp-camera-mode','1');expect(progression.getCameraMode()).toBe(2);
     progression.setCameraMode(1);expect(progression.getCameraMode()).toBe(1);
+    progression.setCameraMode(3);expect(new ProgressionManager().getCameraMode()).toBe(3);
+  });
+  it('raises camera 3 to reveal the landing and restores classic framing',()=>{
+    const camera=new Camera(),target=new THREE.Vector3(),velocity=new THREE.Vector3(0,-12,-8);
+    camera.setMode(3);
+    camera.snapTo(target);
+    for(let i=0;i<120;i++)camera.follow(target,velocity,1/60,[]);
+    expect(camera.object.position.y).toBeGreaterThan(6);
+    camera.setMode(2);
+    camera.snapTo(target);
+    expect(camera.object.position.y).toBeCloseTo(3.2);
   });
 });

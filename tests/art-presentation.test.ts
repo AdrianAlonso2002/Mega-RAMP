@@ -22,9 +22,9 @@ describe('Art direction and visual-only presentation',()=>{
     const cold=new THREE.Color(artDirection(5,4).sun);expect(cold.b).toBeGreaterThan(cold.r);
   });
   it('keeps indoor, dark, neon and aurora exceptions ahead of the world palette',()=>{
-    expect(artDirection(6,2).weather).toBe('none');expect(artDirection(6,2).fogDensity).toBe(0);
+    expect(artDirection(6,2).weather).toBe('motes');expect(artDirection(6,2).fogDensity).toBe(0);
     expect(artDirection(8,3,{...data,name:'Viking Museum'}).interior).toBe(false);
-    expect(artDirection(7,3).weather).toBe('none');expect(artDirection(7,1).weather).toBe('petals');
+    expect(artDirection(7,3).weather).toBe('motes');expect(artDirection(7,1).weather).toBe('petals');
     const aurora=artDirection(8,4);expect(aurora.weather).toBe('snow');expect(new THREE.Color(aurora.fill).g).toBeGreaterThan(new THREE.Color(aurora.fill).r);
     expect(artDirection(8,4,{...data,properties:{pitchBlack:true}})).toMatchObject({dark:true,weather:'none',fogDensity:0});
   });

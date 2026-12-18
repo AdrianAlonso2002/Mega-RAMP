@@ -697,10 +697,12 @@ export class Game {
     }
     if (drawScene) this.scenes.updateVisuals(delta);
 
+    const cinematic = drawScene && this.scenes.isCinematicActive();
     this.performance.update(
       frameDelta,
       fpsLimit,
-      drawScene && !this.stageLoading && !this.scenes.isCinematicActive(),
+      drawScene && !this.stageLoading && !cinematic,
+      cinematic && !this.stageLoading && this.state.screen === "gameplay" && this.scenes.isStageIntroActive(),
     );
 
     if (drawScene) this.renderer.render(this.scenes.scene, this.camera.object);

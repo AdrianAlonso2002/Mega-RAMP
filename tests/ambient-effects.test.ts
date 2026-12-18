@@ -10,7 +10,7 @@ it('gives every level an appropriate environment, with indoor and dark exception
   expect(artDirection(5,2)).toMatchObject({environmentEffect:'rain',weather:'rain'});
   expect(artDirection(5,3)).toMatchObject({environmentEffect:'rain',weather:'rain'});
   expect(artDirection(7,3).environmentEffect).toBe('neon');expect(artDirection(8,4).environmentEffect).toBe('aurora');
-  expect(artDirection(6,2)).toMatchObject({environmentEffect:'interior',weather:'none'});
+  expect(artDirection(6,2)).toMatchObject({environmentEffect:'interior',weather:'motes'});
   expect(artDirection(3,4,{id:'dark',world:3,level:4,stage:9,name:'Ruta Nocturna',spawn:{x:0,y:0,z:0},objects:[],timeLimit:60}).environmentEffect).toBe('none');
 });
 

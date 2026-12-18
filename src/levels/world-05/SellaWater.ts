@@ -88,6 +88,19 @@ export class SellaWater {
     geometry.setAttribute("riverCoord",new THREE.Float32BufferAttribute(coords,2));geometry.setAttribute("riverForward",new THREE.Float32BufferAttribute(forward,3));
     geometry.setAttribute("riverSide",new THREE.Float32BufferAttribute(sides,3));geometry.setIndex(indices);geometry.computeVertexNormals();
     geometry.setAttribute("uv",new THREE.Float32BufferAttribute(coords.map(value=>value/4),2));
+    // Edge froth follows the existing wave mesh along both banks.
+    const tint = new Float32Array(vertices.length);
+    for(let i=0;i<coords.length;i+=2){
+      const edge = Math.abs(coords[i]) * 2 / this.width;
+      const ripple = Math.sin(coords[i+1]*2.1 + coords[i]);
+      const foam = THREE.MathUtils.smoothstep(edge + .05*ripple,.79,1);
+      const k = i/2*3;
+      tint[k]=.62+.77*foam;
+      tint[k+1]=.9+.34*foam;
+      tint[k+2]=.96+.23*foam;
+    }
+    geometry.setAttribute("color",new THREE.BufferAttribute(tint,3));
+    this.material.vertexColors=true;
     this.geometry=geometry;this.baseY=Float32Array.from({length:vertices.length/3},(_,i)=>vertices[i*3+1]);
     (geometry.getAttribute("position") as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
     (geometry.getAttribute("normal") as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);

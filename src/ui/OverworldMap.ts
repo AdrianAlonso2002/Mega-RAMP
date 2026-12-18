@@ -603,6 +603,7 @@ export class OverworldMap {
       const el = document.createElement("div");
       el.className = `map-world-hub unlocked ${isCompleted ? "completed" : ""} ${isCurrentActive ? "active-hub" : ""}`;
       el.id = `hub-w${wDef.id}`;
+      el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
       el.setAttribute("role", "button");
       el.tabIndex = isSeen ? 0 : -1;
       el.setAttribute("aria-label", `Explorar ${wDef.name}`);

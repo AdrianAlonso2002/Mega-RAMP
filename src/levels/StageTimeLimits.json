@@ -536,8 +536,8 @@
   },
   "3_3_8": {
     "name": "Río Los Ángeles",
-    "seconds": 60,
-    "challengeSeconds": 20
+    "seconds": 90,
+    "challengeSeconds": 60
   },
   "3_3_9": {
     "name": "Turrón",
@@ -1099,7 +1099,7 @@
   },
   "6_2_10": {
     "name": "Night at the Museum",
-    "seconds": 80,
+    "seconds": 90,
     "challengeSeconds": 65,
     "note": "Descenso/vehículo/persecución: avance efectivo más rápido que a pie."
   },

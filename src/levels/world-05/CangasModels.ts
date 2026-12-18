@@ -270,6 +270,7 @@ export function createCangasModel(obj: LevelObjectData): Model | null {
       part(new THREE.DodecahedronGeometry(1,0).scale(2.12,.45,1.22),0xb4ad9b,0,2.09,0);
       break;
     case "kayak":
+      for(const z of [-1.3,-1.13,1.1,1.27]) box(.5,.034,.068,0,.484,z,0xffdb88);
       oval(.49,.25,2.23,0,.28,0,0xe57d35);
       oval(.27,.08,.57,0,.53,.12,0x3d4650);
       part(new THREE.CylinderGeometry(.035,.035,3.1,7).rotateZ(Math.PI/2),0xc7b898,0,.61,-.28);
@@ -310,6 +311,7 @@ export function createCangasModel(obj: LevelObjectData): Model | null {
       lines.name="air-stream";group.add(lines);break;
     }
     case "magnet": {
+      box(2.58,.065,1.8,0,.607,0,0x6491a1);
       box(2.62,.56,1.83,0,.36,0,0x315a70);
       for (const x of [-.91,.91]) box(.46,.52,.67,x,.09,0,0xcd5a49);
       const badge=Number(obj.properties?.badge ?? 0);

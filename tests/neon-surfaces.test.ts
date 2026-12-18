@@ -81,10 +81,10 @@ describe("Neon surfaces and context-sensitive rotors", () => {
     root.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       const p = node.geometry.getAttribute("position");
-      for (let i = 0; i < p.count; i += 3) {
-        const a = new THREE.Vector3().fromBufferAttribute(p, i),
-          b = new THREE.Vector3().fromBufferAttribute(p, i + 1),
-          c = new THREE.Vector3().fromBufferAttribute(p, i + 2);
+      const index = node.geometry.index;
+      const point = (i: number) => new THREE.Vector3().fromBufferAttribute(p, index?.getX(i) ?? i).applyMatrix4(node.matrixWorld);
+      for (let i = 0; i < (index?.count ?? p.count); i += 3) {
+        const a = point(i), b = point(i+1), c = point(i+2);
         if ([a, b, c].every((v) => Math.abs(v.y) < 1e-5))
           area += b.sub(a).cross(c.sub(a)).length() / 2;
       }

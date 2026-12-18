@@ -695,15 +695,15 @@ export class ProgressionManager {
   }
 
   private graphicsQualityMemory: "low" | "medium" | "high" = "medium";
-  private cameraModeMemory:1|2=1;
-  getCameraMode():1|2 {
+  private cameraModeMemory:1|2|3=1;
+  getCameraMode():1|2|3 {
     try {
-      const value=localStorage.getItem('mega-ramp-camera-mode-v2');if(value==='1'||value==='2')return value==='1'?1:2;
+      const value=localStorage.getItem('mega-ramp-camera-mode-v2');if(value==='3')return 3;if(value==='1'||value==='2')return value==='1'?1:2;
       const previous=localStorage.getItem('mega-ramp-camera-mode');return previous==='2'?1:previous==='1'?2:this.cameraModeMemory;
     }catch{return this.cameraModeMemory;}
   }
-  setCameraMode(mode:1|2):void {
-    this.cameraModeMemory=mode===2?2:1;
+  setCameraMode(mode:1|2|3):void {
+    this.cameraModeMemory=mode===3?3:mode===2?2:1;
     try{localStorage.setItem('mega-ramp-camera-mode-v2',String(this.cameraModeMemory));}catch{/* Keep the selection when browser storage is full. */}
   }
 

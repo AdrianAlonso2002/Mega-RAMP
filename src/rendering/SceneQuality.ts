@@ -48,6 +48,8 @@ export class SceneQuality {
     for(const node of this.nodes) {if(node instanceof CollectibleVisual)node.setQuality(quality);const water=node.userData.sellaWater as {setQuality?:(quality:GraphicsQuality)=>void}|undefined;water?.setQuality?.(quality);}
   }
   private track(node:THREE.Object3D):void {
+    // Hidden instance sources only serve collision rays. The batch owns the render material.
+    if(node.userData.instanceSource && !node.visible) return;
     if(this.nodes.has(node)) return;this.nodes.add(node);
     node.addEventListener('childadded',this.added);node.addEventListener('childremoved',this.removed);
     if(node instanceof CollectibleVisual)node.setQuality(this.quality);

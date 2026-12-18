@@ -11,10 +11,37 @@ export class PerformanceManager {
   private justUpgradedTimer = 0;
   private upgradeCooldown = 0;
   private wasActive = false;
+  private introFrames = 0;
+  private introElapsed = 0;
+  private introAdjusted = false;
 
   constructor(private readonly renderer: Renderer) {}
 
-  update(delta: number, limit: string = "60", active = true): void {
+  private sampleIntro(delta: number): void {
+    if (this.introAdjusted || delta <= 0 || delta > 0.25) return;
+    // Discard the first frames after compilation and the loading cover.
+    if (++this.introFrames <= 3) return;
+    this.introElapsed += delta;
+    if (this.introElapsed < 0.65 || this.introFrames < 9) return;
+    this.introAdjusted = true;
+    const fps = (this.introFrames - 3) / this.introElapsed;
+    const high = this.renderer.getQuality() === "high";
+    if (fps >= (high ? 24 : 30)) return;
+    // Pixel cost scales with area. Leave some headroom for fixed CPU costs.
+    const scale = this.renderer.getResolutionScale();
+    const factor = Math.min(Math.sqrt(fps / 36), fps / 40);
+    this.renderer.setResolutionScale(Math.max(high ? 0.9 : 0.55, scale * factor));
+  }
+
+  update(delta: number, limit: string = "60", active = true, intro = false): void {
+    if (intro) {
+      this.wasActive = false;
+      this.sampleIntro(delta);
+      return;
+    }
+    this.introFrames = 0;
+    this.introElapsed = 0;
+    this.introAdjusted = false;
     const target = limit === "30" ? 30 : 60;
     if (target !== this.target || !active || !this.wasActive) {
       this.target = target;
@@ -47,12 +74,13 @@ export class PerformanceManager {
       this.justUpgradedTimer = Math.max(0, this.justUpgradedTimer - elapsed);
     }
 
-    this.pressure = this.fps < target * 0.8 ? this.pressure + 1 : 0;
-    this.headroom = this.fps >= target * 0.96 ? this.headroom + 1 : 0;
+    const high = this.renderer.getQuality?.() === "high";
+    this.pressure = this.fps < (high ? 24 : target * 0.8) ? this.pressure + 1 : 0;
+    this.headroom = this.fps >= (high ? 28 : target * 0.96) ? this.headroom + 1 : 0;
 
     if (this.pressure >= 2) {
       const current = this.renderer.getResolutionScale();
-      this.renderer.setResolutionScale(current - 0.08);
+      this.renderer.setResolutionScale(high ? Math.max(0.9, current - 0.05) : current - 0.08);
       if (this.justUpgradedTimer > 0) {
         // Evita oscilar si el aumento reciente supero el limite de la GPU
         this.upgradeCooldown = 20;

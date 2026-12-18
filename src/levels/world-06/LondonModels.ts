@@ -18,7 +18,15 @@ class Batch {
     const geo=g.index ? g.toNonIndexed():g;geo.deleteAttribute("uv");
     if(c>=0) {
       const colour=new THREE.Color(c),values=new Float32Array(geo.getAttribute("position").count*3);
-      for(let i=0;i<values.length;i+=3) colour.toArray(values,i);
+      const normals = geo.getAttribute("normal");
+      // Bake cool bounce light into downward faces of opaque scenery.
+      for(let i=0;i<values.length;i+=3) {
+        const facing = normals && kind === "solid" && !this.characterDetail ? normals.getY(i/3) : 1;
+        const shade = .91 + .09 * facing;
+        values[i] = colour.r * shade;
+        values[i+1] = colour.g * (.94 + .06 * facing);
+        values[i+2] = colour.b * (.98 + .02 * facing);
+      }
       geo.setAttribute("color",new THREE.BufferAttribute(values,3));
     }
     const list=this.bins.get(kind)??[];list.push(geo);this.bins.set(kind,list);if(g!==geo) g.dispose();
@@ -50,7 +58,7 @@ function label(group:THREE.Group,text:string,x:number,y:number,z:number,w=3,h=.6
 function pine(b:Batch,x:number,y:number,z:number,s=1) {
   b.cylinder(.18*s,1.2*s,x,y+.6*s,z,0x68533c);
   for(let i=0;i<4;i++) {
-    b.add(new THREE.ConeGeometry((1.6-i*.29)*s,2.1*s,12),green,{x,y:y+(1.65+i*.75)*s,z});
+    b.add(new THREE.ConeGeometry((1.6-i*.29)*s,2.1*s,12),[0x224b40,0x2a5948,0x33654f,0x42755c][i],{x,y:y+(1.65+i*.75)*s,z});
     b.add(new THREE.ConeGeometry((1.25-i*.23)*s,.45*s,12),snow,{x,y:y+(2.35+i*.75)*s,z});
   }
 }
@@ -80,6 +88,11 @@ function decoration(kind:string,b:Batch,group:THREE.Group,props:Record<string,un
       b.box(1.6,.2,1.55,0,2.9,0,red);b.ball(0,3,0,.8,.25,.76,red);label(group,"TELEPHONE",0,2.65,.725,1.2,.24,"#f1e5ca","#3a3430");break;
     case "postbox":b.cylinder(.54,1.5,0,.8,0,red);b.cylinder(.63,.18,0,1.61,0,red);b.ball(0,1.72,0,.58,.16,.58,red);b.box(.58,.12,.04,0,1.25,.55,navy);label(group,"POST",0,.8,.555,.62,.28,"#b92d36");break;
     case "doubledecker":
+      b.box(2.42,.12,5.75,0,3.77,0,0xc94842);
+      for(const side of [-1,1]){
+        b.box(.035,.09,5.65,side*1.26,2.43,0,0xffe6bc);
+        b.box(.35,.15,.07,side*.87,.91,2.91,0xffefbb);
+      }
       b.box(2.5,3.5,5.8,0,2,0,red);b.box(2.3,.8,.04,0,3.03,2.93,navy);b.box(2.3,.85,.04,0,1.75,2.93,navy);
       for(const x of [-1.26,1.26]) for(let i=0;i<5;i++) for(const y of [1.75,3.05]) b.box(.04,.8,.7,x,y,-2+i,navy);
       for(const x of [-1.3,1.3]) for(const z of [-1.8,1.8]) b.add(new THREE.CylinderGeometry(.48,.48,.18,12).rotateZ(Math.PI/2),0x292e35,{x,y:.55,z});
@@ -90,9 +103,17 @@ function decoration(kind:string,b:Batch,group:THREE.Group,props:Record<string,un
       for(let i=0;i<4;i++) b.box(2.6,.1,.2,0,.75,-.4+i*.23,0x826448);
       for(let i=0;i<3;i++) b.box(2.6,.16,.13,0,1.05+i*.23,-.5,0x826448);
       for(const x of [-.95,.95]) {b.box(.12,.8,.8,x,.4,0,navy);b.box(.12,.7,.12,x,1.05,-.5,navy);}break;
-    case "terrace":house(b,0,0,0,.65);break;
+    case "terrace":
+      house(b,0,0,0,.65,0x985e51);
+      for(const y of [1.86,3.9,6.22]) b.box(4.62,.105,.17,0,y,2.31,0xd8c4a0);
+      break;
     case "taxi":b.box(2.3,1.1,4.5,0,.95,0,0x28323b);b.box(2,1.05,2.5,0,1.9,.1,0x273943);b.box(1.85,.6,.04,0,1.95,1.38,0x839ca6);b.box(.8,.2,.4,0,2.55,0,gold);for(const x of [-1.15,1.15]) for(const z of [-1.4,1.4]) b.ball(x,.45,z,.25,.45,.45,0x151c24);break;
     case "clocktower":
+      for(const y of [2,6,9,11.86]) b.box(2.85,.19,2.85,0,y,0,gold);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        b.box(.072,.09,.02,Math.cos(a)*.94,10.5+Math.sin(a)*.94,1.635,navy);
+      }
       b.box(2.5,10,2.5,0,5,0,0xc9b387);b.box(3.2,2.8,3.2,0,10.5,0,0xb39b73);
       b.add(new THREE.CircleGeometry(1.1,32),snow,{x:0,y:10.5,z:1.61});b.box(.07,.85,.05,0,10.85,1.65,navy);b.box(.7,.07,.05,.3,10.5,1.66,navy);
       b.add(new THREE.ConeGeometry(2.1,4,4).rotateY(Math.PI/4),navy,{x:0,y:13.8,z:0});b.cylinder(.08,2,0,16,0,gold);break;

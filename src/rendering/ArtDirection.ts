@@ -2,9 +2,9 @@ import {isStageEnvironmentEffect} from './EnvironmentEffect';
 import type {LevelData} from '../levels/LevelTypes';
 export type EnvironmentEffect='sunrays'|'wind'|'rain'|'snow'|'petals'|'neon'|'aurora'|'interior'|'none';
 const ENVIRONMENT_EFFECTS:readonly (readonly EnvironmentEffect[])[]=[
- ['sunrays','sunrays','sunrays','sunrays'],['sunrays','sunrays','wind','sunrays'],
- ['wind','wind','wind','wind'],['sunrays','sunrays','wind','sunrays'],
- ['wind','rain','rain','wind'],['snow','interior','snow','sunrays'],
+ ['sunrays','sunrays','sunrays','sunrays'],['sunrays','sunrays','sunrays','sunrays'],
+ ['wind','wind','wind','wind'],['sunrays','sunrays','sunrays','sunrays'],
+ ['rain','rain','rain','rain'],['snow','interior','snow','sunrays'],
  ['petals','petals','neon','neon'],['snow','wind','sunrays','aurora'],
 ];
 export interface ArtDirection {
@@ -55,6 +55,13 @@ export function artDirection(world:number,level:number,data?:LevelData|null):Art
  result.interior=(world<=6||world===7&&level<3)&&/museum|library|underground|tinieblas|great hall|bear inn|souvenir|mercadona|carrefour|alimerka|primark|mina|cine|m&s/.test(name)||world===6&&level===2;
  result.dark=Boolean(data?.properties?.pitchBlack)||name==='ruta nocturna'||world===3&&level===4&&data?.stage===9;
  if(result.interior)Object.assign(result,{sun:0xffdfbb,fill:0xa9bed7,ambient:.98,sunIntensity:.66,fillIntensity:.3,exposure:1.06,sunOffset:[16,32,10],fogDensity:0,fogClearDistance:0,hazeStrength:0,weather:'none'});
+ if(world===6 && level===2 && data) {
+   const gallery = data.stage;
+   if(gallery===3) Object.assign(result,{sun:0xffcb83,ground:0x90663c,fill:0xb6d6ef});
+   if(gallery===4) Object.assign(result,{sun:0xfff1cf,ground:0x707f95,fill:0x9ecbf5});
+   if(gallery===6) Object.assign(result,{sun:0xffd0a6,ground:0x925947,fill:0xc2c6e7});
+   if(gallery===7) Object.assign(result,{sun:0xffbd85,ground:0x694b44,fill:0xffe6c8});
+ }
  if(result.dark)Object.assign(result,{fogDensity:0,fogClearDistance:0,hazeStrength:0,weather:'none'});
  if(result.dark)result.environmentEffect='none';
  else if(result.interior)result.environmentEffect='interior';
@@ -63,6 +70,9 @@ export function artDirection(world:number,level:number,data?:LevelData|null):Art
    result.environmentEffect=data.environmentEffect;
    result.weather=data.environmentEffect==='rain'?'rain':data.environmentEffect==='snow'||data.environmentEffect==='aurora'?'snow':data.environmentEffect==='petals'?'petals':data.environmentEffect==='wind'||data.environmentEffect==='sunrays'?'motes':'none';
  }
+ if(!result.dark && !result.interior && world===4) result.weather='motes';
+ if(!result.dark && world===6 && level===2) result.weather='motes';
+ if(world===7 && result.environmentEffect==='neon') result.weather='motes';
  return result;
 }
 /** Applied once to the panorama, never to the character or playable surfaces. */
@@ -89,8 +99,8 @@ export function surfaceFamily(hint:string):SurfaceFamily {
 }
 export const SURFACE_STYLES:Record<Exclude<SurfaceFamily,'neutral'>,{roughness:number;metalness:number;reflectivity:number}>={
   ice:{roughness:.26,metalness:.025,reflectivity:.50},
-  wood:{roughness:.65,metalness:0,reflectivity:.20},stone:{roughness:.88,metalness:0,reflectivity:.095},
-  metal:{roughness:.31,metalness:.71,reflectivity:.54},paintedMetal:{roughness:.42,metalness:.22,reflectivity:.3},
+  wood:{roughness:.59,metalness:0,reflectivity:.18},stone:{roughness:.83,metalness:0,reflectivity:.085},
+  metal:{roughness:.34,metalness:.77,reflectivity:.58},paintedMetal:{roughness:.38,metalness:.18,reflectivity:.34},
   food:{roughness:.55,metalness:0,reflectivity:.19},plastic:{roughness:.36,metalness:0,reflectivity:.26},
   cloth:{roughness:.94,metalness:0,reflectivity:.08},glass:{roughness:.11,metalness:0,reflectivity:.56},liquid:{roughness:.22,metalness:0,reflectivity:.34},foliage:{roughness:.8,metalness:0,reflectivity:.12}
 };

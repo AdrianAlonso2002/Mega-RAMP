@@ -22,8 +22,6 @@ describe('progressive mattress launch', () => {
     expect(mattressBounceAllowed(0, 20)).toBe(false);
 
     const builder = readFileSync('src/levels/LevelBuilder.ts', 'utf8');
-    expect(builder).toContain('p.bounceCount = 1; p.lastBounceTime = -10');
-    expect(builder).toContain('p.movementType === "padel_racket") p.lastBoostTime = undefined');
     expect(builder).toContain('polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2');
     expect(builder).toContain('Closed, inset end caps');
   });

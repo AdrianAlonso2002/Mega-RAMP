@@ -47,15 +47,19 @@ export const BACKDROP_EFFECT_FRAGMENT=`
       float sunGlow=sunFacing*sunFacing;
       float softRays=0.6+0.4*sin(ambientSkyDirection.x*18.0+ambientSkyDirection.z*12.0+ambientSkyTime*0.07);
       float horizonRays=1.0-smoothstep(0.0,0.65,abs(backdropHeight+0.16));
-      float rayAmount=(sunGlow*0.18+horizonRays*softRays*0.16)*ambientSkyAmount;
+      float shafts=pow(softRays,4.0)*(0.6+0.4*cos(ambientSkyDirection.z*31.0+ambientSkyTime*.12));
+      float rayAmount=(sunGlow*0.18+horizonRays*(softRays*.16+shafts*.19))*ambientSkyAmount;
       diffuseColor.rgb=mix(diffuseColor.rgb,ambientSunColor,rayAmount);
     }else if(ambientSkyMode>1.5&&ambientSkyMode<2.5){
       float ribbonHeight=-0.16+0.10*sin(ambientSkyDirection.x*6.0+ambientSkyTime*0.12)+0.06*sin(ambientSkyDirection.z*8.0-ambientSkyTime*0.07);
       float ribbon=1.0-smoothstep(0.025,0.18,abs(backdropHeight-ribbonHeight));
       float outerRibbon=1.0-smoothstep(0.02,0.13,abs(backdropHeight-ribbonHeight-0.18));
-      float folds=0.65+0.35*sin(ambientSkyDirection.x*22.0+ambientSkyDirection.z*9.0+ambientSkyTime*0.16);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.08,0.72,0.42),ribbon*folds*0.48*ambientSkyAmount);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.34,0.24,0.65),outerRibbon*folds*0.24*ambientSkyAmount);
+      float phase=ambientSkyDirection.x*22.0+ambientSkyDirection.z*9.0+ambientSkyTime*0.36;
+      float folds=0.68+0.22*sin(phase)+0.1*sin(phase*4.0-ambientSkyTime*.72);
+      float rim=1.0-smoothstep(0.0,0.038,abs(backdropHeight-ribbonHeight+0.045));
+      diffuseColor.rgb+=vec3(.025,.16,.13)*rim*folds*ambientSkyAmount;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.08,0.72,0.42),ribbon*folds*0.68*ambientSkyAmount);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.34,0.24,0.65),outerRibbon*folds*0.42*ambientSkyAmount);
     }else if(ambientSkyMode>2.5){
       float neonBand=1.0-smoothstep(0.0,0.65,abs(backdropHeight+0.12));
       float neonPulse=0.9+0.1*sin(ambientSkyTime*0.3);

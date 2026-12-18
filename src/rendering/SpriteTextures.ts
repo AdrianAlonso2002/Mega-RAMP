@@ -2104,9 +2104,10 @@ export class SpriteTextures {
     if (cached) return cached;
 
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 512;
+    canvas.width = 512;
+    canvas.height = 1024;
     const ctx = canvas.getContext("2d")!;
+    ctx.scale(2, 2);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
@@ -2241,12 +2242,75 @@ export class SpriteTextures {
     // Bottom Sachet Badge: "10 CARDS / CARTAS"
     ctx.fillStyle = "#ffcb05";
     ctx.font = "900 14px 'Arial Black', sans-serif";
-    ctx.fillText("10 ADITIONAL CARDS · CARTAS", 128, 430);
+    ctx.fillText("10 CARTAS", 128, 430);
     ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
     ctx.font = "bold 11px sans-serif";
-    ctx.fillText("SUPERMERCADO CARREFOUR EXCLUSIVE", 128, 452);
+    ctx.fillText("COLECCIÓN ESPECIAL", 128, 452);
 
-    const texture = new THREE.CanvasTexture(canvas);
+    // Recompose the existing artwork for a landscape wrapper.
+    const wrap = document.createElement("canvas");
+    wrap.width = 768;
+    wrap.height = 384;
+    const foil = wrap.getContext("2d")!;
+    const ink = foil.createLinearGradient(0,0,768,384);
+    ink.addColorStop(0,p.main);
+    ink.addColorStop(.45,p.accent);
+    ink.addColorStop(1,p.main);
+    foil.fillStyle=ink;
+    foil.fillRect(0,0,768,384);
+    for(let i=0;i<28;i++){
+      const angle=i*Math.PI/14;
+      foil.fillStyle=i%2 ? "#ffffff18" : "#10132715";
+      foil.beginPath();
+      foil.moveTo(550,192);
+      foil.lineTo(550+800*Math.cos(angle),192+800*Math.sin(angle));
+      foil.lineTo(550+800*Math.cos(angle+.13),192+800*Math.sin(angle+.13));
+      foil.fill();
+    }
+    foil.save();
+    foil.beginPath();
+    foil.arc(550,192,151,0,2*Math.PI);
+    foil.clip();
+    foil.drawImage(canvas,46,290,420,420,399,41,302,302);
+    foil.restore();
+    foil.strokeStyle=p.glow;
+    foil.lineWidth=4;
+    foil.beginPath();foil.arc(550,192,145,0,2*Math.PI);foil.stroke();
+    foil.textAlign="center";
+    foil.lineJoin="round";
+    foil.font="900 64px Arial";
+    foil.strokeStyle="#102960";
+    foil.lineWidth=13;
+    foil.strokeText("POKÉMON",226,152,330);
+    foil.fillStyle="#ffdb39";
+    foil.fillText("POKÉMON",226,152,330);
+    foil.fillStyle="#12193ac9";
+    foil.fillRect(76,181,300,42);
+    foil.fillStyle="#fff";
+    foil.font="bold 22px Arial";
+    foil.fillText("TRADING CARD GAME",226,210);
+    foil.font="900 27px Arial";
+    foil.fillText(p.text,226,276);
+    foil.font="bold 17px Arial";
+    foil.fillText("10 CARTAS",226,312);
+    for(const x of [0,730]){
+      for(let j=0;j<38;j++){
+        foil.fillStyle=["#283347","#92a4bc","#e5edf5","#697b8c"][j%4];
+        foil.fillRect(x+j,0,1,384);
+      }
+    }
+    const sheen=foil.createLinearGradient(0,0,0,384);
+    sheen.addColorStop(0,"#0008");
+    sheen.addColorStop(.07,"#fff5");
+    sheen.addColorStop(.2,"#fff0");
+    sheen.addColorStop(.8,"#fff0");
+    sheen.addColorStop(.94,"#fff3");
+    sheen.addColorStop(1,"#0009");
+    foil.fillStyle=sheen;foil.fillRect(0,0,768,384);
+    const texture = new THREE.CanvasTexture(wrap);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    
     texture.colorSpace = THREE.SRGBColorSpace;
     this.cachedTextures.set(key, texture);
     return texture;
@@ -3498,9 +3562,9 @@ export class SpriteTextures {
   }
 
   // --- PEBBLES / ROQUITAS (Rustic River Stones & Cobblestones Mosaic) ---
-  static getPebblesBlockSet(): WorldBlockSet {
+  static getPebblesBlockSet(world = 3): WorldBlockSet {
     return {
-      top: this.getPebblesTop(),
+      top: world === 5 ? this.asturianPaving() : this.getPebblesTop(),
       sideX: this.getPebblesSide(),
       sideZ: this.getPebblesSide(),
       bottom: this.getPebblesBottom(),
@@ -3509,65 +3573,58 @@ export class SpriteTextures {
     };
   }
 
-  private static getPebblesTop(): THREE.CanvasTexture {
-    const key = "block_pebbles_top";
+  private static asturianPaving(): THREE.CanvasTexture {
+    const key = "oviedo_paving_top";
     const cached = this.cachedTextures.get(key);
     if (cached) return cached;
-
     const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 256;
+    canvas.width = canvas.height = 256;
     const ctx = canvas.getContext("2d")!;
-    ctx.imageSmoothingEnabled = true;
+    ctx.fillStyle = "#78766e";
+    ctx.fillRect(0,0,256,256);
+    const limestone = ["#bdb9ac","#adafa7","#c8c0af","#b2b4ad","#bab8b0"];
+    for (let row = 0; row < 8; row++) {
+      for (let column = -1; column < 4; column++) {
+        const x = column * 64 + (row % 2)*32;
+        const y = row * 32;
+        const tile = (column+4)%4;
+        ctx.fillStyle = limestone[(row*7+tile*3+row*tile)%limestone.length];
+        ctx.fillRect(x+1,y+1,62,30);
+        ctx.fillStyle = "#ffffff42";
+        ctx.fillRect(x+2,y+1,60,1);
+        ctx.fillRect(x+1,y+2,1,28);
+        ctx.fillStyle = "#473e332e";
+        ctx.fillRect(x+2,y+29,60,2);
+      }
+    }
+    return this.finalizeBlockTexture(canvas,key);
+  }
 
-    // Mortar bedding in warm slate/mortar tone
-    ctx.fillStyle = "#3e3835";
-    ctx.fillRect(0, 0, 256, 256);
-
-    // Natural stone colors (quartz, river slate, amber ochre, terracotta)
-    const colors = [
-      "#d6d3d1", "#a8a29e", "#78716c", "#d97706",
-      "#b45309", "#92400e", "#64748b", "#475569",
-      "#e7e5e4", "#713f12", "#ca8a04", "#57534e"
-    ];
-
-    const step = 20;
-    for (let py = 6; py < 256; py += step) {
-      for (let px = 6; px < 256; px += step) {
-        const offX = ((py * 13 + px * 7) % 7) - 3;
-        const offY = ((px * 11 + py * 5) % 7) - 3;
-        const rx = 6 + ((px * 17 + py * 19) % 5);
-        const ry = 5 + ((px * 23 + py * 11) % 4);
-        const colIdx = Math.abs((px * 31 + py * 47) % colors.length);
-
-        const cx = px + offX;
-        const cy = py + offY;
-
-        // Shadow behind pebble
-        ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+  private static getPebblesTop(): THREE.CanvasTexture {
+    const key="block_pebbles_top";
+    const cached=this.cachedTextures.get(key);
+    if(cached)return cached;
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=256;
+    const ctx=canvas.getContext("2d")!;
+    ctx.fillStyle="#837e70";
+    ctx.fillRect(0,0,256,256);
+    const tones=["#b8b09d","#aea897","#bdb6a8","#a6a296","#a39e8f","#b4a795"];
+    for(let row=0; row<10; row++){
+      for(let col=-1;col<8;col++){
+        const seed=(col+8)%8+row*8;
+        const x=col*32+(row%2)*16+1,y=row*25.6+1;
+        const shade=ctx.createLinearGradient(x,y,x+8,y+24);
+        shade.addColorStop(0,"#d1caba");
+        shade.addColorStop(.17,tones[(seed*13+row)%tones.length]);
+        shade.addColorStop(1,"#938d80");
+        ctx.fillStyle=shade;
         ctx.beginPath();
-        ctx.ellipse(cx + 2, cy + 2, rx, ry, (px + py) * 0.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Pebble body
-        ctx.fillStyle = colors[colIdx];
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, (px + py) * 0.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 3D highlight
-        const hl = ctx.createRadialGradient(cx - rx * 0.3, cy - ry * 0.3, 1, cx, cy, rx);
-        hl.addColorStop(0, "rgba(255, 255, 255, 0.45)");
-        hl.addColorStop(0.5, "rgba(255, 255, 255, 0.05)");
-        hl.addColorStop(1, "rgba(0, 0, 0, 0.25)");
-        ctx.fillStyle = hl;
-        ctx.beginPath();
-        ctx.ellipse(cx, cy, rx, ry, (px + py) * 0.1, 0, Math.PI * 2);
+        ctx.roundRect(x,y,30,23.6,[5+seed%4,8,6,9]);
         ctx.fill();
       }
     }
-
-    return this.finalizeBlockTexture(canvas, key);
+    return this.finalizeBlockTexture(canvas,key);
   }
 
   private static getPebblesSide(): THREE.CanvasTexture {
@@ -3636,7 +3693,82 @@ export class SpriteTextures {
     };
   }
 
+  static paintedSurface(world: number, level = 1, continuous = false): THREE.CanvasTexture {
+    const key = (continuous ? "grain_w" : "paint_w") + world + (world === 7 && level >= 3 ? "_neon" : "") + "_top";
+    const cached = this.cachedTextures.get(key);
+    if (cached) return cached;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#f8f8f8";
+    ctx.fillRect(0,0,128,128);
+    if (continuous) {
+      const texture = this.finalizeBlockTexture(canvas,key);
+      texture.userData.sharedPaint = true;
+      return texture;
+    }
+    // Bake perimeter highlights into the shared map for painted platforms.
+    ctx.strokeStyle = "#d1d1d1";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1,1,126,126);
+    ctx.strokeStyle = "#ffffff";
+    ctx.strokeRect(3,3,122,122);
+    const texture = this.finalizeBlockTexture(canvas,key);
+    texture.userData.sharedPaint = true;
+    return texture;
+  }
+
   private static finalizeBlockTexture(canvas: HTMLCanvasElement, key: string): THREE.CanvasTexture {
+    // Bake periodic mineral grain once, before the shared texture builds its mipmaps.
+    const region = /^(?:block|paint|grain)_w([1-8])(?:_sakura|_neon)?_(top|side)$/.exec(key)?.[1]
+      ?? (/^block_(era_slate|pebbles)_(top|side)$/.test(key) ? "3" : undefined);
+    if (region || key.endsWith("_top")) {
+      const ctx = canvas.getContext("2d");
+      const {width, height} = canvas;
+      const pixels = ctx?.getImageData?.(0, 0, width, height);
+      if (ctx && pixels?.data) {
+        let seed = 173;
+        const period = Math.PI * 2;
+        const neon = key.includes("_neon");
+        const side = key.endsWith("_side");
+        for (let y = 0; y < height; y++) {
+          const v = y * period / height;
+          for (let x = 0; x < width; x++) {
+            const u = x * period / width;
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            const grain = (seed / 4294967296 - .5) * 13;
+            const wash = 4 * Math.sin(3*u + Math.cos(5*v)) + 3 * Math.cos(7*v - 2*u);
+            // Clay striations, travertine veins, layered slate and granite flecks.
+            let relief = 0;
+            if (region === '1') relief = 3*Math.sin(29*v + Math.sin(4*u)) + 2*Math.sin(13*u+5*v);
+            if (region === '2') relief = 4 - 15*Math.pow(Math.abs(Math.cos(3*u+5*v+Math.sin(7*u+v))), 18);
+            if (region === '3') relief = 6*Math.sin(12*v+3*u+Math.sin(5*u)) + 3*Math.cos(23*v-4*u);
+            if (region === '4') relief = grain > 5.7 ? 17 : grain < -5.7 ? -14 : 2*Math.cos(15*u+9*v);
+            if (region === "5") {
+              const strata = Math.sin(4*u + Math.sin(3*v));
+              relief = side ? 7*Math.cos(17*v + strata) : 5*strata + 3*Math.sin(23*u + 7*v);
+            }
+            if (region === "6") {
+              const drift = Math.cos(2*v + Math.sin(3*u));
+              relief = side ? 4*Math.sin(18*v + 2*u) : 5*drift + (grain > 6 ? 14 : 0);
+            }
+            if (region === "7") {
+              relief = neon ? 4*Math.cos(24*(u+v))*Math.cos(24*(u-v))
+                : 5*Math.sin(27*v + 2*Math.sin(3*u+v)) + 3*Math.cos(9*v+u);
+            }
+            if (region === "8") {
+              const seam = Math.sin(4*u + 2*v + Math.sin(5*v));
+              relief = 5*Math.cos(u-3*v) + 15*Math.max(0,1-12*Math.abs(seam));
+            }
+            const offset = (y * width + x) * 4;
+            for (let channel = 0; channel < 3; channel++) {
+              pixels.data[offset + channel] += wash + grain + relief;
+            }
+          }
+        }
+        ctx.putImageData(pixels, 0, 0);
+      }
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = THREE.RepeatWrapping;
     texture.wrapT = THREE.RepeatWrapping;
@@ -3661,11 +3793,11 @@ export class SpriteTextures {
     ctx.imageSmoothingEnabled = true;
 
     // Rich warm Spanish clay earth background mortar
-    ctx.fillStyle = "#5a3215";
+    ctx.fillStyle = "#935c43";
     ctx.fillRect(0, 0, 256, 256);
 
     // Terracotta pavers in seamless running bond (4 rows of 64px, paver width 128px)
-    const brickPalette = ["#c85a32", "#b24d29", "#d46b43", "#a84322"];
+    const brickPalette = ["#c87853", "#bc684b", "#d4825c", "#b96346"];
     for (let row = 0; row < 4; row++) {
       const y = row * 64;
       const xOffset = (row % 2) * 64;

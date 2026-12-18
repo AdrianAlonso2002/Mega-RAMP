@@ -60,8 +60,15 @@ export class Renderer {
 
   private quality: GraphicsQuality = "medium";
 
+  getQuality(): GraphicsQuality {
+    return this.quality;
+  }
+
   setQuality(quality: "low" | "medium" | "high"): void {
-    if (this.quality !== quality) this.clearShadows();
+    if (this.quality !== quality) {
+      this.clearShadows();
+      this.resolutionScale = 1;
+    }
     this.quality = quality;
     this.visuals.setQuality(quality);
     this.object.shadowMap.enabled = GRAPHICS_PROFILES[quality].shadows;

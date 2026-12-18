@@ -94,9 +94,10 @@ export class WorldRain {
       Math.hypot(area.radius, area.height / 2) + 1,
     );
   }
-  update(delta: number, enabled: boolean, intensity: number): void {
+  update(delta: number, enabled: boolean, intensity: number, medium = false): void {
     this.object.visible = enabled && intensity > 0.3;
     if (!this.object.visible) return;
+    this.object.geometry.setDrawRange(0, 2 * (medium ? Math.ceil(this.count / 2) : this.count));
     this.time += Math.max(0, Math.min(delta, 0.05));
     this.uniforms.rainTime.value = this.time;
     this.object.material.opacity = 0.38 * intensity;

@@ -32,7 +32,11 @@ function riverModel(obj:LevelObjectData):Model {
       quad(banks,row(i,edge,-.35),row(i,edge+side*2.4,1.2),row(i+1,edge+side*2.4,1.2),row(i+1,edge,-.35));
       quad(banks,row(i,edge+side*2.4,1.2),row(i,edge+side*9,2.5),row(i+1,edge+side*9,2.5),row(i+1,edge+side*2.4,1.2));
       const color=new THREE.Color(obj.properties?.urban ? 0x9aa4ab:(i%3 ? 0x65814f:0x7c8265));
-      for(let k=0;k<12;k++) colors.push(color.r,color.g,color.b);
+      for(let k=0;k<12;k++) {
+        const bankHeight = [0,1,1,0,1,0,1,2,2,1,2,1][k];
+        const shade = .64 + .14*bankHeight + .09*Math.sin(i*.72+side);
+        colors.push(color.r*shade,color.g*(shade+.08),color.b*shade);
+      }
     }
   }
   const geometry=(vertices:number[])=>{
@@ -49,11 +53,16 @@ function riverModel(obj:LevelObjectData):Model {
   const places:number[][]=[];
   for(let i=0;i<points.length;i+=3) for(const side of [-1,1]) places.push(row(i,side*(width/2+4.5+(i%4)),1.7));
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.23,.35,4.1,6),new THREE.MeshLambertMaterial({color:0x71513b}),places.length);
-  const leaves=new THREE.InstancedMesh(new THREE.ConeGeometry(2.4,6.7,7),new THREE.MeshLambertMaterial({color:0x38633d}),places.length);
+  // Three tiers stay inside the original cone's convex hull.
+  const crown = new THREE.LatheGeometry([
+    [0,-3.35],[2.4,-3.35],[1.11,-1.34],[1.68,-1.34],[.61,.62],[.97,.62],[0,3.35]
+  ].map(([x,y])=>new THREE.Vector2(x,y)),7);
+  const leaves=new THREE.InstancedMesh(crown,new THREE.MeshLambertMaterial({color:0xffffff}),places.length);
   trunks.name="sella-trunks";leaves.name="sella-leaves";
   const pebbles=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.9,0),new THREE.MeshLambertMaterial({color:0xa5a59a}),places.length*3);
   const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),scale=new THREE.Vector3();
   places.forEach((p,i)=>{
+    leaves.setColorAt(i,new THREE.Color([0x285849,0x457449,0x31674c,0x507e51][i%4]));
     scale.setScalar(.75+(i%5)*.13);matrix.compose(new THREE.Vector3(p[0],p[1]+2,p[2]),q,scale);trunks.setMatrixAt(i,matrix);
     matrix.compose(new THREE.Vector3(p[0],p[1]+5.2,p[2]),q,scale);leaves.setMatrixAt(i,matrix);
     for(let j=0;j<3;j++) {
@@ -85,10 +94,10 @@ export function createSellaModel(obj:LevelObjectData):Model|null {
       for(const [z,w] of [sections[0],sections[sections.length-1]]) {
         quad([-w,.38,z],[w,.38,z],[w*.61,-.22,z],[-w*.61,-.22,z]);
       }
-      const hull=new THREE.BufferGeometry();hull.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));hull.computeVertexNormals();parts.push(colored(hull,0xe77b27));
+      const hull=new THREE.BufferGeometry();hull.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));hull.computeVertexNormals();parts.push(colored(hull,0xe96b28));
       for(const side of [-1,1]) {
         const curve=new THREE.CatmullRomCurve3(sections.map(([z,w])=>new THREE.Vector3(side*w,.4,z)));
-        parts.push(colored(new THREE.TubeGeometry(curve,28,.055,5,false),0x1e6d71));
+        parts.push(colored(new THREE.TubeGeometry(curve,28,.055,5,false),0x175060));
       }
       box(1.1,.14,.45,0,.06,.65,0x8b633e);box(.95,.14,.4,0,.06,-1.1,0x8b633e);
       box(.7,.12,1.3,0,-.11,-.15,0x383f3c);

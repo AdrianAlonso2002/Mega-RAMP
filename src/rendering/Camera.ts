@@ -32,9 +32,9 @@ export class Camera {
   private yaw = 0; // Horizontal rotation angle in radians
   private stageYaw=0;
   private chaseYawVelocity=0;
-  private mode:1|2=2;
+  private mode:1|2|3=2;
   private steerHeadingHold=0;
-  setMode(mode:1|2):void {
+  setMode(mode:1|2|3):void {
     if(this.mode===mode)return;
     this.mode=mode;this.manualYawCooldown=0;this.chaseYawVelocity=0;this.steerHeadingHold=0;
     if(mode===2&&!this.isCinematicTram&&!this.canoeFollowing){this.distance=6.5;this.height=3.2;}
@@ -208,9 +208,9 @@ export class Camera {
       this.currentArmFraction = 1.0;
     } else if (mode === "mina") {
       // La Mina (M4-N2-E4)
-      // Elevated atmospheric overview over the narrow Carabanchel alley labyrinth
-      this.distance = 25.0;
-      this.height = 18.0;
+      // A small horizontal offset keeps the overhead view aligned with the controls.
+      this.distance = 0.05;
+      this.height = 26;
       this.yaw = 0;
       this.currentArmFraction = 1.0;
     } else if (mode === "fixed_padel") {
@@ -493,7 +493,21 @@ export class Camera {
 
     // Classic mode waits for a settled pause; chase mode follows meaningful movement continuously.
     if (!this.isCinematicTram && !this.canoeFollowing) {
-      if(this.mode===1) {
+      if(this.mode===3) {
+        const speedBlend = THREE.MathUtils.smoothstep(speed, 1, 21);
+        const ease = 1 - Math.exp(-3.5 * delta);
+        const falling = THREE.MathUtils.smoothstep(-velocity.y, 1, 14);
+        this.distance += (7.8 + speedBlend * 2.4 - this.distance) * ease;
+        this.height += (5.6 + speedBlend + falling * 1.8 - this.height) * ease;
+        if (speed > 1.5 && this.manualYawCooldown === 0) {
+          const angle = Math.atan2(velocity.x, -velocity.z) - this.yaw;
+          const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+          this.chaseYawVelocity += (THREE.MathUtils.clamp(turn * 2, -1.6, 1.6) - this.chaseYawVelocity) * ease;
+          this.yaw += this.chaseYawVelocity * delta;
+        } else {
+          this.chaseYawVelocity *= 1 - ease;
+        }
+      } else if(this.mode===1) {
         this.steerHeadingHold=Math.max(0,this.steerHeadingHold-delta);
         if(Math.abs(horizontalInput)>.12&&this.manualYawCooldown===0){this.lastMovingAngle+=THREE.MathUtils.clamp(horizontalInput,-1,1)*.85*Math.min(delta,.1);this.steerHeadingHold=.5;}
         else if(speed>1.1&&this.steerHeadingHold===0){const heading=Math.atan2(velocity.x,-velocity.z),change=Math.atan2(Math.sin(heading-this.lastMovingAngle),Math.cos(heading-this.lastMovingAngle));if(Math.abs(change)>.07)this.lastMovingAngle=heading;}
@@ -583,7 +597,8 @@ export class Camera {
       ? (this.cinematicTramMode === "bus35" ? 2.2 : this.cinematicTramMode === "tranvia2" ? 1.0 : 0.8)
       : 0.5;
     const anticipation=this.isCinematicTram ? 0 : this.canoeCinematic
-      ? Math.min(.3,4/Math.max(speed,.001)) : Math.min(.075,1.1/Math.max(speed,.001));
+      ? Math.min(.3,4/Math.max(speed,.001)) : this.mode===3 && !this.canoeFollowing
+      ? Math.min(.24, 3.2/Math.max(speed,.001)) : Math.min(.075,1.1/Math.max(speed,.001));
     const leadT=1-Math.exp(-5*delta);
     this.lookAhead.x+=(velocity.x*anticipation-this.lookAhead.x)*leadT;
     this.lookAhead.z+=(velocity.z*anticipation-this.lookAhead.z)*leadT;

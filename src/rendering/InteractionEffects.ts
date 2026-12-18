@@ -14,13 +14,14 @@ export class InteractionEffects {
     this.positions.fill(-10000);
     this.points=new THREE.Points(geometry,new THREE.PointsMaterial({map:texture,size:.18,vertexColors:true,transparent:true,opacity:.75,depthWrite:false,blending:THREE.AdditiveBlending}));this.points.frustumCulled=false;this.points.renderOrder=5;
   }
-  emit(position:THREE.Vector3,kind:InteractionEffect,intensity:number):void{
-    const count=Math.round((kind==='goal'?16:kind==='land'?6:8)*intensity);
-    this.color.setHex(kind==='collect'?0xffdd75:kind==='land'?0xc9d9d8:kind==='activate'?0x9cdeed:0xffedb7);
+  emit(position:THREE.Vector3,kind:InteractionEffect,intensity:number,groundColor=0xc9d9d8):void{
+    const count=Math.round((kind==='goal'?32:kind==='land'?6:8)*intensity);
+    this.color.setHex(kind==='collect'?0xffdd75:kind==='land'?groundColor:kind==='activate'?0x9cdeed:0xffedb7);
     for(let n=0;n<count;n++){
       const i=this.cursor++%48,k=i*3,angle=n/Math.max(1,count)*Math.PI*2;
+      const speed = kind === 'goal' ? 4.5 : 1.7;
       this.life[i]=.5;this.positions[k]=position.x;this.positions[k+1]=position.y-(kind==='land'?.65:0);this.positions[k+2]=position.z;
-      this.velocities[k]=Math.cos(angle)*1.7;this.velocities[k+1]=kind==='land'?.4:1.3;this.velocities[k+2]=Math.sin(angle)*1.7;
+      this.velocities[k]=Math.cos(angle)*speed;this.velocities[k+1]=kind==='land' ? .75 : kind==='goal' ? 1 + n%4 : 1.3;this.velocities[k+2]=Math.sin(angle)*speed;
       this.colors[k]=this.color.r;this.colors[k+1]=this.color.g;this.colors[k+2]=this.color.b;
     }
     this.points.geometry.getAttribute('color').needsUpdate=true;

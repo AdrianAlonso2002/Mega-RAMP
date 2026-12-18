@@ -139,8 +139,8 @@ export function createOsakaModel(obj: LevelObjectData, quality = "medium") {
           ...properties,
           subType: "kyoto_path",
           surfaceColor: 5603218,
-          surfaceAltColor: 6327710,
-          edgeColor: 7526878,
+          surfaceAltColor: 0x5968a2,
+          edgeColor: 0x86e9ff,
           sideColor: navy,
         },
       },
@@ -280,6 +280,10 @@ export function createOsakaModel(obj: LevelObjectData, quality = "medium") {
     case "building": {
       const width=Number(properties.width??9),height=Number(properties.height??22),bodyColor=Number(properties.color??3424343),accent=Number(properties.accent??pink);
       batch.box(width,height,7,0,height/2,0,bodyColor);batch.box(width+.4,.3,7.3,0,height,0,navy);
+      // Recessed-looking lintels share the existing opaque batch.
+      for (let floor = 1; floor < Math.floor(height/3); floor++) {
+        batch.add(new THREE.PlaneGeometry(width*.86,.16),navy,{x:0,y:floor*3+.52,z:3.53});
+      }
       // Front-only luminous panels have an actual gap from the facade: no hidden
       // coplanar back faces competing with the building, even from far away.
       for(let row=0;row<Math.floor(height/3)-1;row++)for(const x of [-width*.3,0,width*.3])batch.add(new THREE.PlaneGeometry(width*.18,1.3),row%3?10266792:accent,{x,y:2.5+row*3,z:3.56},undefined,'glow');

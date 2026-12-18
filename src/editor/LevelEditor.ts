@@ -1,3 +1,5 @@
+import { finishScenery } from '../rendering/SceneryFinish';
+import { addStageInlays, stagePaintColor } from '../rendering/StageInlays';
 import {artDirection,surfaceFamily} from '../rendering/ArtDirection';
 import {createBusAssembly} from '../levels/world-01/BusAssembly';
 import {latestStageSave,savedStageDate} from './EditorStageSave';
@@ -1304,7 +1306,7 @@ export class LevelEditor {
     objIdx = 0
   ): THREE.Material | THREE.Material[] {
     const propTheme = (obj.properties?.theme as string) || "default";
-    const customColor = (obj.properties?.customColor as string) || (obj.properties?.color as string);
+    const customColor = stagePaintColor(this.levelData.id, (obj.properties?.customColor as string) || (obj.properties?.color as string));
 
     const applyPolygonOffset = (mat: THREE.Material) => {
       mat.userData.graphicsSurface=surfaceFamily(`${obj.id} ${propTheme} ${String(obj.properties?.variant??'')}`);
@@ -1315,9 +1317,14 @@ export class LevelEditor {
 
     if (propTheme === "custom_color" && customColor) {
       const finish = obj.properties?.asturiasFinish;
-      const mat = new THREE.MeshLambertMaterial({
-        map: typeof finish === "string" ? getAsturiasFinish(finish) : null,
-        color: new THREE.Color(typeof finish === "string" ? 0xffffff : customColor),
+      const texture = typeof finish === "string" ? getAsturiasFinish(finish) : null;
+      const paint = !texture && this.levelData.world >= 1 && this.levelData.world <= 8
+        ? SpriteTextures.paintedSurface(this.levelData.world, this.levelData.level) : null;
+      const mat = new THREE.MeshStandardMaterial({
+        map: texture ?? paint,
+        roughness: texture ? .86 : .4,
+        metalness: texture ? 0 : .1,
+        color: new THREE.Color(texture ? 0xffffff : customColor),
         emissive: isSelected ? new THREE.Color(0x333311) : new THREE.Color(0x000000)
       });
       applyPolygonOffset(mat);
@@ -1388,7 +1395,7 @@ export class LevelEditor {
     else if (propTheme === "alicante") targetSet = SpriteTextures.getWorldBlockSet(2);
     else if (propTheme === "mesegal") targetSet = SpriteTextures.getWorldBlockSet(3);
     else if (propTheme === "era_slate") targetSet = SpriteTextures.getEraSlateBlockSet();
-    else if (propTheme === "pebbles") targetSet = SpriteTextures.getPebblesBlockSet();
+    else if (propTheme === "pebbles") targetSet = SpriteTextures.getPebblesBlockSet(this.levelData.world);
     else if (propTheme === "carabanchel") targetSet = SpriteTextures.getWorldBlockSet(4);
     else if (propTheme === "asturias") targetSet = SpriteTextures.getWorldBlockSet(5);
     else if (propTheme === "londres") targetSet = SpriteTextures.getWorldBlockSet(6);
@@ -1990,6 +1997,7 @@ export class LevelEditor {
     this.covadongaPreviewRoad=roadPoints ? {points:roadPoints,frames:buildRiverFrames(roadPoints),width:Number(road?.properties?.width??8)}:undefined;
     this.clearEditorGroupResources();
     this.editorGroup.clear();
+    this.editorGroup.userData.orbitTarget = this.orbitTarget;
     this.editorGroup.position.set(0,0,0);
     this.editorGroup.quaternion.identity();
     this.cachopoPreviewPivot=isCachopoStage(this.levelData)?cachopoPivot(this.levelData):undefined;
@@ -2291,7 +2299,7 @@ export class LevelEditor {
           LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
         }
         const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : LevelBuilder.getSharedWaterTexture();
-        const fluidColor = isHoney ? (isPassable ? new THREE.Color(0xf59e0b) : new THREE.Color(0xb45309)) : new THREE.Color(0xc2e4e5);
+        const fluidColor = isHoney ? (isPassable ? new THREE.Color(0xf59e0b) : new THREE.Color(0xb45309)) : new THREE.Color(this.currentWorld === 2 ? 0x9fe5ee : 0xc2e4e5);
         const waterMat = new THREE.MeshStandardMaterial({
           map: fluidTex,
           bumpMap:isHoney ? null:fluidTex,
@@ -2541,6 +2549,7 @@ export class LevelEditor {
       }
 
       if(this.currentWorld===7&&(this.currentLevel===3||this.currentLevel===4)&&['platform','ramp','cylinder','moving-platform','rotating-platform'].includes(obj.type)){mesh.userData.neonSurface=obj.id;if(['platform','ramp','cylinder'].includes(obj.type))mesh.userData.neonPath=true;}
+      finishScenery(mesh, obj);
       this.editorGroup.add(mesh);
     });
     if(this.currentWorld===8){
@@ -2555,6 +2564,7 @@ export class LevelEditor {
     if(((this.currentWorld===7&&(this.currentLevel===3||this.currentLevel===4))||(this.currentWorld===8&&(this.currentLevel>=1&&this.currentLevel<=4))))stabilizeNeonSurfaces(this.editorGroup);
     this.editorGroup.updateMatrixWorld(true);
     this.spawnHeading=stageStartYaw(this.levelData);
+    addStageInlays(this.editorGroup, this.levelData);
     this.editorGroup.add(createSpawnMarker(this.levelData.spawn,this.spawnHeading,this.selectedObjectIndex===SPAWN_SELECTION));
     const headingInput=this.container.querySelector<HTMLInputElement>('#inp-spawn-heading');
     if(headingInput&&document.activeElement!==headingInput&&this.levelData.properties?.spawnYaw===undefined)headingInput.value=(this.spawnHeading*180/Math.PI).toFixed(1);
@@ -4787,15 +4797,15 @@ export class LevelEditor {
         child.geometry.dispose();
         if (Array.isArray(child.material)) {
           child.material.forEach(material => {
-            if (material.map) material.map.dispose();
+            if (material.map && !material.map.userData.sharedPaint) material.map.dispose();
             material.dispose();
           });
         } else if (child.material) {
-          if (child.material.map) child.material.map.dispose();
+          if (child.material.map && !child.material.map.userData.sharedPaint) child.material.map.dispose();
           child.material.dispose();
         }
       } else if (child instanceof THREE.Sprite && child.material) {
-        if (child.material.map) child.material.map.dispose();
+        if (child.material.map && !child.material.map.userData.sharedPaint) child.material.map.dispose();
         child.material.dispose();
       }
     });

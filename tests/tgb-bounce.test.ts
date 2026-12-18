@@ -3,6 +3,7 @@ import { beforeAll, afterAll, describe, it, expect, vi } from "vitest";
 import * as THREE from "three";
 import { WORLD_04_LEVEL_04_STAGES } from "../src/levels/world-04/level-04-stages";
 import { LevelBuilder } from "../src/levels/LevelBuilder";
+import { LevelLoader } from "../src/levels/LevelLoader";
 import { PhysicsWorld } from "../src/physics/PhysicsWorld";
 import { Player } from "../src/player/Player";
 import { CHARACTERS } from "../src/player/Characters";
@@ -44,6 +45,42 @@ afterAll(() => {
 });
 
 describe("fixed TGB brioche bounce", () => {
+  it.each([
+    [1, 9, "mattress_bouncer"],
+    [4, 2, "palm_bouncer"],
+  ])("rearms the authored launcher in M2 N%i E%i after a fall", async (level, stage, kind) => {
+    const data = await new LevelLoader().loadStage(2, level, stage);
+    const physics = new PhysicsWorld();
+    await physics.waitForReady();
+    const scene = new LevelBuilder().build(data, physics, "dragon_ball");
+    const launcher = scene.movingPlatforms.find(platform => platform.movementType === kind)!;
+    expect(launcher).toBeDefined();
+    const spawn = launcher.basePosition.clone().add(new THREE.Vector3(0, 3, 0));
+    const player = new Player(CHARACTERS[0], physics, spawn);
+    const body = player.getBody()!;
+    const position = new THREE.Vector3();
+    const launch = vi.spyOn(player, "setLinearVelocity");
+    const land = () => {
+      launch.mockClear();
+      for (let i = 0; i < 180 && !launch.mock.calls.length; i++) {
+        physics.step(1 / 60);
+        position.copy(body.translation());
+        scene.update(1 / 60, false, position, player);
+      }
+      expect(launch.mock.calls[0]?.[0].y).toBeGreaterThan(0);
+    };
+    try {
+      for (let i = 0; i < 300; i++) scene.update(1 / 60, false);
+      land();
+      body.setTranslation({ x: spawn.x, y: -100, z: spawn.z }, true);
+      scene.reset!();
+      player.respawn();
+      land();
+    } finally {
+      player.destroy();
+      scene.destroy();
+    }
+  });
   it("keeps the same impulse and bounded height through eight successive rebounds and hard falls", async () => {
     const source = structuredClone(WORLD_04_LEVEL_04_STAGES[8]),
       burger = source.objects.find(

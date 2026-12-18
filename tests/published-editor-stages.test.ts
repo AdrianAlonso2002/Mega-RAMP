@@ -11,6 +11,14 @@ import {LevelEditor} from '../src/editor/LevelEditor';
 
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
 describe('Published designs recovered from the 3D editor',()=>{
+  it('starts Plaza on the playable floor with room for the ball',()=>{
+    const plaza=JSON.parse(readFileSync('src/levels/editor-saved/world-03-02.json','utf8'))['3_2_6'] as LevelData;
+    const floor=plaza.objects.find(o=>o.id==='w3s16-floor')!;
+    for(const axis of ['x','z'] as const) {
+      expect(Math.abs(plaza.spawn[axis]-floor.position[axis])+.5).toBeLessThan(floor.scale[axis]/2);
+    }
+    expect(plaza.spawn.y).toBeGreaterThan(floor.position.y+floor.scale.y/2+.5);
+  });
   it('loads every saved stage exactly, including geometry, spawn, prizes and mechanisms, with empty browser storage',async()=>{
     vi.stubGlobal('localStorage',{getItem:()=>null});
     const loader=new LevelLoader();let count=0;

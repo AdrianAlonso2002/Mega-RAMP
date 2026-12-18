@@ -1,4 +1,5 @@
 import {WorldRain} from './WorldRain';
+import {landscape} from './Landscape';
 import {StageWeatherArea} from './StageWeatherArea';
 import type {LevelData} from '../levels/LevelTypes';
 import * as THREE from 'three';
@@ -12,9 +13,12 @@ export class WorldAtmosphere {
   private intensity=1;
   private readonly rain=new WorldRain();
   private readonly weatherArea=new StageWeatherArea();
+  private readonly skyline=new THREE.Mesh(new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}));
+  private readonly petalTime={value:0};
   private readonly windUniform={value:0};
   private effects:InteractionEffects;
-  burst(position:THREE.Vector3,kind:InteractionEffect):void {if(this.quality!=='low')this.effects.emit(position,kind,this.intensity);}
+  burst(position:THREE.Vector3,kind:InteractionEffect):void {if(this.quality!=='low')this.effects.emit(position,kind,this.intensity,this.landingColor);}
   setIntensity(value:number):void{this.intensity=THREE.MathUtils.clamp(value,0,1);}
   readonly group=new THREE.Group();
   private readonly positions=new Float32Array(96*3);
@@ -28,9 +32,15 @@ export class WorldAtmosphere {
   private readonly clouds:THREE.Sprite[]=[];
   private quality:GraphicsQuality='medium';
   private palette?:ArtDirection;
+  private landingColor=0xffd69a;
   private time=0;
+  private density=1;
+  private localWeather=false;
+  private neon=false;
 
   constructor() {
+    this.skyline.userData.graphicsNoShadow=true;
+    this.skyline.visible=false;
     const glow=new Uint8Array(32*32*4);for(let y=0;y<32;y++) for(let x=0;x<32;x++) {const r=Math.hypot((x-15.5)/15.5,(y-15.5)/15.5),i=(y*32+x)*4;glow[i]=glow[i+1]=glow[i+2]=255;glow[i+3]=Math.round(255*Math.exp(-r*r*5)*Math.max(0,1-r));}
     this.glowTexture=new THREE.DataTexture(glow,32,32,THREE.RGBAFormat);this.glowTexture.minFilter=THREE.LinearFilter;this.glowTexture.magFilter=THREE.LinearFilter;this.glowTexture.needsUpdate=true;
     const cloud=new Uint8Array(128*64*4);for(let y=0;y<64;y++) for(let x=0;x<128;x++) {let alpha=0;for(const [cx,cy,rx,ry] of [[34,36,23,17],[57,27,27,22],[83,35,28,17],[103,39,17,12]]) {const d=((x-cx)/rx)**2+((y-cy)/ry)**2;alpha=Math.max(alpha,Math.max(0,1-d)**2);}const i=(y*128+x)*4;cloud[i]=cloud[i+1]=cloud[i+2]=255;cloud[i+3]=Math.round(alpha*255);}
@@ -39,10 +49,31 @@ export class WorldAtmosphere {
     this.particles=new THREE.Points(this.geometry,new THREE.PointsMaterial({map:this.glowTexture,size:.09,transparent:true,opacity:.4,depthWrite:false,toneMapped:false}));this.particles.frustumCulled=false;
     this.particles.material.onBeforeCompile=shader=>{
       shader.uniforms.weatherWind=this.windUniform;
-      shader.fragmentShader='uniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
+      shader.uniforms.petalTime=this.petalTime;
+      shader.vertexShader='varying float particleHue;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nparticleHue=mod(float(gl_VertexID),2.0);');
+      shader.fragmentShader='varying float particleHue;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
         vec2 streakUV=mix(gl_PointCoord.xy,gl_PointCoord.yx,weatherWind);
         float windStreak=(1.0-smoothstep(0.025,0.10,abs(streakUV.x-0.5)))*(1.0-smoothstep(0.28,0.5,abs(streakUV.y-0.5)));
-        diffuseColor.a=mix(diffuseColor.a,opacity*windStreak,weatherWind);`);
+        diffuseColor.a=mix(diffuseColor.a,opacity*windStreak,weatherWind);
+        if(petalTime < -2.5){
+          float radius=length(gl_PointCoord-.5);
+          float core=1.-smoothstep(.10,.29,radius);
+          diffuseColor.rgb=mix(vec3(.45,.72,1.),vec3(1.),core);
+          diffuseColor.a=opacity*(core+.24*(1.-smoothstep(.2,.48,radius)));
+        }else if(petalTime < -1.5){
+          float r=length(gl_PointCoord-.5);
+          vec3 tint=mix(vec3(.02,.85,1.),vec3(1.,.04,.52),particleHue);
+          diffuseColor.rgb=mix(tint,vec3(1.),1.-smoothstep(.0,.11,r));
+          diffuseColor.a=opacity*(exp(-r*r*14.)+.35*(1.-smoothstep(.04,.1,r)));
+        }else if(petalTime>=0.0){
+          float angle=petalTime*1.7+gl_FragCoord.z*1300.0;
+          vec2 uv=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*(gl_PointCoord-.5);
+          uv.x*=1.45+.45*sin(angle);
+          float edge=length(uv)+.13*smoothstep(.15,.43,uv.y)*(1.-smoothstep(.0,.13,abs(uv.x)));
+          diffuseColor.a=opacity*(1.-smoothstep(.32,.43,edge));
+          diffuseColor.rgb=mix(vec3(1.,.28,.49),vec3(1.,.89,.94),uv.y+.5);
+        }`);
+      shader.fragmentShader='uniform float petalTime;\n'+shader.fragmentShader;
     };
     this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-streak-v3';
     const goalGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(this.goalPositions,3).setUsage(THREE.DynamicDrawUsage));
@@ -51,15 +82,27 @@ export class WorldAtmosphere {
     this.effects=new InteractionEffects(this.glowTexture);
     this.group.name='visual-world-atmosphere';this.group.userData.graphicsOnly=true;this.group.add(this.particles,this.goalParticles,this.halo,this.effects.points);
     for(let i=0;i<4;i++) {const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:this.cloudTexture,color:0xe9eff2,opacity:.18,transparent:true,depthWrite:false,fog:false,toneMapped:false}));sprite.scale.set(70+i*12,35+i*6,1);this.clouds.push(sprite);this.group.add(sprite);}
-    this.group.add(this.rain.object);
+    this.group.add(this.rain.object,this.skyline);
   }
   configure(palette:ArtDirection,_world=1,data?:LevelData,root?:THREE.Object3D):void {
     this.palette=palette;this.time=0;this.weatherArea.configure(data,root);this.rain.configure(this.weatherArea);
+    this.skyline.visible=!!data && !!root && _world!==6 && !palette.dark && !palette.interior;
+    this.skyline.geometry.dispose();
+    if(this.skyline.visible && data && root){
+      this.skyline.geometry=landscape(_world,this.weatherArea,palette,root,data.level*10+data.stage,this.quality);
+      this.skyline.position.copy(this.weatherArea.center);
+      this.skyline.position.y=this.weatherArea.floor;
+    }
+    this.landingColor = palette.weather === 'snow' ? 0xe7faff :
+      palette.weather === 'rain' ? 0x9fe5ff : palette.environmentEffect === 'neon' ? 0xff81df : 0xffd69a;
+    this.localWeather=!!data;
+    this.neon=_world===7 && palette.environmentEffect==='neon';
+    this.density=palette.weather!=='motes' || this.neon || palette.environmentEffect==='wind' ? 1 : _world===1 ? .38 : _world===2 ? .25 : 1;
     const wind=palette.environmentEffect==='wind'&&palette.weather==='motes';
     this.particles.material.color.setHex(palette.weather==='snow'?0xeaf5ff:palette.weather==='petals'?0xf2bfd3:0xf0e3c3);
     this.windUniform.value=wind?1:0;
-    this.particles.material.size=wind?.85:palette.weather==='snow'?.26:palette.weather==='petals'?.32:.14;
-    this.particles.material.opacity=wind?.26:palette.weather==='petals'?.7:.6;
+    this.particles.material.size=wind ? 1.15 : this.neon ? .46 : palette.weather==='snow' ? .34 : palette.weather==='petals' ? .32 : .18;
+    this.particles.material.opacity=wind ? .32 : palette.weather==='snow' ? .82 : palette.weather==='petals' ? .7 : .6;
   }
   setQuality(quality:GraphicsQuality):void {this.quality=quality;}
   prewarmEffects():void {this.effects.prewarm();}
@@ -67,15 +110,40 @@ export class WorldAtmosphere {
   update(delta:number,focus:THREE.Vector3,goal?:ActiveGoal|null):void {
     if(this.intensity>.3)this.time+=Math.max(0,Math.min(delta,.05));const p=this.palette;if(!p) {this.group.visible=false;return;}this.group.visible=!p.dark;
     this.effects.update(delta,this.intensity);
+    this.petalTime.value=p.weather==='petals'?this.time:this.neon?-2:p.weather==='snow'?-3:-1;
     const raining=p.weather==='rain';
-    this.rain.update(delta,raining&&this.quality==='high'&&!p.dark,this.intensity);
-    const count=raining?0:Math.floor((this.quality==='high' ? 96:this.quality==='medium' ? 32:0)*this.intensity);
+    this.rain.update(delta,raining&&this.quality!=='low'&&!p.dark,this.intensity,this.quality==='medium');
+    const count=raining?0:Math.floor((this.quality==='high' ? 96:this.quality==='medium' ? 32:0)*this.intensity*this.density);
     this.geometry.setDrawRange(0,count);this.particles.visible=p.weather!=='none'&&count>0;
     if(this.particles.visible) {
-      const speed=p.weather==='snow'?1.1:p.weather==='petals'?.4:-.12;
+      const speed=p.weather==='snow'?1.1:-.12;
       const wind=p.environmentEffect==='wind'?3.2+Math.sin(this.time*.4)*1.1:1.0+Math.sin(this.time*.23)*.45;
       const area=this.weatherArea,radius=area.radius,height=area.height;
       for(let i=0;i<count;i++){
+        if(this.localWeather && p.weather!=='petals'){
+          const snow=p.weather==='snow';
+          const gust=p.environmentEffect==='wind'&&!snow;
+          const phase=i*2.4+this.time*(.65+(i%7)*.09);
+          const drift=gust ? this.time*5.8+1.6*Math.sin(this.time*1.3) : this.time*.35+Math.sin(phase)*.7;
+          const fall=snow ? -1.1-.12*(i%5) : this.neon ? .55 : .13;
+          const x=i*12.36+drift, z=i*7.77+.52*Math.cos(phase);
+          const y=i*4.13+this.time*fall+.23*Math.sin(phase);
+          this.positions[i*3]=x+20*Math.round((focus.x-x)/20);
+          this.positions[i*3+1]=y+12*Math.round((focus.y+2-y)/12);
+          this.positions[i*3+2]=z+20*Math.round((focus.z-z)/20);
+          continue;
+        }
+        if(p.weather==='petals'){
+          // Wrap world-space paths at the edge of the view as the player travels.
+          const phase = this.time * (0.8 + (i % 5) * .12) + i;
+          const x = i * 13.59 + this.time * .86 + Math.sin(phase) * .95;
+          const z = i * 8.31 + Math.cos(phase * .7) * .8;
+          const y = i * 3.71 - this.time * (.64 + (i % 4) * .11);
+          this.positions[i*3]=x+20*Math.round((focus.x-x)/20);
+          this.positions[i*3+1]=y+12*Math.round((focus.y+2-y)/12);
+          this.positions[i*3+2]=z+20*Math.round((focus.z-z)/20);
+          continue;
+        }
         const x=(((i*.618034+this.time*wind/(radius*2))%1)-.5)*radius*2;
         const chord=Math.sqrt(Math.max(0,radius*radius-x*x));
         this.positions[i*3]=area.center.x+x;
@@ -97,5 +165,5 @@ export class WorldAtmosphere {
       this.goalParticles.geometry.getAttribute('position').needsUpdate=true;
     }
   }
-  dispose():void {this.rain.dispose();this.effects.dispose();this.geometry.dispose();this.particles.material.dispose();this.goalParticles.geometry.dispose();this.goalParticles.material.dispose();this.halo.material.dispose();for(const c of this.clouds) c.material.dispose();this.glowTexture.dispose();this.cloudTexture.dispose();}
+  dispose():void {this.skyline.geometry.dispose();this.skyline.material.dispose();this.rain.dispose();this.effects.dispose();this.geometry.dispose();this.particles.material.dispose();this.goalParticles.geometry.dispose();this.goalParticles.material.dispose();this.halo.material.dispose();for(const c of this.clouds) c.material.dispose();this.glowTexture.dispose();this.cloudTexture.dispose();}
 }
