@@ -1,9 +1,4 @@
 import * as THREE from 'three';
-<<<<<<< Updated upstream
-
-/** Strict opt-in: fixed scenery only. Original meshes remain available to collision rays. */
-export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<string>,rigidAssembly=false):number {
-=======
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Medium-quality overview captures above 200 calls. Keys are W * 1000 + L * 100 + E.
@@ -113,7 +108,6 @@ export function mergeRigidSurfaces(root: THREE.Group, ids: ReadonlySet<string>, 
 /** Strict opt-in: fixed scenery only. Original meshes remain available to collision rays. */
 export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<string>,rigidAssembly=false):number {
   const finishId = materialIds();
->>>>>>> Stashed changes
   const buckets=new Map<string,THREE.Mesh[]>();
   const geometryKeys=new WeakMap<THREE.BufferGeometry,string>();
   const geometryKey=(geometry:THREE.BufferGeometry)=>{
@@ -129,22 +123,6 @@ export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<stri
     if(rigidAssembly && !(group instanceof THREE.Mesh))continue;
     group.traverseVisible(node=>{
       if(rigidAssembly && node.parent!==root)return;
-<<<<<<< Updated upstream
-      if(!(node instanceof THREE.Mesh)||node instanceof THREE.InstancedMesh||!node.visible||node.children.length||node.morphTargetInfluences)return;
-      const material=node.material;
-      if(Array.isArray(material)){
-        if(material.some(m=>m.transparent||m.clippingPlanes?.length||m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile))return;
-        const key=geometryKey(node.geometry)+JSON.stringify([material.map(m=>m.uuid),node.geometry.groups,node.castShadow,node.receiveShadow,node.renderOrder]);
-        const list=buckets.get(key)??[];list.push(node);buckets.set(key,list);
-        return;
-      }
-      if(material.transparent||material.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile)return;
-      if(material.clippingPlanes?.length) return;
-      const source=material as unknown as Record<string,unknown>;
-      const signature=['type','color','specular','emissive','emissiveIntensity','shininess','roughness','metalness','side','flatShading','vertexColors','wireframe','opacity','alphaTest','depthTest','depthWrite','blending','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','fog','toneMapped','map','alphaMap','normalMap','bumpMap','roughnessMap','metalnessMap','aoMap','emissiveMap','normalScale','bumpScale','aoMapIntensity','userData'].map(key=>{const value=source[key];return value instanceof THREE.Texture?value.uuid:value instanceof THREE.Color?value.getHex():value instanceof THREE.Vector2?value.toArray():value;});
-      const key=geometryKey(node.geometry)+JSON.stringify(signature)+`:${node.castShadow}:${node.receiveShadow}:${node.renderOrder}`;
-      const list=buckets.get(key)??[];list.push(node);buckets.set(key,list);
-=======
       if(!(node instanceof THREE.Mesh)||node instanceof THREE.InstancedMesh||!node.visible||node.children.length||node.morphTargetInfluences||node.userData.animatedPart)return;
       const materials: THREE.Material[] = Array.isArray(node.material) ? node.material : [node.material];
       if (materials.some(m => !m.visible || m.transparent || m.clippingPlanes?.length ||
@@ -157,7 +135,6 @@ export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<stri
       const list = buckets.get(key) ?? [];
       list.push(node);
       buckets.set(key, list);
->>>>>>> Stashed changes
     });
   }
   const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),matrix=new THREE.Matrix4();let saved=0;
@@ -183,14 +160,10 @@ export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<stri
     if(!identical)continue;
     const batch=new THREE.InstancedMesh(reference,first.material,meshes.length);batch.name='static-decoration-batch';batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;batch.userData={...first.userData,staticBatch:true};
     meshes.forEach((mesh,i)=>{matrix.multiplyMatrices(inverse,mesh.matrixWorld);batch.setMatrixAt(i,matrix);mesh.visible=false;mesh.userData.instanceSource=true;});
-<<<<<<< Updated upstream
-    batch.computeBoundingSphere();root.add(batch);saved+=meshes.length-1;
-=======
     batch.layers.mask = first.layers.mask;
     batch.computeBoundingSphere();
     root.add(batch);
     saved += (meshes.length - 1) * (Array.isArray(first.material) ? reference.groups.length : 1);
->>>>>>> Stashed changes
   }
   root.userData.savedDecorationDraws=saved;return saved;
 }

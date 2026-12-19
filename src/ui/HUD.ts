@@ -1,9 +1,6 @@
 import {bombFuse} from "./BombFuse";
 import {HudIconMotion} from "./HudIconMotion";
-<<<<<<< Updated upstream
-=======
 import { makeTeleportLayers } from "./TeleportLayers";
->>>>>>> Stashed changes
 import { SpriteTextures } from "../rendering/SpriteTextures";
 
 export interface GoalBeamOrigin {
@@ -206,11 +203,6 @@ export class HUD {
     }, durationMs);
   }
 
-<<<<<<< Updated upstream
-  /**
-   * Triggers the fullscreen cosmic teleportation warp animation when clearing the goal
-   */
-=======
   prepareGoalEffects(loading = false): void {
     const low = this.graphicsQuality() === 'low';
     this.sizeConfetti();
@@ -253,15 +245,11 @@ export class HUD {
     id = requestAnimationFrame(tick);
   }
 
->>>>>>> Stashed changes
   triggerTeleport(durationMs = 1300,rapid=false): void {
     if (!this.teleportEl) return;
     this.cancelWarmup?.();
     this.clearTeleport();
-<<<<<<< Updated upstream
-=======
     if (this.warp) this.teleportEl.replaceChildren(...(rapid ? this.warp.rapid : this.warp.normal));
->>>>>>> Stashed changes
     this.teleportEl.classList.toggle('is-rapid',rapid);
     this.teleportEl.style.display = "flex";
     this.teleportDeadline = performance.now() + durationMs;
@@ -381,8 +369,6 @@ export class HUD {
     return value === "low" || value === "high" ? value : "medium";
   }
 
-<<<<<<< Updated upstream
-=======
   private sizeConfetti(): number {
     const quality = this.graphicsQuality();
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
@@ -394,7 +380,6 @@ export class HUD {
     return scale;
   }
 
->>>>>>> Stashed changes
   private stopConfetti(): void {
     if (this.confettiAnimId !== null) {
       cancelAnimationFrame(this.confettiAnimId);
@@ -423,14 +408,7 @@ export class HUD {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     const quality = this.graphicsQuality();
-<<<<<<< Updated upstream
-    const maxBackingEdge = quality === "low" ? 900 : quality === "high" ? 1400 : 1150;
-    const backingScale = Math.min(1, maxBackingEdge / Math.max(w, h));
-    this.confettiCanvas.width = Math.max(1, Math.round(w * backingScale));
-    this.confettiCanvas.height = Math.max(1, Math.round(h * backingScale));
-=======
     const backingScale = this.sizeConfetti();
->>>>>>> Stashed changes
 
     const colors = challenge?["#ff3b24","#ff7024","#ffa52b","#ffd43b","#fff0a6"]:[
       "#ffd700", // Gold
@@ -683,11 +661,8 @@ export class HUD {
 
 
   destroy(): void {
-<<<<<<< Updated upstream
-=======
     this.cancelWarmup?.();
     this.bannerAnimation?.cancel();
->>>>>>> Stashed changes
     this.iconMotion.setVisible(false);
     clearTimeout(this.bannerTimeout);
     this.clearTeleport();

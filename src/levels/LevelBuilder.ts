@@ -5,11 +5,7 @@ import {createBusAssembly} from './world-01/BusAssembly';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
 import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
-<<<<<<< Updated upstream
-import {instanceStaticDecorations} from '../rendering/StaticInstances';
-=======
 import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../rendering/StaticInstances';
->>>>>>> Stashed changes
 import {isCachopoStage,cachopoPivot,poseCachopo} from './world-05/CachopoMotion';
 import {DecorationBodies} from "./DecorationBodies";
 import {decorationHasCollision} from "./DecorationCollision";
@@ -612,13 +608,6 @@ export class LevelBuilder {
     };
 
     // Only rigid scenery in profiled stages. Moving assemblies must keep their own pivot.
-<<<<<<< Updated upstream
-    const denseStage = [1107,2208,2209,2210,2309,2403,2406,3107,3207,3210,4102,4201,4210,4302,4401,4408,6304]
-      .includes(data.world*1000+data.level*100+data.stage);
-    const slate = new Map<THREE.Material[], THREE.Mesh[]>();
-    const rigidKinds = new Set([
-      'fence','lantern','shop','market_stall','yacht','hippie_stall','shopping_carts',
-=======
     const denseStage = denseStages.has(data.world*1000+data.level*100+data.stage);
     let pivotSavings = 0;
     const slate = new Map<THREE.Material[], THREE.Mesh[]>();
@@ -628,7 +617,6 @@ export class LevelBuilder {
       'kamehameha_charge','kamehameha_beam','kamehameha_burst',
       'carrefour_arch','pokemon_booster_wall','primark_portal','primark_plush_toy',
       'cinema_screen_monumental','islazul_mall_facade','madrid_street_sign_carabanchel',
->>>>>>> Stashed changes
       'mercadona_shelves','supermarket_checkout','salamander_platform','a4_sheet',
       'moss_patch','village_stones','madrid_residential_building','madrid_parked_car',
       'madrid_recycle_bins','madrid_bus_stop','madrid_street_lamp_urban','madrid_traffic_light',
@@ -4808,13 +4796,9 @@ export class LevelBuilder {
             tempEuler,
             tempQuat,
             !obj.properties?.norwayGoal&&!museum?.chasing&&obj.properties?.oxfordGoal!=='sky'&&!(kyoto&&data.stage===7)&&!(tokyo&&(data.stage===2||data.stage===3)),
-<<<<<<< Updated upstream
-            canoe?.goalOpeningWidth??2.96
-=======
             canoe?.goalOpeningWidth??2.96,
             denseStage,
             prepared?.portals.get(obj)
->>>>>>> Stashed changes
           );
           root.add(goalGroup);
           if(obj.properties?.goalShape==='circle'){
@@ -5244,12 +5228,6 @@ export class LevelBuilder {
             }
           }
         });
-<<<<<<< Updated upstream
-        if(['bull','bike_wheel_vertical','a4_sheet','carabanchel_hooded_man','carabanchel_dog','emt_bus_34','emt_bus_35'].includes(kind) && part instanceof THREE.Group){
-          // Never combine parts across animated pivots (e.g. the bull's head).
-          part.traverse(pivot=>{
-            if(pivot instanceof THREE.Group)instanceStaticDecorations(pivot,rigidIds,true);
-=======
         if(['bull','bike_wheel_vertical','a4_sheet','carabanchel_hooded_man','carabanchel_dog','emt_bus_34','emt_bus_35','tram_square'].includes(kind) && part instanceof THREE.Group){
           // Never combine parts across animated pivots (e.g. the bull's head).
           part.traverse(pivot=>{
@@ -5257,7 +5235,6 @@ export class LevelBuilder {
               pivotSavings += instanceStaticDecorations(pivot,rigidIds,true);
               pivotSavings += mergeRigidSurfaces(pivot,rigidIds,true);
             }
->>>>>>> Stashed changes
           });
         }
       }
@@ -5611,11 +5588,7 @@ export class LevelBuilder {
         gameplayMoveTime += delta;
         playerRespawned = oviedo?.update(gameplayMoveTime, delta, playerPos, player);
         cangas?.update(gameplayMoveTime, delta, playerPos, player);
-<<<<<<< Updated upstream
-        burgerBounce?.update(gameplayMoveTime,playerPos,player);
-=======
         if (!celebrating) burgerBounce?.update(gameplayMoveTime,playerPos,player);
->>>>>>> Stashed changes
       }
       canoe?.animate(isIntroActive ? animTime:gameplayMoveTime);
       covadonga?.animate(isIntroActive ? animTime:gameplayMoveTime,!isIntroActive);
@@ -6140,11 +6113,10 @@ export class LevelBuilder {
           p.mesh.position.copy(p.basePosition);p.mesh.updateMatrixWorld(true);
           tempEuler.set(0,0,pose.angle);tempQuat.setFromEuler(tempEuler);
           if(p.baseQuaternion)tempQuat.premultiply(p.baseQuaternion);
-<<<<<<< Updated upstream
-          p.body.setNextKinematicTranslation(p.basePosition);p.body.setNextKinematicRotation(tempQuat);
-=======
-          if (!celebrating) p.body.setNextKinematicTranslation(p.basePosition);p.body.setNextKinematicRotation(tempQuat);
->>>>>>> Stashed changes
+          if (!celebrating) {
+            p.body.setNextKinematicTranslation(p.basePosition);
+            p.body.setNextKinematicRotation(tempQuat);
+          }
           // Actual contact drives the gust. Empty gaps never act as invisible walls.
           if(!isIntroActive&&!pose.slow&&player&&playerPos&&player.getBody?.()&&effectiveTime-(p.lastBoostTime??-1)>.25&&physics.hasBodyContact(player.getBody(),p.body)) {
             fanInverse.copy(p.baseQuaternion??p.mesh.quaternion).invert();
@@ -6661,13 +6633,8 @@ export class LevelBuilder {
           const pivot = p.subMeshes!.doorPivot;
           pivot.getWorldPosition(fanLocal);
           pivot.getWorldQuaternion(tempQuat);
-<<<<<<< Updated upstream
-          p.body.setNextKinematicTranslation(fanLocal);
-          p.body.setNextKinematicRotation(tempQuat);
-=======
           if (!celebrating) p.body.setNextKinematicTranslation(fanLocal);
           if (!celebrating) p.body.setNextKinematicRotation(tempQuat);
->>>>>>> Stashed changes
           // Empty space never triggers a slam: require real contact with leaf or handle.
           if (!isIntroActive && isSlamming && player && playerPos && player.getBody?.() &&
               effectiveTime - (p.lastBoostTime ?? -1) > .25 && physics.hasBodyContact(player.getBody(), p.body)) {
@@ -7033,14 +7000,9 @@ export class LevelBuilder {
           map.offset.y = (animTime * 0.03) % 1;
         }
         // Full-rate updates are only needed right after an impact or while close.
-<<<<<<< Updated upstream
-        const near = !playerPos ||
-          (playerPos.x - wb.position.x) ** 2 + (playerPos.z - wb.position.z) ** 2 <= waterVisibleDistanceSq;
-=======
         const focus = playerPos ?? (celebrating ? goal?.position : undefined);
         const near = !focus ||
           (focus.x - wb.position.x) ** 2 + (focus.z - wb.position.z) ** 2 <= waterVisibleDistanceSq;
->>>>>>> Stashed changes
         if (near && (waterVisualDue || dirtySimulators.has(simulator))) {
           simulator.applyToMesh(wb.surfaceMesh, wb.position.x, wb.position.z, animTime, computeNormals);
         }
@@ -7203,17 +7165,10 @@ export class LevelBuilder {
         }
       }
       kyoto?.syncAssets();
-<<<<<<< Updated upstream
-      decorationBodies.update();
-      if (rockingPivot) {
-        poseCachopo(root, rockingPivot, gameplayMoveTime);
-        rockingBody?.setNextKinematicRotation(root.quaternion);
-=======
       if (!celebrating) decorationBodies.update();
       if (rockingPivot) {
         poseCachopo(root, rockingPivot, gameplayMoveTime);
         if (!celebrating) rockingBody?.setNextKinematicRotation(root.quaternion);
->>>>>>> Stashed changes
         for (const item of collectibles) item.mesh.getWorldPosition(item.position);
         if (goal && rockingGoalPosition && rockingGoalRotation) {
           goal.position.copy(rockingGoalPosition).applyMatrix4(root.matrixWorld);
@@ -7263,12 +7218,9 @@ export class LevelBuilder {
     }
     rigidIds.forEach(id=>staticIds.add(id));
     instanceStaticDecorations(root,staticIds);
-<<<<<<< Updated upstream
-=======
     if (denseStage) {
       root.userData.savedDecorationDraws += pivotSavings + mergeRigidSurfaces(root, rigidIds);
     }
->>>>>>> Stashed changes
     const destroy = () => {
       norway?.destroy();
       tokyo?.destroy();
@@ -13355,13 +13307,9 @@ static createStracciatellaConeMesh(
     tempEuler: THREE.Euler,
     tempQuat: THREE.Quaternion,
     physical = true,
-<<<<<<< Updated upstream
-    openingWidth = 2.96
-=======
     openingWidth = 2.96,
     batchFrame = false,
     preparedTexture?: THREE.CanvasTexture
->>>>>>> Stashed changes
   ): { group: THREE.Group; portalMesh: THREE.Mesh } {
     const goalY = Math.abs(obj.position.y - 1.6) < 0.1 ? 0.4 : obj.position.y;
     const group = new THREE.Group();
@@ -13430,11 +13378,8 @@ static createStracciatellaConeMesh(
       depthWrite: false,
       side: THREE.DoubleSide
     });
-<<<<<<< Updated upstream
-=======
     // A flat double-sided plane cannot overlap itself.
     portalMat.forceSinglePass = true;
->>>>>>> Stashed changes
     const portalMesh = new THREE.Mesh(new THREE.PlaneGeometry(openingWidth, 3.16), portalMat);
     portalMesh.name = "goalPortal";
     portalMesh.renderOrder = 8;
@@ -13545,10 +13490,7 @@ static createDogMesh(
     // Tail (happy wagging tail)
     const tailGeometry = isCat ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.2,0),new THREE.Vector3(0,.15,.12),new THREE.Vector3(0,.48,.07),new THREE.Vector3(0,.56,-.1)]),12,.045,8,false) : characterCylinder(quality, 0.035, 0.06, 0.42, 6);
     const tailMesh = new THREE.Mesh(tailGeometry, bodyMat);
-<<<<<<< Updated upstream
-=======
     tailMesh.userData.animatedPart = true;
->>>>>>> Stashed changes
     tailMesh.position.set(0, 0.65, 0.52);
     tailMesh.rotation.x = -0.65;
     group.add(tailMesh);
@@ -17468,10 +17410,7 @@ static createPrimarkClothesWallMesh(
     // stay identical, and the physics collider is still built separately.
     const batches = new Map<THREE.Material, THREE.BufferGeometry[]>();
     for (const mesh of meshes) {
-<<<<<<< Updated upstream
-=======
       if (batches.size % 8 === 0) yield 3;
->>>>>>> Stashed changes
       mesh.updateMatrix();
       const parts = batches.get(mesh.material as THREE.Material) ?? [];
       parts.push(mesh.geometry.clone().applyMatrix4(mesh.matrix));
@@ -17479,10 +17418,7 @@ static createPrimarkClothesWallMesh(
     }
     const mergedMeshes: THREE.Mesh[] = [];
     for (const [material, parts] of batches) {
-<<<<<<< Updated upstream
-=======
       if (mergedMeshes.length % 8 === 0) yield 3;
->>>>>>> Stashed changes
       const geometry = mergeGeometries(parts, false);
       for (const part of parts) part.dispose();
       if (!geometry) continue;

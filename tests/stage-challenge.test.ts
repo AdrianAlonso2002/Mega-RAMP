@@ -8,8 +8,6 @@ import {HUD} from '../src/ui/HUD';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
 
 describe('independent stage time challenge',()=>{
-<<<<<<< Updated upstream
-=======
   it('prepares both palettes once, cancels the preview on an early goal and reuses the layers',()=>{
     vi.useFakeTimers();
     try {
@@ -40,7 +38,6 @@ describe('independent stage time challenge',()=>{
       hud.clearTeleport();
     } finally { vi.useRealTimers(); }
   });
->>>>>>> Stashed changes
   it('defines editable challenges for all stages without the old estimate fields',()=>{
     expect(Object.keys(limits)).toHaveLength(320);
     for(const [key,entry]of Object.entries(limits)){

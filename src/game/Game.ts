@@ -4,11 +4,7 @@ import {FrameRateMeter} from '../core/FrameRateMeter';
 import {watchReducedMotion} from '../core/MotionPreference';
 import {scheduleIdleWork} from '../core/IdleWork';
 import {loadLevelStages} from '../levels/StageRegistry';
-<<<<<<< Updated upstream
-import {recordLoading} from '../core/RuntimeDiagnostics';
-=======
 import {beginGoal, recordGoalFrame, recordLoading} from '../core/RuntimeDiagnostics';
->>>>>>> Stashed changes
 import { Renderer } from "../rendering/Renderer";
 import { Camera } from "../rendering/Camera";
 import { InputManager } from "../input/InputManager";
@@ -43,10 +39,7 @@ export class Game {
   private animationFrame = 0;
   private previousTime = performance.now();
   private readonly framePacer=new FramePacer();
-<<<<<<< Updated upstream
-=======
   private stableFrames = 0;
->>>>>>> Stashed changes
   private readonly frameRate = new FrameRateMeter();
   private stopMotionPreference?: () => void;
   private fpsBadgeTimer = 0;
@@ -346,10 +339,7 @@ export class Game {
       this.ui.showLevelLoading(world, level, stage);
     }
     this.hud.setSpectatorMode(this.state.spectatorMode);
-<<<<<<< Updated upstream
-=======
     if (!continuation) this.hud.prepareGoalEffects?.(true);
->>>>>>> Stashed changes
 
     if (this.editor) {
       this.editor.destroy();

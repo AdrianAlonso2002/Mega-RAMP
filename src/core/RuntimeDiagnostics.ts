@@ -3,9 +3,6 @@ export interface LoadingSample {world:number;level:number;stage:number;buildMs:n
 const samples:LoadingSample[]=[];
 export function recordLoading(sample:LoadingSample):void {samples.push(sample);if(samples.length>40)samples.shift();}
 export function loadingDiagnostics():LoadingSample[]{return samples.map(s=>({...s}));}
-<<<<<<< Updated upstream
-if(typeof window!=='undefined')Object.defineProperty(window,'megaRampDiagnostics',{configurable:true,value:{loading:loadingDiagnostics}});
-=======
 const phases = [0, 300, 900, 1500];
 const goals: {world:number;level:number;stage:number;quality:string;fromMs:number;frames:number;elapsedMs:number;worstMs:number;maxCalls:number}[] = [];
 let elapsed = 0;
@@ -30,4 +27,3 @@ export function goalDiagnostics() {
   return goals.filter(row=>row.frames).map(row=>({...row, fps:Math.round(10000*row.frames/row.elapsedMs)/10}));
 }
 if(typeof window!=='undefined')Object.defineProperty(window,'megaRampDiagnostics',{configurable:true,value:{loading:loadingDiagnostics,goals:goalDiagnostics}});
->>>>>>> Stashed changes

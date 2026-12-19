@@ -11,8 +11,6 @@ function outroFixture(context:unknown) {
 }
 
 describe('goal outro pause lifecycle',()=>{
-<<<<<<< Updated upstream
-=======
   it('respects the next part budget and stops before the celebration',()=>{
     const scene=outroFixture({});
     const next=vi.fn().mockReturnValueOnce({done:false,value:12}).mockReturnValue({done:true});
@@ -44,7 +42,6 @@ describe('goal outro pause lifecycle',()=>{
     expect(update).toHaveBeenCalledTimes(1);
     expect(onStageClear).toHaveBeenCalledTimes(1);
   });
->>>>>>> Stashed changes
   it('does not schedule a wall-clock stage transition',()=>{
     const setTimeout=vi.fn();vi.stubGlobal('window',{setTimeout});
     const context={camera:{object:{position:new THREE.Vector3(5,3,0)}},hud:{setUnderwater:vi.fn()}};

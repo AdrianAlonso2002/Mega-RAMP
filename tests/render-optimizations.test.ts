@@ -2,11 +2,6 @@ import {describe,expect,it,vi} from 'vitest';
 import * as THREE from 'three';
 import {SceneQuality} from '../src/rendering/SceneQuality';
 import {SharedTextureCache,disposeStageResources} from '../src/rendering/StageResources';
-<<<<<<< Updated upstream
-import {instanceStaticDecorations} from '../src/rendering/StaticInstances';
-
-describe('Bounded render work',()=>{
-=======
 import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../src/rendering/StaticInstances';
 import {readFileSync} from 'node:fs';
 
@@ -59,7 +54,6 @@ describe('Bounded render work',()=>{
    expect(mergeRigidSurfaces(root,new Set(),true)).toBe(0);
    disposeStageResources(root);
  });
->>>>>>> Stashed changes
  it('shares one grain program across surface families while retaining independent uniforms and finishes',()=>{
   const root=new THREE.Group(),quality=new SceneQuality();
   const meshes=['wood','stone','food'].map(family=>{
