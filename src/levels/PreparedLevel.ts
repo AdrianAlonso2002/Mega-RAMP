@@ -6,15 +6,33 @@ type LoadStage=(world:number,level:number,stage:number)=>Promise<LevelData>;
 export class PreparedLevel {
   private key='';
   private generation=0;
+  private next?: {stage:number;source:LevelData;data:LevelData};
   private readonly stages=new Map<number,{signature:string|null;data:LevelData}>();
   constructor(private readonly load:LoadStage,private readonly signature=(w:number,l:number,s:number)=>{
     try{return localStorage.getItem(`custom_stage_${w}_${l}_${s}`);}catch{return null;}
   }){}
 
+  // Only speculate on an already loaded snapshot. Never change levels or start I/O here.
+  prepareNext(world:number,level:number,stage:number):LevelData|undefined {
+    if(this.key!==`${world}:${level}`||stage<2||stage>10)return;
+    const source=this.stages.get(stage)?.data;
+    if(!source)return;
+    if(this.next?.source===source)return this.next.data;
+    const data=structuredClone(source);
+    this.next={stage,source,data};
+    return data;
+  }
+
+  discardNext():void {this.next=undefined;}
+
   async getStage(world:number,level:number,stage:number):Promise<LevelData> {
     this.select(world,level);
     const generation=this.generation,cached=this.stages.get(stage);
-    if(cached&&cached.signature===this.signature(world,level,stage))return structuredClone(cached.data);
+    const next=this.next;
+    this.discardNext();
+    if(cached&&cached.signature===this.signature(world,level,stage)){
+      return next?.stage===stage&&next.source===cached.data?next.data:structuredClone(cached.data);
+    }
     const data=await this.load(world,level,stage);
     if(generation===this.generation)this.stages.set(stage,{signature:this.signature(world,level,stage),data:structuredClone(data)});
     return data;
@@ -31,7 +49,7 @@ export class PreparedLevel {
     return result;
   }
 
-  clear():void {this.key='';this.generation++;this.stages.clear();}
+  clear():void {this.discardNext();this.key='';this.generation++;this.stages.clear();}
   private select(world:number,level:number):void {
     const key=`${world}:${level}`;
     if(this.key!==key){this.clear();this.key=key;}

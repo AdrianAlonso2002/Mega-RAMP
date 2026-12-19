@@ -2,9 +2,64 @@ import {describe,expect,it,vi} from 'vitest';
 import * as THREE from 'three';
 import {SceneQuality} from '../src/rendering/SceneQuality';
 import {SharedTextureCache,disposeStageResources} from '../src/rendering/StageResources';
+<<<<<<< Updated upstream
 import {instanceStaticDecorations} from '../src/rendering/StaticInstances';
 
 describe('Bounded render work',()=>{
+=======
+import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../src/rendering/StaticInstances';
+import {readFileSync} from 'node:fs';
+
+describe('Bounded render work',()=>{
+ it('covers exactly the 23 stages above 200 calls in the medium overview',()=>{
+   const ids = new Set<number>();
+   for (const file of ['world-one-after','world-2-after','world-3-after','world-4-after','level-atlas']) {
+     const report = JSON.parse(readFileSync('reports/qa/' + file + '.json', 'utf8'));
+     for (const row of report.results) {
+       if (row.quality !== 'medium' || row.calls <= 200) continue;
+       const [world, level, stage] = row.stage.split('-').map(Number);
+       ids.add(world * 1000 + level * 100 + stage);
+     }
+   }
+   expect(ids.size).toBe(23);
+   expect(denseStages).toEqual(ids);
+ });
+ it('keeps animated, distant and transparent parts independent and preserves collision sources',()=>{
+   const root = new THREE.Group(), group = new THREE.Group();
+   root.position.x = 9;
+   root.add(group);
+   group.position.x = 2;
+   const parts = [0, 2, 4, 6, 90].map((x,i)=>{
+     const m = new THREE.MeshStandardMaterial({transparent:i===3});
+     const part = new THREE.Mesh(new THREE.BoxGeometry(i+1, 1, 1), m);
+     part.position.x = x;
+     group.add(part);
+     return part;
+   });
+   parts[2].userData.animatedPart = true;
+   expect(mergeRigidSurfaces(root, new Set([group.uuid]))).toBe(1);
+   const batch = root.getObjectByName('rigid-surface-batch') as THREE.Mesh;
+   expect(batch.geometry.index?.count).toBe(72);
+   expect(parts.map(m=>m.visible)).toEqual([false,false,true,true,true]);
+   root.updateMatrixWorld(true);
+   const ray = new THREE.Raycaster(new THREE.Vector3(11,5,0), new THREE.Vector3(0,-1,0));
+   expect(ray.intersectObject(parts[0])[0].distance).toBeCloseTo(4.5);
+   expect(ray.intersectObject(batch)[0].distance).toBeCloseTo(4.5);
+   disposeStageResources(root);
+ });
+ it('keeps matching geometry with distinct texture maps or shadow settings separate',()=>{
+   const root = new THREE.Group();
+   const shared = new THREE.Texture();
+   for (let i=0;i<3;i++) {
+     const mesh = new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial({map:i===1?new THREE.Texture():shared}));
+     mesh.userData.graphicsNoShadow = i === 2;
+     root.add(mesh);
+   }
+   expect(instanceStaticDecorations(root,new Set(),true)).toBe(0);
+   expect(mergeRigidSurfaces(root,new Set(),true)).toBe(0);
+   disposeStageResources(root);
+ });
+>>>>>>> Stashed changes
  it('shares one grain program across surface families while retaining independent uniforms and finishes',()=>{
   const root=new THREE.Group(),quality=new SceneQuality();
   const meshes=['wood','stone','food'].map(family=>{

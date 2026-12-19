@@ -1,5 +1,9 @@
 import {bombFuse} from "./BombFuse";
 import {HudIconMotion} from "./HudIconMotion";
+<<<<<<< Updated upstream
+=======
+import { makeTeleportLayers } from "./TeleportLayers";
+>>>>>>> Stashed changes
 import { SpriteTextures } from "../rendering/SpriteTextures";
 
 export interface GoalBeamOrigin {
@@ -23,6 +27,9 @@ export class HUD {
   private readonly iconMotion:HudIconMotion;
   private readonly bannerEl: HTMLElement;
   private readonly teleportEl: HTMLElement;
+  private warp?: { low: boolean; normal: HTMLElement[]; rapid: HTMLElement[] };
+  private cancelWarmup?: () => void;
+  private bannerAnimation?: Animation;
   private readonly confettiCanvas: HTMLCanvasElement;
   private confettiCtx: CanvasRenderingContext2D | null = null;
   private confettiAnimId: number | null = null;
@@ -186,22 +193,75 @@ export class HUD {
     this.bannerEl.textContent = text;
     this.bannerEl.style.color = color;
     this.bannerEl.style.display = "block";
-    this.bannerEl.classList.remove("banner-pop");
-    // Trigger reflow
-    void this.bannerEl.offsetWidth;
-    this.bannerEl.classList.add("banner-pop");
+    this.bannerAnimation?.cancel();
+    if (this.bannerEl.animate) {
+      this.bannerAnimation = this.bannerEl.animate([
+        { transform: 'translateX(-50%) scale(.5)', opacity: 0 },
+        { transform: 'translateX(-50%) scale(1)', opacity: 1 },
+      ], { duration: 300, easing: 'cubic-bezier(.175,.885,.32,1.275)' });
+    } else this.bannerEl.classList.add("banner-pop");
 
     this.bannerTimeout = window.setTimeout(() => {
       this.bannerEl.style.display = "none";
     }, durationMs);
   }
 
+<<<<<<< Updated upstream
   /**
    * Triggers the fullscreen cosmic teleportation warp animation when clearing the goal
    */
+=======
+  prepareGoalEffects(loading = false): void {
+    const low = this.graphicsQuality() === 'low';
+    this.sizeConfetti();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (this.warp?.low !== low) {
+      try {
+        this.warp = { low, normal: makeTeleportLayers(low, false), rapid: makeTeleportLayers(low, true) };
+      } catch {
+        // The original CSS animation works even on devices without Canvas2D.
+        this.warp = undefined;
+        return;
+      }
+    }
+    if (!loading) return;
+    // A detached canvas still pays its first compositing cost on the goal frame.
+    // Paint both palettes under the loading cover, without starting HUD timers.
+    this.cancelWarmup?.();
+    const preview = document.createElement('div');
+    preview.className = 'hud-teleport-overlay';
+    preview.setAttribute('aria-hidden', 'true');
+    preview.style.opacity = '0.001';
+    const { normal, rapid } = this.warp;
+    preview.replaceChildren(...normal);
+    document.body.append(preview);
+    let frame = 0, id = 0;
+    const cancel = () => {
+      cancelAnimationFrame(id);
+      preview.remove();
+      this.cancelWarmup = undefined;
+    };
+    const tick = () => {
+      if (++frame === 5) {
+        preview.classList.add('is-rapid');
+        preview.replaceChildren(...rapid);
+      }
+      if (frame >= 10) cancel();
+      else id = requestAnimationFrame(tick);
+    };
+    this.cancelWarmup = cancel;
+    id = requestAnimationFrame(tick);
+  }
+
+>>>>>>> Stashed changes
   triggerTeleport(durationMs = 1300,rapid=false): void {
     if (!this.teleportEl) return;
+    this.cancelWarmup?.();
     this.clearTeleport();
+<<<<<<< Updated upstream
+=======
+    if (this.warp) this.teleportEl.replaceChildren(...(rapid ? this.warp.rapid : this.warp.normal));
+>>>>>>> Stashed changes
     this.teleportEl.classList.toggle('is-rapid',rapid);
     this.teleportEl.style.display = "flex";
     this.teleportDeadline = performance.now() + durationMs;
@@ -321,6 +381,20 @@ export class HUD {
     return value === "low" || value === "high" ? value : "medium";
   }
 
+<<<<<<< Updated upstream
+=======
+  private sizeConfetti(): number {
+    const quality = this.graphicsQuality();
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    const limit = quality === 'low' ? 900 : quality === 'high' ? 1400 : 1150;
+    const scale = Math.min(1, limit / Math.max(w, h));
+    const width = Math.max(1, Math.round(w * scale)), height = Math.max(1, Math.round(h * scale));
+    if (this.confettiCanvas.width !== width) this.confettiCanvas.width = width;
+    if (this.confettiCanvas.height !== height) this.confettiCanvas.height = height;
+    return scale;
+  }
+
+>>>>>>> Stashed changes
   private stopConfetti(): void {
     if (this.confettiAnimId !== null) {
       cancelAnimationFrame(this.confettiAnimId);
@@ -349,10 +423,14 @@ export class HUD {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     const quality = this.graphicsQuality();
+<<<<<<< Updated upstream
     const maxBackingEdge = quality === "low" ? 900 : quality === "high" ? 1400 : 1150;
     const backingScale = Math.min(1, maxBackingEdge / Math.max(w, h));
     this.confettiCanvas.width = Math.max(1, Math.round(w * backingScale));
     this.confettiCanvas.height = Math.max(1, Math.round(h * backingScale));
+=======
+    const backingScale = this.sizeConfetti();
+>>>>>>> Stashed changes
 
     const colors = challenge?["#ff3b24","#ff7024","#ffa52b","#ffd43b","#fff0a6"]:[
       "#ffd700", // Gold
@@ -605,6 +683,11 @@ export class HUD {
 
 
   destroy(): void {
+<<<<<<< Updated upstream
+=======
+    this.cancelWarmup?.();
+    this.bannerAnimation?.cancel();
+>>>>>>> Stashed changes
     this.iconMotion.setVisible(false);
     clearTimeout(this.bannerTimeout);
     this.clearTeleport();

@@ -66,6 +66,11 @@ export class SceneManager {
   private readonly levelLoader = new LevelLoader();
   private readonly preparedLevel=new PreparedLevel((world,level,stage)=>this.levelLoader.loadStage(world,level,stage));
   private levelBuilder?: LevelBuilder;
+<<<<<<< Updated upstream
+=======
+  private nextWork?: Generator<number, void>;
+  private nextBudget = 4;
+>>>>>>> Stashed changes
   private builderClass?:typeof LevelBuilder;
   private builderReady?:Promise<void>;
   prepareBuilder():Promise<void> {
@@ -349,7 +354,35 @@ export class SceneManager {
 
   /** True while a cinematic intro or goal outro drives the camera. */
   isCinematicActive():boolean {return this.isIntroActive||this.isOutroActive;}
+<<<<<<< Updated upstream
   isStageIntroActive():boolean {return this.isIntroActive;}
+=======
+
+  // Called after rendering. Never wait for this job on entry: build() can use
+  // any finished parts and construct everything else through the normal path.
+  prepareNextSlice(availableMs: number): void {
+    const data = this.currentLevelData;
+    if (!data || !this.currentLevel || !this.levelBuilder || data.stage >= 10 ||
+        this.isStageCompleted || this.isCinematicActive() || availableMs < this.nextBudget) return;
+    try {
+      if (!this.nextWork) {
+        const next = this.preparedLevel.prepareNext(data.world, data.level, data.stage + 1);
+        if (next) this.nextWork = this.levelBuilder.prepareNext(next);
+        else this.nextBudget = Infinity;
+        return;
+      }
+      const step = this.nextWork.next();
+      this.nextBudget = step.done ? Infinity : step.value;
+    } catch (error) {
+      this.nextWork = undefined;
+      this.preparedLevel.discardNext();
+      this.nextBudget = Infinity;
+      console.warn('Se usará la carga normal de la siguiente etapa', error);
+    }
+  }
+  isStageIntroActive():boolean {return this.isIntroActive;}
+  isStageOutroActive():boolean {return this.isOutroActive;}
+>>>>>>> Stashed changes
 
   private warmGoalTextures(charDef:CharacterDefinition):void {
     // Upload the happy sprite now so the first goal frame never waits on a GPU texture upload.
@@ -584,6 +617,7 @@ export class SceneManager {
     // Victory 360 camera outro orbit around character while teleporting
     if (this.isOutroActive) {
       this.updateOutroCamera(delta);
+<<<<<<< Updated upstream
       this.currentLevel.update(delta);
       this.context.hud.update(
         this.context.state.lives,
@@ -592,6 +626,10 @@ export class SceneManager {
         this.getLevelMaxCollectibles(),
         this.stageClock.elapsed
       );
+=======
+      // Keep visible motion, but leave the completed run and its HUD untouched.
+      if (this.isOutroActive) this.currentLevel.update(delta, false, undefined, undefined, true);
+>>>>>>> Stashed changes
       return;
     }
 
@@ -797,6 +835,9 @@ export class SceneManager {
 
         // Start dynamic 360 victory camera orbit focusing on character while teleportation runs
         this.startOutroAnimation();
+        this.context.hud.update(this.context.state.lives, this.context.state.levelRunCollectibles,
+          this.context.state.elapsedTime, this.getLevelMaxCollectibles(), this.stageClock.elapsed);
+        return;
       }
     }
 
@@ -1167,6 +1208,12 @@ export class SceneManager {
   }
 
   cleanupCurrentStage(options:{keepTeleport?:boolean}={}): void {
+<<<<<<< Updated upstream
+=======
+    this.nextWork = undefined;
+    this.nextBudget = 4;
+    if (!options.keepTeleport) this.preparedLevel?.discardNext();
+>>>>>>> Stashed changes
     this.impactTime = 0;
     this.introClockPortal?.setOpening(0);this.introClockPortal=undefined;
     this.timeoutShown=false;

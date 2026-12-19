@@ -11,6 +11,40 @@ function outroFixture(context:unknown) {
 }
 
 describe('goal outro pause lifecycle',()=>{
+<<<<<<< Updated upstream
+=======
+  it('respects the next part budget and stops before the celebration',()=>{
+    const scene=outroFixture({});
+    const next=vi.fn().mockReturnValueOnce({done:false,value:12}).mockReturnValue({done:true});
+    const prepareNext=vi.fn(()=>({}));
+    Object.assign(scene,{currentLevel:{},currentLevelData:{world:2,level:3,stage:9},
+      preparedLevel:{prepareNext},levelBuilder:{prepareNext:()=>({next})},nextBudget:4});
+    scene.prepareNextSlice(15);
+    expect(prepareNext).not.toHaveBeenCalled();
+    scene.isOutroActive=false;
+    scene.prepareNextSlice(5);
+    expect(prepareNext).toHaveBeenCalledWith(2,3,10);
+    scene.prepareNextSlice(5);
+    scene.prepareNextSlice(8);
+    expect(next).toHaveBeenCalledTimes(1);
+    scene.prepareNextSlice(13);
+    scene.prepareNextSlice(13);
+    expect(next).toHaveBeenCalledTimes(2);
+  });
+  it('updates the visible stage without re-writing the completed HUD or updating after transition',()=>{
+    const update=vi.fn(), hudUpdate=vi.fn(), onStageClear=vi.fn();
+    const scene=outroFixture({state:{screen:'gameplay'},camera:{object:new THREE.PerspectiveCamera()},
+      hud:{update:hudUpdate,holdTeleport:vi.fn()},onStageClear});
+    scene.currentLevel={update};
+    scene.update(.05);
+    expect(update).toHaveBeenCalledWith(.05,false,undefined,undefined,true);
+    expect(hudUpdate).not.toHaveBeenCalled();
+    scene.outroTime=2.09;
+    scene.update(.05);
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(onStageClear).toHaveBeenCalledTimes(1);
+  });
+>>>>>>> Stashed changes
   it('does not schedule a wall-clock stage transition',()=>{
     const setTimeout=vi.fn();vi.stubGlobal('window',{setTimeout});
     const context={camera:{object:{position:new THREE.Vector3(5,3,0)}},hud:{setUnderwater:vi.fn()}};

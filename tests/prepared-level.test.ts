@@ -5,6 +5,21 @@ function stage(world:number,level:number,index:number):LevelData {
   return {id:`${world}-${level}-${index}`,world,level,stage:index,name:`Stage ${index}`,timeLimit:60,spawn:{x:0,y:1,z:0},objects:[]};
 }
 describe('Prepared ten-stage levels',()=>{
+  it('hands off one isolated snapshot and never fetches speculatively',async()=>{
+    const load=vi.fn(async(w,l,s)=>stage(w,l,s)),cache=new PreparedLevel(load,()=>null);
+    expect(cache.prepareNext(1,1,2)).toBeUndefined();
+    await cache.prepare(1,1);
+    expect(cache.prepareNext(1,2,2)).toBeUndefined();
+    expect(cache.prepareNext(1,1,11)).toBeUndefined();
+    const next=cache.prepareNext(1,1,2)!;
+    expect(await cache.getStage(1,1,2)).toBe(next);
+    next.spawn.y=100;
+    expect((await cache.getStage(1,1,2)).spawn.y).toBe(1);
+    const abandoned=cache.prepareNext(1,1,3);
+    cache.discardNext();
+    expect(await cache.getStage(1,1,3)).not.toBe(abandoned);
+    expect(load).toHaveBeenCalledTimes(10);
+  });
   it('prepares all ten stages once and returns independent copies without reparsing at each transition',async()=>{
     const load=vi.fn(async(w,l,s)=>stage(w,l,s)),cache=new PreparedLevel(load,()=>null);
     const prepared=await cache.prepare(6,3);expect(prepared).toHaveLength(10);expect(load).toHaveBeenCalledTimes(10);
@@ -14,6 +29,7 @@ describe('Prepared ten-stage levels',()=>{
   it('always replaces a prepared snapshot with a newer editor save',async()=>{
     let saved='original';const load=vi.fn(async(w,l,s)=>({...stage(w,l,s),name:saved}));
     const cache=new PreparedLevel(load,()=>saved);await cache.prepare(5,4);
+    cache.prepareNext(5,4,7);
     saved='newest user-saved version';expect((await cache.getStage(5,4,7)).name).toBe(saved);expect(load).toHaveBeenCalledTimes(11);
   });
   it('retains only the current level instead of accumulating every world',async()=>{

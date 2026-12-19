@@ -8,6 +8,39 @@ import {HUD} from '../src/ui/HUD';
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals();});
 
 describe('independent stage time challenge',()=>{
+<<<<<<< Updated upstream
+=======
+  it('prepares both palettes once, cancels the preview on an early goal and reuses the layers',()=>{
+    vi.useFakeTimers();
+    try {
+      const gradient={addColorStop:vi.fn()};
+      const ctx=new Proxy({createRadialGradient:()=>gradient},{get:(target,key)=>Reflect.get(target,key)??(()=>{})});
+      const element=()=>({style:{},classList:{add:vi.fn(),remove:vi.fn(),toggle:vi.fn()},
+        setAttribute:vi.fn(),replaceChildren:vi.fn(),remove:vi.fn(),getContext:()=>ctx});
+      const createElement=vi.fn(element), append=vi.fn(), cancel=vi.fn();
+      vi.stubGlobal('document',{documentElement:{dataset:{quality:'high'}},createElement,body:{append}});
+      vi.stubGlobal('window',{innerWidth:1920,innerHeight:1080,setTimeout});
+      vi.stubGlobal('requestAnimationFrame',()=>71);
+      vi.stubGlobal('cancelAnimationFrame',cancel);
+      const teleportEl=element();
+      const hud=Object.assign(Object.create(HUD.prototype),{teleportEl,confettiCanvas:{},teleportTimeout:null});
+      hud.prepareGoalEffects(true);
+      expect(append).toHaveBeenCalledOnce();
+      const allocations=createElement.mock.calls.length;
+      hud.triggerTeleport(2500,false);
+      expect(cancel).toHaveBeenCalledWith(71);
+      expect(append.mock.calls[0][0].remove).toHaveBeenCalledOnce();
+      hud.triggerTeleport(2500,true);
+      hud.triggerTeleport(2500,false);
+      const [normal,rapid,repeated]=teleportEl.replaceChildren.mock.calls;
+      expect(normal).toHaveLength(5);
+      expect(normal[0]).not.toBe(rapid[0]);
+      expect(normal[0]).toBe(repeated[0]);
+      expect(createElement.mock.calls).toHaveLength(allocations);
+      hud.clearTeleport();
+    } finally { vi.useRealTimers(); }
+  });
+>>>>>>> Stashed changes
   it('defines editable challenges for all stages without the old estimate fields',()=>{
     expect(Object.keys(limits)).toHaveLength(320);
     for(const [key,entry]of Object.entries(limits)){

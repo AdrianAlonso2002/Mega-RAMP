@@ -5,7 +5,11 @@ import {createBusAssembly} from './world-01/BusAssembly';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
 import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
+<<<<<<< Updated upstream
 import {instanceStaticDecorations} from '../rendering/StaticInstances';
+=======
+import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../rendering/StaticInstances';
+>>>>>>> Stashed changes
 import {isCachopoStage,cachopoPivot,poseCachopo} from './world-05/CachopoMotion';
 import {DecorationBodies} from "./DecorationBodies";
 import {decorationHasCollision} from "./DecorationCollision";
@@ -271,7 +275,7 @@ export interface BuiltLevel {
   goal: ActiveGoal | null;
   spawnPoint: THREE.Vector3;
   destroy: () => void;
-  update: (delta: number, isIntroActive?: boolean, playerPos?: THREE.Vector3, player?: any) => true | void;
+  update: (delta: number, isIntroActive?: boolean, playerPos?: THREE.Vector3, player?: any, celebrating?: boolean) => true | void;
   setQuality?: (quality: "low" | "medium" | "high") => void;
   reset?: () => void;
 }
@@ -341,12 +345,94 @@ function getPaddleFaceTexture(width: number, depth: number): THREE.CanvasTexture
 }
 
 export class LevelBuilder {
+  // Detached CPU objects only. Dropping a snapshot also releases unfinished work.
+  private readonly staged = new WeakMap<LevelData, {
+    boxes: Map<LevelObjectData, THREE.BoxGeometry>;
+    portals: Map<LevelObjectData, THREE.CanvasTexture>;
+    models: Map<LevelObjectData, {group: THREE.Group; meshes: THREE.Mesh[]}>;
+  }>();
+
+  private static platformBox(obj: LevelObjectData): THREE.BoxGeometry {
+    const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
+    LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
+    return geo;
+  }
+
+  private static createPortalTexture(): THREE.CanvasTexture {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d")!;
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, "rgba(0, 229, 255, 0.75)");
+    grad.addColorStop(0.35, "rgba(255, 255, 255, 0.9)");
+    grad.addColorStop(0.65, "rgba(124, 58, 237, 0.7)");
+    grad.addColorStop(1, "rgba(0, 229, 255, 0.35)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const portalTex = new THREE.CanvasTexture(canvas);
+    portalTex.wrapS = THREE.RepeatWrapping;
+    portalTex.wrapT = THREE.RepeatWrapping;
+
+    return portalTex;
+  }
+
+  *prepareNext(data: LevelData): Generator<number, void> {
+    const boxes = new Map<LevelObjectData, THREE.BoxGeometry>();
+    const portals = new Map<LevelObjectData, THREE.CanvasTexture>();
+    const models = new Map<LevelObjectData, {group: THREE.Group; meshes: THREE.Mesh[]}>();
+    this.staged.set(data, {boxes, portals, models});
+    const goal = data.objects.find(o => o?.type === 'goal' && o.properties?.goalShape !== 'circle');
+    if (goal) {
+      portals.set(goal, LevelBuilder.createPortalTexture());
+      yield 2;
+    }
+    // Do the cheap work first, so a busy device can skip every large model.
+    for (const obj of data.objects) {
+      if (boxes.size >= 64) break;
+      if (obj?.type === 'ramp' || ((obj?.type === 'platform' || obj?.type === 'moving-platform') && !obj.properties?.variant)) {
+        boxes.set(obj, LevelBuilder.platformBox(obj));
+        yield 2;
+      }
+    }
+    for (const obj of data.objects) {
+      if (models.size >= 16 || boxes.size + models.size >= 64) break;
+      if (obj?.type !== 'platform' || obj.properties?.isMoving) continue;
+      const props = obj.properties ?? {};
+      const {x, y, z} = obj.scale;
+      // build() uses the same base profile for all qualities before applying detail settings.
+      switch (props.variant) {
+        case 'market_stall':
+          yield 12;
+          models.set(obj, LevelBuilder.createMarketStallMesh('medium', (props.stallType as string) || 'fruit',
+            (props.customColor as string) || '#e53935', (props.stripeColor as string) || '#ffffff'));
+          break;
+        case 'primark_clothes_wall':
+          if (x > 32) continue;
+          models.set(obj, yield* LevelBuilder.clothesWallParts(x || 8, y || 3.4, z || .8));
+          break;
+        case 'cinema_seat_row': {
+          const count = typeof props.seatCount === 'number' ? props.seatCount : 8;
+          if (count > 16) continue;
+          yield 12;
+          models.set(obj, LevelBuilder.createCinemaSeatRowMesh(x || 24, y || 2.6, z || 2.2, count, 'medium', Number(props.missingSeat ?? -1)));
+          break;
+        }
+        default: continue;
+      }
+      yield 2;
+    }
+  }
+
   build(
     data: LevelData,
     physics: PhysicsWorld,
     collectibleId: string,
     currentQuality: "low" | "medium" | "high" = "medium"
   ): BuiltLevel {
+    const prepared = this.staged.get(data);
+    this.staged.delete(data);
     // Visual profiles must never rebuild a different collision mesh or change a platform's silhouette.
     let activeQuality = 'medium' as 'low'|'medium'|'high';
     const fixedStageCollectibles = data.world===4&&data.level===4&&data.stage===1;
@@ -526,11 +612,23 @@ export class LevelBuilder {
     };
 
     // Only rigid scenery in profiled stages. Moving assemblies must keep their own pivot.
+<<<<<<< Updated upstream
     const denseStage = [1107,2208,2209,2210,2309,2403,2406,3107,3207,3210,4102,4201,4210,4302,4401,4408,6304]
       .includes(data.world*1000+data.level*100+data.stage);
     const slate = new Map<THREE.Material[], THREE.Mesh[]>();
     const rigidKinds = new Set([
       'fence','lantern','shop','market_stall','yacht','hippie_stall','shopping_carts',
+=======
+    const denseStage = denseStages.has(data.world*1000+data.level*100+data.stage);
+    let pivotSavings = 0;
+    const slate = new Map<THREE.Material[], THREE.Mesh[]>();
+    const rigidKinds = new Set([
+      'fence','lantern','shop','market_stall','yacht','hippie_stall','shopping_carts',
+      'palm_tree','tram_straight_rails','village_lantern_post','giant_goku_saiyan',
+      'kamehameha_charge','kamehameha_beam','kamehameha_burst',
+      'carrefour_arch','pokemon_booster_wall','primark_portal','primark_plush_toy',
+      'cinema_screen_monumental','islazul_mall_facade','madrid_street_sign_carabanchel',
+>>>>>>> Stashed changes
       'mercadona_shelves','supermarket_checkout','salamander_platform','a4_sheet',
       'moss_patch','village_stones','madrid_residential_building','madrid_parked_car',
       'madrid_recycle_bins','madrid_bus_stop','madrid_street_lamp_urban','madrid_traffic_light',
@@ -1253,7 +1351,8 @@ export class LevelBuilder {
               if (isContinuous) {
                 const pathPts = (obj.properties?.pathPoints as Array<{ x: number; y: number; z: number }>) || undefined;
                 const beamRadius = typeof obj.properties?.beamRadius === "number" ? obj.properties.beamRadius : 1.8;
-                const contRes = LevelBuilder.createContinuousKamehamehaMesh(pathPts, beamRadius, activeQuality);
+                const contRes = LevelBuilder.createContinuousKamehamehaMesh(pathPts, beamRadius, activeQuality, denseStage);
+                pivotSavings += contRes.group.userData.savedSpiralDraws ?? 0;
                 root.add(contRes.group);
                 collidableMeshes.push(...contRes.meshes);
                 platformMeshes.push({ mesh: contRes.platformMesh, isMoving: false, properties: obj.properties, objIndex: objIdx });
@@ -1360,7 +1459,7 @@ export class LevelBuilder {
               const stallType = (obj.properties?.stallType as string) || "fruit";
               const c1 = (obj.properties?.customColor as string) || "#e53935";
               const c2 = (obj.properties?.stripeColor as string) || "#ffffff";
-              const stallRes = LevelBuilder.createMarketStallMesh(activeQuality, stallType, c1, c2);
+              const stallRes = prepared?.models.get(obj) ?? LevelBuilder.createMarketStallMesh(activeQuality, stallType, c1, c2);
               stallRes.group.position.set(obj.position.x, obj.position.y, obj.position.z);
               stallRes.group.rotation.copy(tempEuler);
               root.add(stallRes.group);
@@ -1594,7 +1693,7 @@ export class LevelBuilder {
               const w = obj.scale.x || 8.0;
               const h = obj.scale.y || 3.4;
               const d = obj.scale.z || 0.8;
-              const wallRes = LevelBuilder.createPrimarkClothesWallMesh(w, h, d, activeQuality);
+              const wallRes = prepared?.models.get(obj) ?? LevelBuilder.createPrimarkClothesWallMesh(w, h, d, activeQuality);
               wallRes.group.position.set(obj.position.x, obj.position.y, obj.position.z);
               wallRes.group.rotation.copy(tempEuler);
               root.add(wallRes.group);
@@ -1709,7 +1808,7 @@ export class LevelBuilder {
               const d = obj.scale.z || 2.2;
               const seatCount = typeof obj.properties?.seatCount === "number" ? obj.properties.seatCount : 8;
               const missingSeat = Number(obj.properties?.missingSeat ?? -1);
-              const seatRes = LevelBuilder.createCinemaSeatRowMesh(w, h, d, seatCount, activeQuality, missingSeat);
+              const seatRes = prepared?.models.get(obj) ?? LevelBuilder.createCinemaSeatRowMesh(w, h, d, seatCount, activeQuality, missingSeat);
               seatRes.group.position.set(obj.position.x, obj.position.y, obj.position.z);
               seatRes.group.rotation.copy(tempEuler);
               root.add(seatRes.group);
@@ -2250,8 +2349,7 @@ export class LevelBuilder {
               break;
             }
 
-            const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-            LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
+            const geo = prepared?.boxes.get(obj) ?? LevelBuilder.platformBox(obj);
             const mat = createPlatformMeshMaterial(obj.scale.x, obj.scale.y, obj.scale.z, false, obj.properties, objIdx);
 
             const mesh = new THREE.Mesh(geo, mat);
@@ -4252,8 +4350,7 @@ export class LevelBuilder {
             if (obj.properties?.movementType === "vivagym_obstacle") {
               mesh = LevelBuilder.createVivaGymObstacleMesh(obj.scale, obj.properties.obstacleForm);
             } else {
-              const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-              LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
+              const geo = prepared?.boxes.get(obj) ?? LevelBuilder.platformBox(obj);
               const mat = createPlatformMeshMaterial(obj.scale.x, obj.scale.y, obj.scale.z, true, obj.properties, objIdx);
               mesh = new THREE.Mesh(geo, mat);
             }
@@ -4358,8 +4455,7 @@ export class LevelBuilder {
 
           if (isTiltingRamp) {
             const rampGroup = new THREE.Group();
-            const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-            LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
+            const geo = prepared?.boxes.get(obj) ?? LevelBuilder.platformBox(obj);
             const mat = createPlatformMeshMaterial(obj.scale.x, obj.scale.y, obj.scale.z, false, obj.properties, objIdx);
             const deckMesh = new THREE.Mesh(geo, mat);
             rampGroup.add(deckMesh);
@@ -4490,8 +4586,7 @@ export class LevelBuilder {
             break;
           }
 
-          const geo = new THREE.BoxGeometry(obj.scale.x, obj.scale.y, obj.scale.z);
-          LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
+          const geo = prepared?.boxes.get(obj) ?? LevelBuilder.platformBox(obj);
           const mat = createPlatformMeshMaterial(obj.scale.x, obj.scale.y, obj.scale.z, false, obj.properties, objIdx);
           const mesh = new THREE.Mesh(geo, mat);
           mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
@@ -4713,7 +4808,13 @@ export class LevelBuilder {
             tempEuler,
             tempQuat,
             !obj.properties?.norwayGoal&&!museum?.chasing&&obj.properties?.oxfordGoal!=='sky'&&!(kyoto&&data.stage===7)&&!(tokyo&&(data.stage===2||data.stage===3)),
+<<<<<<< Updated upstream
             canoe?.goalOpeningWidth??2.96
+=======
+            canoe?.goalOpeningWidth??2.96,
+            denseStage,
+            prepared?.portals.get(obj)
+>>>>>>> Stashed changes
           );
           root.add(goalGroup);
           if(obj.properties?.goalShape==='circle'){
@@ -4727,6 +4828,10 @@ export class LevelBuilder {
               collidableMeshes.push(child);
             }
           });
+          // Keep the four independent ray targets, draw the posts and strips in pairs.
+          if (denseStage && obj.properties?.goalShape !== 'circle') {
+            pivotSavings += instanceStaticDecorations(goalGroup, rigidIds, true);
+          }
 
           const goalY = Math.abs(obj.position.y - 1.6) < 0.1 ? 0.4 : obj.position.y;
           goal = {
@@ -5139,10 +5244,20 @@ export class LevelBuilder {
             }
           }
         });
+<<<<<<< Updated upstream
         if(['bull','bike_wheel_vertical','a4_sheet','carabanchel_hooded_man','carabanchel_dog','emt_bus_34','emt_bus_35'].includes(kind) && part instanceof THREE.Group){
           // Never combine parts across animated pivots (e.g. the bull's head).
           part.traverse(pivot=>{
             if(pivot instanceof THREE.Group)instanceStaticDecorations(pivot,rigidIds,true);
+=======
+        if(['bull','bike_wheel_vertical','a4_sheet','carabanchel_hooded_man','carabanchel_dog','emt_bus_34','emt_bus_35','tram_square'].includes(kind) && part instanceof THREE.Group){
+          // Never combine parts across animated pivots (e.g. the bull's head).
+          part.traverse(pivot=>{
+            if(pivot instanceof THREE.Group) {
+              pivotSavings += instanceStaticDecorations(pivot,rigidIds,true);
+              pivotSavings += mergeRigidSurfaces(pivot,rigidIds,true);
+            }
+>>>>>>> Stashed changes
           });
         }
       }
@@ -5489,14 +5604,18 @@ export class LevelBuilder {
     const fanPose={angle:0,speed:0,slow:false},fanLocal=new THREE.Vector3(),fanGust=new THREE.Vector3();
     const fanInverse=new THREE.Quaternion();
 
-    const update = (delta: number, isIntroActive = false, playerPos?: THREE.Vector3, player?: any) => {
+    const update = (delta: number, isIntroActive = false, playerPos?: THREE.Vector3, player?: any, celebrating = false) => {
       animTime += delta;
       let playerRespawned: true | void = undefined;
       if (!isIntroActive) {
         gameplayMoveTime += delta;
         playerRespawned = oviedo?.update(gameplayMoveTime, delta, playerPos, player);
         cangas?.update(gameplayMoveTime, delta, playerPos, player);
+<<<<<<< Updated upstream
         burgerBounce?.update(gameplayMoveTime,playerPos,player);
+=======
+        if (!celebrating) burgerBounce?.update(gameplayMoveTime,playerPos,player);
+>>>>>>> Stashed changes
       }
       canoe?.animate(isIntroActive ? animTime:gameplayMoveTime);
       covadonga?.animate(isIntroActive ? animTime:gameplayMoveTime,!isIntroActive);
@@ -5567,7 +5686,7 @@ export class LevelBuilder {
           p.mesh.position.set(p.basePosition.x, y, z);
           p.mesh.visible = y > top - 2.1;
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation(p.mesh.position);
+          if (!celebrating) p.body.setNextKinematicTranslation(p.mesh.position);
           continue;
         }
 
@@ -5582,8 +5701,8 @@ export class LevelBuilder {
           const targetY = p.basePosition.y + Math.sin(effectiveTime * 3.8) * 0.15;
           p.mesh.position.set(p.basePosition.x, targetY, p.basePosition.z);
           p.mesh.quaternion.copy(tempQuat);
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "padel_racket") {
           const cycleTime = 5.2;
@@ -5700,15 +5819,15 @@ export class LevelBuilder {
 
           p.mesh.position.set(curX, curY, curZ);
           p.mesh.quaternion.copy(currentQuat);
-          p.body.setNextKinematicTranslation({ x: curX, y: curY, z: curZ });
-          p.body.setNextKinematicRotation({ x: currentQuat.x, y: currentQuat.y, z: currentQuat.z, w: currentQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: curX, y: curY, z: curZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: currentQuat.x, y: currentQuat.y, z: currentQuat.z, w: currentQuat.w });
           continue;
         } else if (p.movementType === "bread_roller") {
           const dir = p.direction ?? 1;
           const xOff = Math.sin(effectiveTime * p.speed) * p.distance * dir;
           const curX = p.basePosition.x + xOff;
           p.mesh.position.set(curX, p.basePosition.y, p.basePosition.z);
-          p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "pipe_shuttle") {
           // Shuttle cycle across 3 hole positions: X = -4.0, X = 0.0, X = 4.0
@@ -5735,7 +5854,7 @@ export class LevelBuilder {
           }
 
           p.mesh.position.set(curX, p.mesh.position.y, p.mesh.position.z);
-          p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
 
           // When player enters inside the open hollow circumference tube or reaches mouth:
           if (player && playerPos) {
@@ -5754,7 +5873,7 @@ export class LevelBuilder {
           tempEuler.set(0, yaw, 0);
           tempQuat.setFromEuler(tempEuler);
           p.mesh.quaternion.copy(tempQuat);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "limp_kicker") {
           const cycleTime = 3.6;
@@ -5816,13 +5935,13 @@ export class LevelBuilder {
           }
 
           p.mesh.position.set(p.basePosition.x, p.basePosition.y, curZ);
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: curZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: curZ });
           continue;
         } else if (p.movementType === "concert_vibe") {
           const yVibe=concertLift(effectiveTime,p.speed);
           const curY = p.basePosition.y + yVibe;
           p.mesh.position.set(p.basePosition.x, curY, p.basePosition.z);
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curY, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curY, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "lifeguard_sweeper") {
           const travel = Math.sin(effectiveTime * p.speed) * p.distance;
@@ -5832,7 +5951,7 @@ export class LevelBuilder {
             p.subMeshes.broomGroup.rotation.y = broomYaw;
           }
           p.mesh.position.set(curX, p.basePosition.y, p.basePosition.z);
-          p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: curX, y: p.basePosition.y, z: p.basePosition.z });
 
           // If player ball is swept by the broom or lifeguard
           if (player && playerPos) {
@@ -5919,7 +6038,7 @@ export class LevelBuilder {
               curPos.y += Math.sign(diff) * Math.min(Math.abs(diff), delta * 14.0);
             }
             p.mesh.position.set(p.basePosition.x, curPos.y, p.basePosition.z);
-            p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curPos.y, z: p.basePosition.z });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curPos.y, z: p.basePosition.z });
             continue;
           }
 
@@ -5978,7 +6097,7 @@ export class LevelBuilder {
           }
 
           p.mesh.position.set(p.basePosition.x, curPos.y, p.basePosition.z);
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curPos.y, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: curPos.y, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "mattress_bouncer") {
           // Dynamic trampoline mattress impulse: accumulates bounce count, each bounce goes higher!
@@ -6021,7 +6140,11 @@ export class LevelBuilder {
           p.mesh.position.copy(p.basePosition);p.mesh.updateMatrixWorld(true);
           tempEuler.set(0,0,pose.angle);tempQuat.setFromEuler(tempEuler);
           if(p.baseQuaternion)tempQuat.premultiply(p.baseQuaternion);
+<<<<<<< Updated upstream
           p.body.setNextKinematicTranslation(p.basePosition);p.body.setNextKinematicRotation(tempQuat);
+=======
+          if (!celebrating) p.body.setNextKinematicTranslation(p.basePosition);p.body.setNextKinematicRotation(tempQuat);
+>>>>>>> Stashed changes
           // Actual contact drives the gust. Empty gaps never act as invisible walls.
           if(!isIntroActive&&!pose.slow&&player&&playerPos&&player.getBody?.()&&effectiveTime-(p.lastBoostTime??-1)>.25&&physics.hasBodyContact(player.getBody(),p.body)) {
             fanInverse.copy(p.baseQuaternion??p.mesh.quaternion).invert();
@@ -6045,8 +6168,8 @@ export class LevelBuilder {
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "bike_wheel_vertical") {
           const dist = p.distance || 10.0;
@@ -6068,8 +6191,8 @@ export class LevelBuilder {
           p.mesh.updateMatrixWorld(true);
 
           // Body translates and rotates in 1:1 synchronization with the visual wheel!
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "tram_circle") {
           const dir = p.direction ?? 1;
@@ -6086,8 +6209,8 @@ export class LevelBuilder {
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "circular" || p.movementType === "orbit") {
           const dir = p.direction ?? 1;
@@ -6113,8 +6236,8 @@ export class LevelBuilder {
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
 
           if (p.linkedCollectibles && p.linkedCollectibles.length > 0) {
             for (const { item, localOffset } of p.linkedCollectibles) {
@@ -6132,7 +6255,7 @@ export class LevelBuilder {
           tempQuat.setFromEuler(tempEuler);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "vertical_circle") {
           const dir = p.direction ?? 1;
@@ -6158,8 +6281,8 @@ export class LevelBuilder {
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           continue;
         } else if (p.movementType === "quesarito_roll") {
           const spd = p.rollSpeed ?? p.speed ?? 0.7;
@@ -6170,8 +6293,8 @@ export class LevelBuilder {
           p.mesh.position.copy(p.basePosition);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation(p.basePosition);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation(p.basePosition);
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
           // A ball can spin in place on a round collider. Carry its center sideways on contact.
           const playerBody = player?.getBody();
           if (!isIntroActive && playerBody && playerPos && playerPos.y > p.basePosition.y &&
@@ -6219,7 +6342,7 @@ export class LevelBuilder {
           const targetZ = p.basePosition.z + zOffset;
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
           continue;
         } else if (p.movementType === "giant_umbrella" || p.movementType==='icecream_spin') {
           const rotSpeed = p.rotSpeed ?? 0.45;
@@ -6230,8 +6353,8 @@ export class LevelBuilder {
           if(p.baseQuaternion)tempQuat.premultiply(p.baseQuaternion);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "towel_wave") {
           const waveFreq = p.speed ?? 2.0;
@@ -6244,8 +6367,8 @@ export class LevelBuilder {
           p.mesh.position.set(p.basePosition.x, targetY, p.basePosition.z);
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "wave_pusher") {
           const cycle = p.cycleTime ?? 3.5;
@@ -6266,7 +6389,7 @@ export class LevelBuilder {
           const targetY = p.basePosition.y + waveBobY;
           p.mesh.position.set(targetX, targetY, p.basePosition.z);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "tram_linear") {
           const delay = p.startDelay ?? 3.5;
@@ -6281,7 +6404,7 @@ export class LevelBuilder {
           const targetZ = p.basePosition.z + offset;
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
           continue;
         } else if (p.movementType === "emt_bus_35" || p.movementType === "emt_bus_34") {
           let offset = 0;
@@ -6294,7 +6417,7 @@ export class LevelBuilder {
           const targetZ = p.basePosition.z + offset;
           p.mesh.position.set(targetX, targetY, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
 
           if (p.linkedCollectibles) {
             for (const { item, localOffset } of p.linkedCollectibles) {
@@ -6323,8 +6446,8 @@ export class LevelBuilder {
 
           p.mesh.position.set(p.basePosition.x, targetY, p.basePosition.z);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
           continue;
         } else if (p.movementType === "village_dogs") {
           const isAxisZ = p.axis === "z";
@@ -6436,8 +6559,8 @@ export class LevelBuilder {
           p.mesh.rotation.copy(tempEuler);
           p.mesh.updateMatrixWorld(true);
 
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
 
           // Player collision: barking charge knockback (stronger and directional impulse!)
           if (player && playerPos) {
@@ -6475,7 +6598,7 @@ export class LevelBuilder {
 
           p.mesh.position.set(targetX, p.basePosition.y, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: targetZ });
 
           if (player && playerPos) {
             const dx = playerPos.x - targetX;
@@ -6495,7 +6618,7 @@ export class LevelBuilder {
 
           p.mesh.position.set(targetX, p.basePosition.y, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: targetZ });
 
           if (player && playerPos) {
             const dx = playerPos.x - targetX;
@@ -6538,8 +6661,13 @@ export class LevelBuilder {
           const pivot = p.subMeshes!.doorPivot;
           pivot.getWorldPosition(fanLocal);
           pivot.getWorldQuaternion(tempQuat);
+<<<<<<< Updated upstream
           p.body.setNextKinematicTranslation(fanLocal);
           p.body.setNextKinematicRotation(tempQuat);
+=======
+          if (!celebrating) p.body.setNextKinematicTranslation(fanLocal);
+          if (!celebrating) p.body.setNextKinematicRotation(tempQuat);
+>>>>>>> Stashed changes
           // Empty space never triggers a slam: require real contact with leaf or handle.
           if (!isIntroActive && isSlamming && player && playerPos && player.getBody?.() &&
               effectiveTime - (p.lastBoostTime ?? -1) > .25 && physics.hasBodyContact(player.getBody(), p.body)) {
@@ -6555,7 +6683,7 @@ export class LevelBuilder {
           const targetZ = p.basePosition.z + travel;
           p.mesh.position.set(p.basePosition.x, p.basePosition.y, targetZ);
           p.mesh.updateMatrixWorld(true);
-          p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
 
           if (player && playerPos) {
             const dx = playerPos.x - p.basePosition.x;
@@ -6597,7 +6725,7 @@ export class LevelBuilder {
           p.mesh.position.set(p.basePosition.x, p.basePosition.y, targetZ);
           p.mesh.updateMatrixWorld(true);
           if (p.body) {
-            p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
           }
 
           if (player && playerPos) {
@@ -6621,7 +6749,7 @@ export class LevelBuilder {
           p.mesh.position.set(p.basePosition.x, p.basePosition.y, targetZ);
           p.mesh.updateMatrixWorld(true);
           if (p.body) {
-            p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: p.basePosition.y, z: targetZ });
           }
 
           if (player && playerPos) {
@@ -6657,7 +6785,7 @@ export class LevelBuilder {
           p.mesh.position.set(targetX, p.basePosition.y, p.basePosition.z);
           p.mesh.updateMatrixWorld(true);
           if (p.body) {
-            p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: p.basePosition.z });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: p.basePosition.z });
           }
 
           // If the glove collides with player during clap or contact, slap player flying!
@@ -6701,7 +6829,7 @@ export class LevelBuilder {
           p.mesh.position.set(p.basePosition.x, targetY, p.basePosition.z);
           p.mesh.updateMatrixWorld(true);
           if (p.body) {
-            p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: p.basePosition.x, y: targetY, z: p.basePosition.z });
           }
           continue;
         } else if (p.movementType === "street_patrol_man") {
@@ -6718,7 +6846,7 @@ export class LevelBuilder {
           p.mesh.updateMatrixWorld(true);
 
           if (p.body) {
-            p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: p.basePosition.z });
+            if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: p.basePosition.y, z: p.basePosition.z });
           }
           continue;
         } else if (p.movementType === "tilt_x") {
@@ -6771,8 +6899,8 @@ export class LevelBuilder {
           p.mesh.quaternion.copy(tempQuat);
           p.mesh.updateMatrixWorld(true);
 
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
-          p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
 
           // Sincronizar coleccionables en la superficie de la rampa
           if (p.linkedCollectibles) {
@@ -6851,7 +6979,7 @@ export class LevelBuilder {
         if (p.baseQuaternion) {
           p.mesh.quaternion.copy(p.baseQuaternion);
           if (p.body) {
-            p.body.setNextKinematicRotation({
+            if (!celebrating) p.body.setNextKinematicRotation({
               x: p.baseQuaternion.x,
               y: p.baseQuaternion.y,
               z: p.baseQuaternion.z,
@@ -6861,7 +6989,7 @@ export class LevelBuilder {
         }
         p.mesh.updateMatrixWorld(true);
         if (p.body) {
-          p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
+          if (!celebrating) p.body.setNextKinematicTranslation({ x: targetX, y: targetY, z: targetZ });
         }
       }
 
@@ -6905,8 +7033,14 @@ export class LevelBuilder {
           map.offset.y = (animTime * 0.03) % 1;
         }
         // Full-rate updates are only needed right after an impact or while close.
+<<<<<<< Updated upstream
         const near = !playerPos ||
           (playerPos.x - wb.position.x) ** 2 + (playerPos.z - wb.position.z) ** 2 <= waterVisibleDistanceSq;
+=======
+        const focus = playerPos ?? (celebrating ? goal?.position : undefined);
+        const near = !focus ||
+          (focus.x - wb.position.x) ** 2 + (focus.z - wb.position.z) ** 2 <= waterVisibleDistanceSq;
+>>>>>>> Stashed changes
         if (near && (waterVisualDue || dirtySimulators.has(simulator))) {
           simulator.applyToMesh(wb.surfaceMesh, wb.position.x, wb.position.z, animTime, computeNormals);
         }
@@ -7020,8 +7154,8 @@ export class LevelBuilder {
 
         tempEuler.set(pitch, yaw, 0);
         tempQuat.setFromEuler(tempEuler);
-        bull.body.setNextKinematicTranslation({ x: curX, y: curY, z: curZ });
-        bull.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
+        if (!celebrating) bull.body.setNextKinematicTranslation({ x: curX, y: curY, z: curZ });
+        if (!celebrating) bull.body.setNextKinematicRotation({ x: tempQuat.x, y: tempQuat.y, z: tempQuat.z, w: tempQuat.w });
       }
 
       // Animate festive fireworks display with randomized burst heights
@@ -7069,10 +7203,17 @@ export class LevelBuilder {
         }
       }
       kyoto?.syncAssets();
+<<<<<<< Updated upstream
       decorationBodies.update();
       if (rockingPivot) {
         poseCachopo(root, rockingPivot, gameplayMoveTime);
         rockingBody?.setNextKinematicRotation(root.quaternion);
+=======
+      if (!celebrating) decorationBodies.update();
+      if (rockingPivot) {
+        poseCachopo(root, rockingPivot, gameplayMoveTime);
+        if (!celebrating) rockingBody?.setNextKinematicRotation(root.quaternion);
+>>>>>>> Stashed changes
         for (const item of collectibles) item.mesh.getWorldPosition(item.position);
         if (goal && rockingGoalPosition && rockingGoalRotation) {
           goal.position.copy(rockingGoalPosition).applyMatrix4(root.matrixWorld);
@@ -7122,6 +7263,12 @@ export class LevelBuilder {
     }
     rigidIds.forEach(id=>staticIds.add(id));
     instanceStaticDecorations(root,staticIds);
+<<<<<<< Updated upstream
+=======
+    if (denseStage) {
+      root.userData.savedDecorationDraws += pivotSavings + mergeRigidSurfaces(root, rigidIds);
+    }
+>>>>>>> Stashed changes
     const destroy = () => {
       norway?.destroy();
       tokyo?.destroy();
@@ -13208,7 +13355,13 @@ static createStracciatellaConeMesh(
     tempEuler: THREE.Euler,
     tempQuat: THREE.Quaternion,
     physical = true,
+<<<<<<< Updated upstream
     openingWidth = 2.96
+=======
+    openingWidth = 2.96,
+    batchFrame = false,
+    preparedTexture?: THREE.CanvasTexture
+>>>>>>> Stashed changes
   ): { group: THREE.Group; portalMesh: THREE.Mesh } {
     const goalY = Math.abs(obj.position.y - 1.6) < 0.1 ? 0.4 : obj.position.y;
     const group = new THREE.Group();
@@ -13249,13 +13402,19 @@ static createStracciatellaConeMesh(
     const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
     leftPost.position.set(-postX, 1.59, 0);
     const leftNeon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.18, 0.46), neonMat);
-    leftPost.add(leftNeon);
+    if (batchFrame) {
+      leftNeon.position.copy(leftPost.position);
+      group.add(leftNeon);
+    } else leftPost.add(leftNeon);
     group.add(leftPost);
 
     const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.44, 3.18, 0.44), postMat);
     rightPost.position.set(postX, 1.59, 0);
     const rightNeon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.18, 0.46), neonMat);
-    rightPost.add(rightNeon);
+    if (batchFrame) {
+      rightNeon.position.copy(rightPost.position);
+      group.add(rightNeon);
+    } else rightPost.add(rightNeon);
     group.add(rightPost);
 
     const topBeamMat = new THREE.MeshStandardMaterial({ color: 0xc62828, metalness: 0.6, roughness: 0.3 });
@@ -13263,22 +13422,7 @@ static createStracciatellaConeMesh(
     topBeam.position.set(0, 3.40, 0);
     group.add(topBeam);
 
-    const canvas = document.createElement("canvas");
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext("2d")!;
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0, "rgba(0, 229, 255, 0.75)");
-    grad.addColorStop(0.35, "rgba(255, 255, 255, 0.9)");
-    grad.addColorStop(0.65, "rgba(124, 58, 237, 0.7)");
-    grad.addColorStop(1, "rgba(0, 229, 255, 0.35)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 512);
-
-    const portalTex = new THREE.CanvasTexture(canvas);
-    portalTex.wrapS = THREE.RepeatWrapping;
-    portalTex.wrapT = THREE.RepeatWrapping;
-
+    const portalTex = preparedTexture ?? LevelBuilder.createPortalTexture();
     const portalMat = new THREE.MeshBasicMaterial({
       map: portalTex,
       transparent: true,
@@ -13286,6 +13430,11 @@ static createStracciatellaConeMesh(
       depthWrite: false,
       side: THREE.DoubleSide
     });
+<<<<<<< Updated upstream
+=======
+    // A flat double-sided plane cannot overlap itself.
+    portalMat.forceSinglePass = true;
+>>>>>>> Stashed changes
     const portalMesh = new THREE.Mesh(new THREE.PlaneGeometry(openingWidth, 3.16), portalMat);
     portalMesh.name = "goalPortal";
     portalMesh.renderOrder = 8;
@@ -13396,6 +13545,10 @@ static createDogMesh(
     // Tail (happy wagging tail)
     const tailGeometry = isCat ? new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.2,0),new THREE.Vector3(0,.15,.12),new THREE.Vector3(0,.48,.07),new THREE.Vector3(0,.56,-.1)]),12,.045,8,false) : characterCylinder(quality, 0.035, 0.06, 0.42, 6);
     const tailMesh = new THREE.Mesh(tailGeometry, bodyMat);
+<<<<<<< Updated upstream
+=======
+    tailMesh.userData.animatedPart = true;
+>>>>>>> Stashed changes
     tailMesh.position.set(0, 0.65, 0.52);
     tailMesh.rotation.x = -0.65;
     group.add(tailMesh);
@@ -15137,7 +15290,8 @@ static createGokuMesh(
 static createContinuousKamehamehaMesh(
     customPoints?: Array<{ x: number; y: number; z: number }>,
     radius: number = 1.8,
-    quality: "low" | "medium" | "high" = "medium"
+    quality: "low" | "medium" | "high" = "medium",
+    batchSpiral = false
   ): {
     group: THREE.Group;
     platformMesh: THREE.Mesh;
@@ -15238,6 +15392,8 @@ static createContinuousKamehamehaMesh(
       });
       const spiralTurns = 18;
       const spiralSteps = quality === "high" ? 180 : 120;
+      const particleGeometry = new THREE.SphereGeometry(0.14, 6, 6);
+      const particles: THREE.Mesh[] = [];
       for (let s = 0; s < spiralSteps; s++) {
         const t = s / spiralSteps;
         const pt = curve.getPointAt(t);
@@ -15253,11 +15409,31 @@ static createContinuousKamehamehaMesh(
           .addScaledVector(normal, Math.cos(angle) * (radius * 1.06))
           .addScaledVector(binormal, Math.sin(angle) * (radius * 1.06));
 
-        const pGeo = new THREE.SphereGeometry(0.14, 6, 6);
-        const pMesh = new THREE.Mesh(pGeo, spiralMat);
+        const pMesh = new THREE.Mesh(particleGeometry, spiralMat);
         pMesh.position.copy(pt).add(offset);
         group.add(pMesh);
         meshes.push(pMesh);
+        particles.push(pMesh);
+      }
+      if (batchSpiral) {
+        // Keep separate depth-sort and culling bounds along the curved path.
+        // Only neighbouring sparks share a draw. The tube and rings stay separate.
+        const span = 3;
+        for (let i = 0; i < particles.length; i += span) {
+          const count = Math.min(span, particles.length - i);
+          const batch = new THREE.InstancedMesh(particleGeometry, spiralMat, count);
+          batch.name = 'spiral-sparks';
+          for (let j = 0; j < count; j++) {
+            const particle = particles[i + j];
+            particle.updateMatrix();
+            batch.setMatrixAt(j, particle.matrix);
+            particle.visible = false;
+            particle.userData.instanceSource = true;
+          }
+          batch.computeBoundingSphere();
+          group.add(batch);
+        }
+        group.userData.savedSpiralDraws = particles.length - Math.ceil(particles.length / span);
       }
     }
 
@@ -17215,6 +17391,14 @@ static createPrimarkClothesWallMesh(
     depth = 0.8,
     _quality: "low" | "medium" | "high" = "medium"
   ): { group: THREE.Group; meshes: THREE.Mesh[] } {
+    const parts = LevelBuilder.clothesWallParts(width, height, depth);
+    let result = parts.next();
+    while (!result.done) result = parts.next();
+    return result.value;
+  }
+
+  private static *clothesWallParts(width: number, height: number, depth: number):
+    Generator<number, { group: THREE.Group; meshes: THREE.Mesh[] }> {
     const group = new THREE.Group();
     group.name = "primark_clothes_wall_group";
     const meshes: THREE.Mesh[] = [];
@@ -17253,6 +17437,7 @@ static createPrimarkClothesWallMesh(
     const itemsCount = Math.max(4, Math.floor(width / 0.55));
     const stepX = (width - 0.6) / itemsCount;
     for (let i = 0; i < itemsCount; i++) {
+      if (i % 8 === 0) yield 3;
       const cx = -width / 2 + 0.3 + i * stepX + stepX / 2;
       const colorVal = clothesPalette[i % clothesPalette.length];
       const garmentMat = new THREE.MeshStandardMaterial({ color: colorVal, roughness: 0.75 });
@@ -17283,6 +17468,10 @@ static createPrimarkClothesWallMesh(
     // stay identical, and the physics collider is still built separately.
     const batches = new Map<THREE.Material, THREE.BufferGeometry[]>();
     for (const mesh of meshes) {
+<<<<<<< Updated upstream
+=======
+      if (batches.size % 8 === 0) yield 3;
+>>>>>>> Stashed changes
       mesh.updateMatrix();
       const parts = batches.get(mesh.material as THREE.Material) ?? [];
       parts.push(mesh.geometry.clone().applyMatrix4(mesh.matrix));
@@ -17290,6 +17479,10 @@ static createPrimarkClothesWallMesh(
     }
     const mergedMeshes: THREE.Mesh[] = [];
     for (const [material, parts] of batches) {
+<<<<<<< Updated upstream
+=======
+      if (mergedMeshes.length % 8 === 0) yield 3;
+>>>>>>> Stashed changes
       const geometry = mergeGeometries(parts, false);
       for (const part of parts) part.dispose();
       if (!geometry) continue;

@@ -1270,6 +1270,22 @@ html[data-quality="low"] :is(.hud-badge, .btn-hud, .hud-fps-badge, .hud-speed-ba
   }
 }
 
+<<<<<<< Updated upstream
+=======
+/* Cached canvases include the colours and glow. Keep the original motion,
+   pause, reduced-motion and hold/release rules above. */
+.hud-teleport-overlay > canvas[class*="teleport-"] {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.hud-teleport-overlay > canvas.teleport-shockwave {
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+}
+
+>>>>>>> Stashed changes
 /* MODALS */
 .options-screen .modal-card {max-width:560px;max-height:calc(100dvh - 32px);overflow-y:auto;border:1px solid #3b465a;background:linear-gradient(155deg,#1b2233,#121824);box-shadow:0 24px 70px #0006;scrollbar-width:thin;scrollbar-color:#526279 transparent;}
 .options-screen .menu-header {margin-bottom:22px;}

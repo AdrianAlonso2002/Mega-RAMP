@@ -4,7 +4,11 @@ import {FrameRateMeter} from '../core/FrameRateMeter';
 import {watchReducedMotion} from '../core/MotionPreference';
 import {scheduleIdleWork} from '../core/IdleWork';
 import {loadLevelStages} from '../levels/StageRegistry';
+<<<<<<< Updated upstream
 import {recordLoading} from '../core/RuntimeDiagnostics';
+=======
+import {beginGoal, recordGoalFrame, recordLoading} from '../core/RuntimeDiagnostics';
+>>>>>>> Stashed changes
 import { Renderer } from "../rendering/Renderer";
 import { Camera } from "../rendering/Camera";
 import { InputManager } from "../input/InputManager";
@@ -39,6 +43,10 @@ export class Game {
   private animationFrame = 0;
   private previousTime = performance.now();
   private readonly framePacer=new FramePacer();
+<<<<<<< Updated upstream
+=======
+  private stableFrames = 0;
+>>>>>>> Stashed changes
   private readonly frameRate = new FrameRateMeter();
   private stopMotionPreference?: () => void;
   private fpsBadgeTimer = 0;
@@ -176,6 +184,7 @@ export class Game {
         document.documentElement.dataset.quality = quality;
         this.renderer.setQuality(quality);
         this.scenes.setQuality(quality);
+        this.hud.prepareGoalEffects?.();
       },
       onCameraModeChange: (mode) => this.camera.setMode(mode),
     });
@@ -337,6 +346,10 @@ export class Game {
       this.ui.showLevelLoading(world, level, stage);
     }
     this.hud.setSpectatorMode(this.state.spectatorMode);
+<<<<<<< Updated upstream
+=======
+    if (!continuation) this.hud.prepareGoalEffects?.(true);
+>>>>>>> Stashed changes
 
     if (this.editor) {
       this.editor.destroy();
@@ -688,13 +701,20 @@ export class Game {
     this.frameRate.sample(currentTime);
 
     this.input.update();
-    if (this.state.screen === "gameplay") this.physics.step(delta);
-    const drawScene =
+    const inOutro = this.state.screen === "gameplay" && this.scenes.isStageOutroActive();
+    if (inOutro) recordGoalFrame(frameDelta * 1000, this.renderer.object.info.render.calls);
+    else if (this.state.screen === "gameplay") this.physics.step(delta);
+    const updateScene =
       this.state.screen === "gameplay" || this.state.screen === "editor";
-    if (drawScene) this.scenes.update(delta);
+    if (updateScene) this.scenes.update(delta);
+    if (!inOutro && this.state.screen === "gameplay" && this.scenes.isStageOutroActive()) {
+      beginGoal(this.state.selectedWorld, this.state.selectedLevel, this.state.selectedStage, this.progression.getGraphicsQuality());
+    }
     if (this.editor) {
       this.editor.update(delta);
     }
+    // The final outro tick can synchronously switch to loading or level-clear.
+    const drawScene = this.state.screen === "gameplay" || this.state.screen === "editor";
     if (drawScene) this.scenes.updateVisuals(delta);
 
     const cinematic = drawScene && this.scenes.isCinematicActive();
@@ -730,6 +750,20 @@ export class Game {
       );
     }
 
+    // Work in the rendered frame only. No pending timers can run during a pause
+    // or an outro. Reserve 3 ms for presentation and back off after a slow slice.
+    const interval = 1000 / Number(fpsLimit);
+    if (this.state.screen !== "gameplay" || this.editor || cinematic || this.stageLoading ||
+        document.hidden || frameDelta * 1000 > interval * 1.2) {
+      this.stableFrames = 0;
+    } else if (++this.stableFrames >= 8) {
+      const start = performance.now();
+      const spare = interval - (start - currentTime) - 3;
+      if (spare >= 2) {
+        this.scenes.prepareNextSlice(spare);
+        if (performance.now() - start > 3) this.stableFrames = 0;
+      }
+    }
     this.animationFrame = requestAnimationFrame(this.loop);
   };
 
