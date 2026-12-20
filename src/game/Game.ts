@@ -6,6 +6,7 @@ import {scheduleIdleWork} from '../core/IdleWork';
 import {loadLevelStages} from '../levels/StageRegistry';
 import {beginGoal, recordGoalFrame, recordLoading} from '../core/RuntimeDiagnostics';
 import { Renderer } from "../rendering/Renderer";
+import {holdSceneMaterials} from '../rendering/MaterialDisposalGuard';
 import { Camera } from "../rendering/Camera";
 import { InputManager } from "../input/InputManager";
 import { PhysicsWorld } from "../physics/PhysicsWorld";
@@ -364,19 +365,25 @@ export class Game {
                 : SpriteTextures.prepareCharacterAvatar(this.state.selectedCharacter,128,this.state.selectedSkin).then(avatar=>{if(!avatar)throw new Error('No se pudo cargar el retrato del personaje.');}),
             ]);
             if(signal.aborted)return;
-            const buildStarted=performance.now();
-            await prepare(signal);
-            buildMs=performance.now()-buildStarted;
-            if(signal.aborted)return;
-            const compileStarted=performance.now();
-            await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
-            compileMs=performance.now()-compileStarted;
-            if(signal.aborted)return;
-            // Draw the dormant splash/impact pools once behind the cover so the
-            // first real contact never pays for their first pipeline setup.
-            this.scenes.beginEffectPrewarm?.();
-            try{this.renderer.render(this.scenes.scene,this.camera.object);}
-            finally{this.scenes.endEffectPrewarm?.();}
+            // Keep the outgoing programs referenced until the new materials
+            // have acquired matching Three.js programs, including shadow passes.
+            const releasePrevious = continuation ? holdSceneMaterials(this.scenes.scene) : undefined;
+            try {
+              const buildStarted=performance.now();
+              await prepare(signal);
+              buildMs=performance.now()-buildStarted;
+              if(signal.aborted)return;
+              const compileStarted=performance.now();
+              await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
+              compileMs=performance.now()-compileStarted;
+              if(signal.aborted)return;
+              // Draw dormant effects once behind the cover.
+              this.scenes.beginEffectPrewarm?.();
+              try{this.renderer.render(this.scenes.scene,this.camera.object);}
+              finally{this.scenes.endEffectPrewarm?.();}
+            } finally {
+              releasePrevious?.();
+            }
             SpriteTextures.trimCaches(this.scenes.scene);
             const info=this.renderer.object.info;
             recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});

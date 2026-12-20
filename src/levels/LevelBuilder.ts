@@ -393,7 +393,7 @@ export class LevelBuilder {
       }
     }
     for (const obj of data.objects) {
-      if (models.size >= 16 || boxes.size + models.size >= 64) break;
+      if (models.size >= 20 || boxes.size + models.size >= 64) break;
       if (obj?.type !== 'platform' || obj.properties?.isMoving) continue;
       const props = obj.properties ?? {};
       const {x, y, z} = obj.scale;
@@ -17409,8 +17409,9 @@ static createPrimarkClothesWallMesh(
     // representative surface for this object. Geometry, materials and layout
     // stay identical, and the physics collider is still built separately.
     const batches = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    for (const mesh of meshes) {
-      if (batches.size % 8 === 0) yield 3;
+    for (let i = 0; i < meshes.length; i++) {
+      if (i % 8 === 0) yield 3;
+      const mesh = meshes[i];
       mesh.updateMatrix();
       const parts = batches.get(mesh.material as THREE.Material) ?? [];
       parts.push(mesh.geometry.clone().applyMatrix4(mesh.matrix));

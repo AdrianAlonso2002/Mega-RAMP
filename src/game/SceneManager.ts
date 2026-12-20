@@ -364,8 +364,17 @@ export class SceneManager {
         else this.nextBudget = Infinity;
         return;
       }
-      const step = this.nextWork.next();
-      this.nextBudget = step.done ? Infinity : step.value;
+      // Batch cheap geometry slices only while the frame has room. A model
+      // marked as expensive still gets its own frame and its full budget.
+      const start = performance.now();
+      for (let part = 0; part < 4; part++) {
+        const budget = this.nextBudget;
+        const step = this.nextWork.next();
+        this.nextBudget = step.done ? Infinity : step.value;
+        if (budget > 3 || this.nextBudget > 3) break;
+        const spent = performance.now() - start;
+        if (spent >= 1 || spent + this.nextBudget > availableMs) break;
+      }
     } catch (error) {
       this.nextWork = undefined;
       this.preparedLevel.discardNext();
@@ -380,6 +389,10 @@ export class SceneManager {
     // Upload the happy sprite now so the first goal frame never waits on a GPU texture upload.
     try {
       this.context?.renderer.object.initTexture(SpriteTextures.getCharacterTexture(charDef.id,'happy',charDef.skinId));
+      const portal = this.currentLevel?.goal?.portalMesh?.material;
+      if (portal instanceof THREE.MeshBasicMaterial && portal.map) {
+        this.context?.renderer.object.initTexture(portal.map);
+      }
     } catch {
       // A lost context is recovered by the renderer; the goal will upload on demand.
     }

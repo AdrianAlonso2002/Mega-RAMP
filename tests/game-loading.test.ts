@@ -26,6 +26,26 @@ function setup(){
   return {game,state,ui,scenes};
 }
 describe('Game entry is covered until ready',()=>{
+  it('keeps outgoing programs until the covered draw and releases them on cancellation',async()=>{
+    for(const cancel of [false,true]){
+      const {game,scenes}=setup();
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial()),disposed=vi.fn();
+      mesh.material.addEventListener('dispose',disposed);
+      scenes.scene.add(mesh);
+      scenes.loadStage.mockImplementation(async()=>{
+        scenes.scene.remove(mesh);
+        mesh.material.dispose();
+        if(cancel)game.cancelStageLoad();
+      });
+      const draws:number[]=[];
+      game.renderer.render.mockImplementation(()=>draws.push(disposed.mock.calls.length));
+      const pending=game.startStage(1,1,2,true);
+      await vi.advanceTimersByTimeAsync(100);
+      await pending;
+      expect(disposed).toHaveBeenCalledOnce();
+      expect(draws).toEqual(cancel?[]:[0,1]);
+    }
+  });
   it('blocks editor entry for non-admin saves before loading or changing screens',async()=>{
     const {game,state,ui}=setup();game.progression={isAdmin:()=>false};
     await game.openEditor();

@@ -4,6 +4,31 @@ import {artDirection} from '../src/rendering/ArtDirection';
 import {BackdropEffects} from '../src/rendering/BackdropEffects';
 import {applyBackdropHaze} from '../src/rendering/BackdropHaze';
 import {WorldAtmosphere} from '../src/rendering/WorldAtmosphere';
+import {InteractionEffects} from '../src/rendering/InteractionEffects';
+
+it('keeps the full goal burst and stops streaming expired particles',()=>{
+  const effects=new InteractionEffects(new THREE.Texture());
+  const pos=effects.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+  const color=effects.points.geometry.getAttribute('color') as THREE.BufferAttribute;
+  effects.emit(new THREE.Vector3(1,2,3),'goal',1);
+  effects.update(1/60,1);
+  expect(Array.from({length:48},(_,i)=>pos.getY(i)).filter(y=>y>2)).toHaveLength(32);
+  expect(pos.getX(0)).toBeCloseTo(1+4.5/60);
+  expect(color.getX(0)).toBeCloseTo(.9);
+  effects.update(.51,1);
+  expect(effects.points.visible).toBe(false);
+  const versions=[pos.version,color.version];
+  for(let i=0;i<60;i++)effects.update(1/60,1);
+  expect([pos.version,color.version]).toEqual(versions);
+  effects.emit(new THREE.Vector3(),'goal',1);
+  effects.update(1/60,1);
+  expect(effects.points.visible).toBe(true);
+  expect(pos.version).toBeGreaterThan(versions[0]);
+  effects.clear();
+  effects.update(0,1);
+  expect(effects.points.visible).toBe(false);
+  effects.dispose();
+});
 
 it('gives every level an appropriate environment, with indoor and dark exceptions',()=>{
   for(let w=1;w<=8;w++)for(let l=1;l<=4;l++)expect(artDirection(w,l).environmentEffect).not.toBe('none');

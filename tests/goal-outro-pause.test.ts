@@ -11,6 +11,26 @@ function outroFixture(context:unknown) {
 }
 
 describe('goal outro pause lifecycle',()=>{
+  it('limits small preparation steps and never starts a large model in the same frame',()=>{
+    const scene=outroFixture({});
+    const next=vi.fn().mockReturnValue({done:false,value:2});
+    Object.assign(scene,{isOutroActive:false,currentLevel:{},currentLevelData:{stage:1},
+      levelBuilder:{},nextWork:{next},nextBudget:2});
+    const clock=vi.spyOn(performance,'now').mockReturnValue(0);
+    try {
+      scene.prepareNextSlice(10);
+      expect(next).toHaveBeenCalledTimes(4);
+      next.mockReturnValueOnce({done:false,value:12});
+      scene.prepareNextSlice(14);
+      scene.prepareNextSlice(11);
+      expect(next).toHaveBeenCalledTimes(5);
+      scene.prepareNextSlice(13);
+      expect(next).toHaveBeenCalledTimes(6);
+      clock.mockReturnValueOnce(0).mockReturnValue(1.2);
+      scene.prepareNextSlice(10);
+      expect(next).toHaveBeenCalledTimes(7);
+    } finally {clock.mockRestore();}
+  });
   it('respects the next part budget and stops before the celebration',()=>{
     const scene=outroFixture({});
     const next=vi.fn().mockReturnValueOnce({done:false,value:12}).mockReturnValue({done:true});

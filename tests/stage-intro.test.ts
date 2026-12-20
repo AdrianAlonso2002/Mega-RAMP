@@ -4,6 +4,28 @@ import {introBounds,StageIntroPlan} from '../src/rendering/StageIntro';
 import type {LevelData} from '../src/levels/LevelTypes';
 
 describe('stage-sized introduction',()=>{
+  it('keeps the complete camera path for dense, transformed multi-material geometry',()=>{
+    const geo=new THREE.BoxGeometry(12,10,14,16,16,16);
+    const wall=new THREE.Mesh(geo,geo.groups.map(()=>new THREE.MeshBasicMaterial({side:THREE.DoubleSide})));
+    wall.rotation.y=.27;
+    wall.position.set(1,3,2);
+    wall.scale.set(1.2,.9,1);
+    wall.updateMatrixWorld(true);
+    const spawn=new THREE.Vector3(0,1,0),bounds=new THREE.Box3().setFromObject(wall);
+    const plan=()=>new StageIntroPlan(bounds,spawn,.45,56,1.8,6.5,3.2,[wall]);
+    const fast=plan();
+    expect(geo.drawRange).toEqual({start:0,count:Infinity});
+    // A custom raycast must use the unrestricted Three.js path.
+    wall.raycast=wall.raycast.bind(wall);
+    const full=plan();
+    const sample=(p:StageIntroPlan,t:number)=>{
+      const position=new THREE.Vector3(),look=new THREE.Vector3(),target=new THREE.Vector3();
+      p.sample(t,position,look);
+      p.obstructionTarget(t,target);
+      return [position,look,target];
+    };
+    for(let i=0;i<=60;i++)expect(sample(fast,i/60)).toEqual(sample(full,i/60));
+  });
   it('excludes enormous scenery and water from playable framing',()=>{
     const data={objects:[{type:'platform',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:20,y:1,z:30}},{type:'water',position:{x:0,y:0,z:0},scale:{x:3000,y:1,z:3000}},{type:'decoration',position:{x:500,y:0,z:0},scale:{x:1000,y:1000,z:1000}}]} as LevelData;
     expect(introBounds(data,new THREE.Vector3()).getSize(new THREE.Vector3())).toEqual(new THREE.Vector3(20,1,30));

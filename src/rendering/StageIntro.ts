@@ -1,6 +1,53 @@
 import * as THREE from 'three';
 import type { LevelData } from '../levels/LevelTypes';
 
+// Merged scenery can cover a whole room. Reject small contiguous triangle
+// ranges in local space, then leave the actual hit and material tests to Three.
+function introRaycast(mesh: THREE.Object3D) {
+  const full = (caster: THREE.Raycaster, hits: THREE.Intersection[]) => {
+    caster.intersectObject(mesh, false, hits);
+  };
+  if (!(mesh instanceof THREE.Mesh) || mesh.raycast !== THREE.Mesh.prototype.raycast ||
+      mesh.getVertexPosition !== THREE.Mesh.prototype.getVertexPosition) return full;
+  const geometry: THREE.BufferGeometry = mesh.geometry;
+  const {index, drawRange, groups} = geometry;
+  const position = geometry.getAttribute('position');
+  const count = index?.count ?? position?.count ?? 0;
+  if (count < 768 || count % 3 || geometry.morphAttributes.position ||
+      drawRange.start !== 0 || drawRange.count !== Infinity ||
+      groups.some(group => group.start % 3 || group.count % 3)) return full;
+
+  const stride = 36; // 12 triangles, typically one box in a merged display.
+  const boxes: THREE.Box3[] = [];
+  const inverse = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+  const ray = new THREE.Ray();
+  return (caster: THREE.Raycaster, hits: THREE.Intersection[]) => {
+    if (!boxes.length) {
+      const point = new THREE.Vector3();
+      for (let start = 0; start < count; start += stride) {
+        const box = new THREE.Box3();
+        const end = Math.min(start + stride, count);
+        for (let i = start; i < end; i++) {
+          box.expandByPoint(point.fromBufferAttribute(position, index ? index.getX(i) : i));
+        }
+        boxes.push(box.expandByScalar(1e-6));
+      }
+    }
+    ray.copy(caster.ray).applyMatrix4(inverse);
+    try {
+      for (let i = 0; i < boxes.length; i++) {
+        if (!ray.intersectsBox(boxes[i])) continue;
+        const first = i;
+        while (i + 1 < boxes.length && ray.intersectsBox(boxes[i + 1])) i++;
+        geometry.setDrawRange(first * stride, (i - first + 1) * stride);
+        full(caster, hits);
+      }
+    } finally {
+      geometry.setDrawRange(0, Infinity);
+    }
+  };
+}
+
 /** Bounds of playable geometry, excluding skies, water planes and side landmarks. */
 export function introBounds(data:LevelData|undefined,spawn:THREE.Vector3):THREE.Box3 {
   const bounds=new THREE.Box3().expandByPoint(spawn),box=new THREE.Box3(),matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),euler=new THREE.Euler();
@@ -42,18 +89,22 @@ export class StageIntroPlan {
     const caster=new THREE.Raycaster(),hits:THREE.Intersection[]=[],normal=new THREE.Vector3(),normalMatrix=new THREE.Matrix3();
     this.pivot.copy(spawn);this.pivot.y+=.65;
     // Cache broad-phase bounds once. No per-frame geometry traversal or route search.
-    const obstacles=meshes.map(mesh=>({mesh,box:new THREE.Box3().setFromObject(mesh)}));
+    const obstacles=meshes.map(mesh=>({
+      box:new THREE.Box3().setFromObject(mesh), cast:introRaycast(mesh)
+    }));
     let best=Infinity;
-    for(const phase of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2])for(const lift of [0,12,30,60]) {
+    for(const phase of [0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2]) candidate: for(const lift of [0,12,30,60]) {
       this.phase=phase;this.lift=lift;let blocked=0;
       for(let i=0;i<12;i++) {
+        // Scores only increase. Ties always keep the earlier trajectory.
+        if(blocked*100+lift*.12+Math.abs(phase)*2>=best)continue candidate;
         this.sample(i/14,this.desired,this.look);
         this.direction.subVectors(this.desired,this.pivot);const distance=this.direction.length();
         if(distance<1)continue;this.direction.divideScalar(distance);caster.set(this.pivot,this.direction);caster.near=.3;caster.far=distance+.35;
         let obstructed=false;
-        for(const {mesh,box}of obstacles) {
+        for(const {cast,box}of obstacles) {
           if(!caster.ray.intersectsBox(box))continue;
-          hits.length=0;caster.intersectObject(mesh,false,hits);
+          hits.length=0;cast(caster,hits);
           if(hits.some(hit=>{
             if(hit.face){normal.copy(hit.face.normal).applyNormalMatrix(normalMatrix.getNormalMatrix(hit.object.matrixWorld));if(normal.y>.4&&hit.point.y<=this.pivot.y+.15)return false;}
             return true;
