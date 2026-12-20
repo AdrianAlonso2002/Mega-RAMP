@@ -4,6 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import {LevelBuilder} from '../src/levels/LevelBuilder';
 import {PhysicsWorld} from '../src/physics/PhysicsWorld';
 import {WORLD_02_LEVEL_03_STAGES as stages} from '../src/levels/world-02/level-03-stages';
+import {WORLD_02_LEVEL_01_STAGES as beach} from '../src/levels/world-02/level-01-stages';
 import {disposeStageResources} from '../src/rendering/StageResources';
 vi.mock('@dimforge/rapier3d-compat',()=>{const entry='../node_modules/@dimforge/rapier3d-compat/rapier.es.js';return import(entry);});
 beforeAll(()=>{
@@ -13,6 +14,25 @@ beforeAll(()=>{
 afterAll(()=>vi.unstubAllGlobals());
 
 describe('beach model collisions',()=>{
+  it('retracts both quill finishes together and preserves the hedgehog collider',async()=>{
+    const physics=new PhysicsWorld();await physics.waitForReady();
+    const data=structuredClone(beach[6]);
+    data.objects=data.objects.filter(o=>o.properties?.variant==='sea_urchin');
+    const built=new LevelBuilder().build(data,physics,'dragon_ball','high');
+    try {
+      const actor=built.movingPlatforms[0], pivot=actor.subMeshes!.spikesGroup;
+      const batches=pivot.children.filter(c=>c instanceof THREE.InstancedMesh);
+      expect(batches).toHaveLength(2);
+      expect(batches[0].count).toBe(batches[1].count);
+      expect(batches[0].count).toBeGreaterThan(40);
+      for (const [seconds,scale] of [[0,1],[3.6,.1],[1.5,1]]) {
+        built.update(seconds,false);physics.step(1/60);
+        expect(batches[0].getWorldScale(new THREE.Vector3()).x).toBeCloseTo(scale);
+        expect(batches[1].getWorldScale(new THREE.Vector3()).x).toBeCloseTo(scale);
+        expect(actor.body.numColliders()).toBe(1);
+      }
+    } finally {built.destroy();physics.getWorld()?.free();}
+  });
   it('makes umbrella ray hits agree with the sloped model, mast, rim and cap before and after rotation',async()=>{
     const physics=new PhysicsWorld();await physics.waitForReady();
     const data=structuredClone(stages[6]);data.objects=data.objects.filter(o=>o.properties?.variant==='giant_umbrella');

@@ -2,10 +2,80 @@ import {describe,expect,it,vi} from 'vitest';
 import * as THREE from 'three';
 import {SceneQuality} from '../src/rendering/SceneQuality';
 import {SharedTextureCache,disposeStageResources} from '../src/rendering/StageResources';
-import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../src/rendering/StaticInstances';
+import {denseStages, instanceStaticDecorations, mergeRigidSurfaces, repeatedSceneryIds, mergeModelParts} from '../src/rendering/StaticInstances';
 import {readFileSync} from 'node:fs';
 
 describe('Bounded render work',()=>{
+ it('keeps linear paint, normals, ray targets and independent pivots when merging model leaves',()=>{
+   const root=new THREE.Group(), head=new THREE.Group();
+   root.add(head);
+   const make=(color:number,x:number)=>{
+     const geometry=new THREE.BoxGeometry();
+     const count=geometry.attributes.position.count;
+     geometry.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(count*3).fill(128),3,true));
+     const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color,vertexColors:true}));
+     mesh.position.x=x;
+     return mesh;
+   };
+   for(const pivot of [root,head])pivot.add(make(0xff0000,1),make(0x0000ff,3));
+   const tail=make(0xffffff,5);
+   tail.userData.animatedPart=true;
+   root.add(tail);
+   expect(mergeModelParts([root])).toBe(2);
+   head.position.y=7;root.updateMatrixWorld(true);
+   const batch=head.getObjectByName('rigid-surface-batch') as THREE.Mesh;
+   const {color,normal,position}=batch.geometry.attributes;
+   expect(color.getX(0)).toBeCloseTo(128/255);
+   expect(color.getZ(24)).toBeCloseTo(128/255);
+   expect(normal.count).toBe(48);
+   expect(position.getX(24)-position.getX(0)).toBeCloseTo(2);
+   expect(tail.visible).toBe(true);
+   const ray=new THREE.Raycaster(new THREE.Vector3(1,10,0),new THREE.Vector3(0,-1,0));
+   expect(ray.intersectObject(head.children[0])[0].distance).toBeCloseTo(ray.intersectObject(batch)[0].distance);
+   disposeStageResources(root);
+ });
+ it('leaves transparent, detailed, shader-grained and different finishes untouched',()=>{
+   const group=new THREE.Group();
+   for(const kind of ['transparent','detail','wood','roughness'])for(let i=0;i<2;i++){
+     const mat=new THREE.MeshStandardMaterial({transparent:kind==='transparent',roughness:i*.5});
+     if(kind==='wood')mat.userData.graphicsSurface='wood';
+     const part=new THREE.Mesh(new THREE.BoxGeometry(),mat);
+     part.userData.graphicsDetail=kind==='detail';
+     group.add(part);
+   }
+   expect(mergeModelParts([group])).toBe(0);
+   disposeStageResources(group);
+ });
+ it('only opts repeated fixed scenery into the stage pass',()=>{
+   const zero = {x:0,y:0,z:0};
+   const item = (id:string,subType:string,props={}) => ({
+     id,type:'decoration' as const,position:zero,rotation:zero,scale:{x:1,y:1,z:1},
+     properties:{subType,...props},
+   });
+   expect(repeatedSceneryIds([
+     item('a','asturias_sella_rock',{sellaAction:'rock'}),
+     item('b','asturias_sella_rock',{covadongaAction:'rock'}),
+     item('c','norway_pine'), item('d','norway_pine',{norwayAction:'spin'}),
+     item('e','norway_pine',{movementType:'vertical'}),
+     item('f','flower'), item('g','flower'),
+   ])).toEqual(new Set(['a','b']));
+ });
+ it('bounds new batches spatially and keeps animated subtrees independent',()=>{
+   const root=new THREE.Group(), repeated=new Set<string>();
+   const leaves=[0,3,100,5].map((x,i)=>{
+     const group=new THREE.Group(), pivot=new THREE.Group();
+     group.userData.levelObjectId=String(i);
+     repeated.add(String(i));
+     group.position.x=x;
+     pivot.userData.animatedPart=i===3;
+     const leaf=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial());
+     pivot.add(leaf);group.add(pivot);root.add(group);
+     return leaf;
+   });
+   expect(instanceStaticDecorations(root,new Set(),false,repeated)).toBe(1);
+   expect(leaves.map(m=>m.visible)).toEqual([false,false,true,true]);
+   disposeStageResources(root);
+ });
  it('covers exactly the 23 stages above 200 calls in the medium overview',()=>{
    const ids = new Set<number>();
    for (const file of ['world-one-after','world-2-after','world-3-after','world-4-after','level-atlas']) {

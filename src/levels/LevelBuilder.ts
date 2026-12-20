@@ -5,7 +5,7 @@ import {createBusAssembly} from './world-01/BusAssembly';
 import {isBackdropScenery, markBackdropScenery} from '../rendering/BackdropHaze';
 import {characterEllipsoid, batchRigidCharacter, characterFace, characterSphere, characterCylinder, characterCone, characterBox, modelCollisionGeometry} from '../rendering/CharacterModelDetail';
 import {trimCachopoSurfaces} from './world-05/CachopoSurfaces';
-import {denseStages, instanceStaticDecorations, mergeRigidSurfaces} from '../rendering/StaticInstances';
+import {denseStages, instanceStaticDecorations, mergeRigidSurfaces, repeatedSceneryIds, isRigidModel, mergeModelParts} from '../rendering/StaticInstances';
 import {isCachopoStage,cachopoPivot,poseCachopo} from './world-05/CachopoMotion';
 import {DecorationBodies} from "./DecorationBodies";
 import {decorationHasCollision} from "./DecorationCollision";
@@ -623,6 +623,7 @@ export class LevelBuilder {
       'membrillo_cube','tgb_burger','oxford_campus','london_christmas_tree'
     ]);
     const rigidIds = new Set<string>();
+    const rigidModels: THREE.Group[] = [];
     const decorationBodies = new DecorationBodies(physics);
     data.objects.forEach((obj, objIdx) => {
       const firstChild = root.children.length;
@@ -3234,6 +3235,8 @@ export class LevelBuilder {
               spikesGroup.add(quill);
             }
 
+            // All quills retract together. Instance them under this pivot.
+            spikesGroup.userData.rigidCopies = true;
             urchinGroup.add(spikesGroup);
             root.add(urchinGroup);
             collidableMeshes.push(torsoMesh);
@@ -5206,6 +5209,7 @@ export class LevelBuilder {
       for (let i=firstChild; i<root.children.length; i++) {
         const part=root.children[i];
         finishScenery(part,obj);
+        if (part instanceof THREE.Group && isRigidModel(obj)) rigidModels.push(part);
         if(!denseStage)continue;
         if(rigidKinds.has(kind) && !obj.properties?.movementType && obj.type!=='moving-platform'){
           // Keep the authored footprint used by weather and scenery unchanged.
@@ -7217,10 +7221,11 @@ export class LevelBuilder {
       for(const tile of tiles){tile.visible=false;tile.userData.instanceSource=true;}
     }
     rigidIds.forEach(id=>staticIds.add(id));
-    instanceStaticDecorations(root,staticIds);
+    instanceStaticDecorations(root,staticIds,false,repeatedSceneryIds(data.objects));
     if (denseStage) {
       root.userData.savedDecorationDraws += pivotSavings + mergeRigidSurfaces(root, rigidIds);
     }
+    root.userData.savedDecorationDraws += mergeModelParts(rigidModels);
     const destroy = () => {
       norway?.destroy();
       tokyo?.destroy();
