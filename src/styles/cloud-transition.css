@@ -20,7 +20,7 @@
 .cloud-transition-wing:first-child {
   left: -18%;
 }
-.cloud-transition-wing:last-child {
+.cloud-transition-wing:nth-child(2) {
   right: -18%;
 }
 .cloud-transition-wing::before {
@@ -29,8 +29,9 @@
   inset: 0;
   background: url("/assets/ui/cloud-bank.svg") center/100% 100% no-repeat;
 }
-.cloud-transition-wing:last-child::before {
-  transform: scaleX(-1);
+.cloud-transition-wing:nth-child(2)::before {
+  transform: scaleX(-1) translateY(5%);
+  mask-image:linear-gradient(to left,transparent 1%,#000 29%);
 }
 .cloud-retry-panel{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;width:min(90vw,360px);padding:22px;border:1px solid #8ae1d8;border-radius:20px;background:#102635f5;color:#f2fbff;text-align:center;box-shadow:0 12px 42px #0008;font:600 16px/1.4 system-ui,sans-serif}.cloud-retry-panel button{min-height:44px;padding:10px 24px;cursor:pointer}
 /* Keep the original sweeping wings; this CSS cloud field fills transparent SVG edges while waiting. */
@@ -40,3 +41,41 @@
     will-change: opacity;
   }
 }
+
+.cloud-transition[data-status]::after {
+  content:attr(data-status);
+  position:absolute;
+  left:50%;
+  bottom:calc(10% + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  padding:.65rem 1.15rem;
+  color:#274467;
+  background:#ffffffed;
+  border-radius:2rem;
+  font:600 clamp(.88rem,2vw,1.1rem) system-ui,sans-serif;
+  white-space:nowrap;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cloud-transition.is-waiting .cloud-transition-wing::before {animation:cloud-drift 7s ease-in-out infinite alternate}
+  .cloud-transition.is-waiting .cloud-transition-wing:nth-child(2)::before {animation-delay:-4s}
+  @keyframes cloud-drift {to{translate:0 2%}}
+  :root[data-quality="high"] .cloud-transition .cloud-transition-wing:first-child::after {
+    content:"";
+    position:absolute;
+    inset:40% 15% 0 -12%;
+    background:url("/assets/ui/cloud-bank.svg") center/100% 100% no-repeat;
+    mask-image:linear-gradient(transparent,#000 50%);
+    animation:cloud-near .42s ease-out both;
+  }
+  @keyframes cloud-near {from{translate:-12% 4%}to{translate:0 0}}
+}
+
+.cloud-stop {position:absolute;left:50%;top:55%;translate:-50% 0;z-index:2}
+.cloud-retry-panel {max-height:90dvh;overflow-y:auto;box-sizing:border-box}
+@media (max-height:420px) {
+  .cloud-retry-panel {gap:8px;padding:12px}
+  .cloud-retry-panel p {margin:0}
+}
+
+#btn-load-cancel {margin-top:1rem}
+@media (max-height:460px){.level-loading-screen .loading-content:has(#btn-load-cancel) .loading-tip{display:none}}

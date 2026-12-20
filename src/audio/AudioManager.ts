@@ -804,12 +804,12 @@ export class AudioManager {
         URL.revokeObjectURL(source);this.cachedMusicSources.delete(path);
       }
     }
-    if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false&&!navigator.serviceWorker?.controller)return;
     await Promise.all([...paths].map(path=>{
       if(this.cachedMusicSources.has(path))return Promise.resolve();
       let pending=this.musicPrecache.get(path);
       if(!pending){
-        pending=fetch(assetUrl(path)).then(async response=>{
+        pending=fetch(assetUrl(path),{priority:"low"}).then(async response=>{
           if(!response.ok)throw new Error(`No se pudo precargar la música ${path}.`);
           const blob=await response.blob();
           this.cachedMusicSources.set(path,URL.createObjectURL(blob));

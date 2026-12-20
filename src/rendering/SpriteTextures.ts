@@ -213,10 +213,6 @@ export class SpriteTextures {
         // painted into CharacterFrameCache once a real request succeeds.
         let attempts=0;let timer:ReturnType<typeof setTimeout>|undefined;
         const tryLoad=()=>{
-          if(typeof navigator!=='undefined'&&navigator.onLine===false){
-            window.addEventListener('online',tryLoad,{once:true});
-            return;
-          }
           attempts++;
           this.textureLoader.load(url,source=>{if(timer)clearTimeout(timer);loaded(source.image);source.dispose();},undefined,()=>{
             if(attempts>=8){failed();return;}
@@ -257,11 +253,7 @@ export class SpriteTextures {
       void readiness.catch(()=>{});
       const img = new Image();
       const avatarUrl=characterSpritePath(normId,skinId,state);
-      if(typeof navigator!=='undefined'&&navigator.onLine===false){
-        ready();
-      } else {
-        img.src=avatarUrl;
-      }
+      img.src=avatarUrl;
       const renderRealAvatar = () => {
         ctx.clearRect(0, 0, size, size);
 

@@ -27,6 +27,31 @@ if (!root) {
 
 const game = new Game(root);
 
+if(import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext){
+  // The first page may have requested title images before the worker took control.
+  if(!navigator.serviceWorker.controller){
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      const activated=performance.now();
+      const seen=new Set<string>();
+      const remember=(entries:PerformanceEntry[])=>{
+        for(const entry of entries){
+          const url=new URL(entry.name);
+          if(entry.startTime>activated || url.origin!==location.origin || seen.has(entry.name))continue;
+          if(!/\/assets\/(characters|maps)\/.*[.](png|jpg|webp)$/i.test(url.pathname))continue;
+          seen.add(entry.name);
+          void fetch(entry.name,{cache:'force-cache',priority:'low'}).catch(()=>{});
+        }
+      };
+      const observer=new PerformanceObserver(list=>remember(list.getEntries()));
+      observer.observe({entryTypes:['resource']});
+      remember(performance.getEntriesByType('resource'));
+      setTimeout(()=>observer.disconnect(),5000);
+    },{once:true});
+  }
+  void navigator.serviceWorker.register('./game-cache.js',{updateViaCache:'none'}).catch(error=>{
+    console.warn('Caché local no disponible',error);
+  });
+}
 game.start();
 
 // Never destroy a page that the browser keeps in the back/forward cache: it is

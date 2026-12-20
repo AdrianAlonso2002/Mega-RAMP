@@ -1,9 +1,11 @@
 // Small shared cache: only requested images are decoded, failed requests can be retried.
 const images=new Map<string,Promise<HTMLImageElement|null>>();
 export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
-  if(typeof navigator!=='undefined'&&navigator.onLine===false)return Promise.resolve(null);
 
   const existing=images.get(src);if(existing){images.delete(src);images.set(src,existing);return existing;}
+  if(typeof navigator!=='undefined' && navigator.onLine===false && !navigator.serviceWorker?.controller){
+    return Promise.resolve(null);
+  }
   const promise=(async():Promise<HTMLImageElement>=>{
     for(let attempt=0;attempt<2;attempt++){
       const image=await new Promise<HTMLImageElement|null>(resolve=>{
@@ -13,6 +15,7 @@ export function loadUIImage(src:string):Promise<HTMLImageElement|null> {
         request.onload=async()=>{try{await request.decode?.();}catch{/* Loaded resources can still be displayed without decode support. */}finish(request.naturalWidth>0);};request.onerror=()=>finish(false);request.src=src;
       });
       if(image)return image;
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)break;
       if(attempt===0)await new Promise<void>(resolve=>setTimeout(resolve,900));
     }
     throw new Error(`No se pudo cargar la imagen requerida: ${src}`);

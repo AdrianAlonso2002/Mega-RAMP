@@ -264,7 +264,8 @@ export class Game {
     stage: number,
     continuation = false,
   ): Promise<void> {
-    if(typeof navigator!=='undefined'&&navigator.onLine===false&&!continuation){
+    if(this.stageLoading||this.destroyed)return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false&&!continuation&&!navigator.serviceWorker?.controller){
       const retry=()=>{
         if(navigator.onLine){
           if(this.offlineLevelRetry===retry)window.removeEventListener('online',retry);
@@ -279,13 +280,11 @@ export class Game {
       });
       return;
     }
-    AudioManager.getInstance().precacheLevelMusic?.(world,level);
     await this.enterStage(
       world,
       level,
       stage,
       async (signal) => {
-        if (!continuation && (typeof navigator==='undefined'||navigator.onLine!==false))await this.scenes.prepareLevel(world, level, signal);
         if (signal.aborted) return;
         await this.scenes.loadStage(world, level, stage, {
           signal,
@@ -294,6 +293,7 @@ export class Game {
         });
       },
       continuation,
+      !continuation,
     );
   }
 
@@ -313,6 +313,7 @@ export class Game {
     stage: number,
     prepare: (signal: AbortSignal) => Promise<void>,
     continuation = false,
+    prepareLevel = false,
   ): Promise<void> {
     if (this.stageLoading || this.destroyed) return;
     this.cancelPrefetch?.();
@@ -347,6 +348,20 @@ export class Game {
       this.editor = null;
     }
 
+    const backToWorlds = () => {
+      this.hud.clearTeleport();
+      this.returnToTitle('world-select');
+    };
+    let phase='Descargando recursos…';
+    const loadingTimers = [1500,4000,8000].map(delay=>setTimeout(()=>{
+      if(controller.signal.aborted)return;
+      if(continuation && delay===1500){
+        this.hud.clearTeleport();
+        this.ui.showLevelLoading(world,level,stage);
+      }
+      const offline=typeof navigator!=='undefined' && !navigator.onLine;
+      this.ui.updateLoadingStatus?.(offline?'Comprobando recursos guardados…':phase,delay===8000?backToWorlds:undefined);
+    },delay));
     try {
       const loadStarted=performance.now();let buildMs=0,compileMs=0;
       const prepareWithRetries=async(signal:AbortSignal):Promise<void>=>{
@@ -354,9 +369,12 @@ export class Game {
         for(let attempt=0;attempt<3;attempt++){
           if(signal.aborted)throw new DOMException('Carga cancelada','AbortError');
           try{
-            await AudioManager.getInstance().precacheLevelMusic?.(world,level);
+            // The soundtrack can finish downloading during the intro.
+            void AudioManager.getInstance().precacheLevelMusic?.(world,level).catch(()=>{});
+            phase='Descargando recursos…';
             await Promise.all([
               this.physics.waitForReady(),
+              prepareLevel ? this.scenes.prepareLevel(world,level,signal,stage) : undefined,
               continuation&&(typeof navigator!=='undefined'&&navigator.onLine===false)
                 ? Promise.resolve()
                 : SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin),
@@ -369,10 +387,12 @@ export class Game {
             // have acquired matching Three.js programs, including shadow passes.
             const releasePrevious = continuation ? holdSceneMaterials(this.scenes.scene) : undefined;
             try {
+              phase='Preparando la etapa…';
               const buildStarted=performance.now();
               await prepare(signal);
               buildMs=performance.now()-buildStarted;
               if(signal.aborted)return;
+              phase='Preparando los gráficos…';
               const compileStarted=performance.now();
               await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
               compileMs=performance.now()-compileStarted;
@@ -392,6 +412,7 @@ export class Game {
             lastError=error;
             if(signal.aborted)throw error;
             this.scenes.cleanupCurrentStage();
+            if(typeof navigator!=='undefined' && navigator.onLine===false)break;
             if(attempt<2){this.ui.showLoadingWaiting(attempt+1,3);await new Promise<void>(resolve=>setTimeout(resolve,500*(attempt+1)));}
           }
         }
@@ -402,7 +423,7 @@ export class Game {
           await prepareWithRetries(signal);
         },
         controller.signal,
-        continuation ? 0 : 3000,
+        continuation ? 0 : 700,
       );
       if (controller.signal.aborted || this.destroyed) return;
       this.scenes.beginStageIntro();
@@ -425,12 +446,14 @@ export class Game {
       AudioManager.getInstance().stopBGM();
       this.hud.setVisible(false);
       this.touchControls.setVisible(false);
-      if (continuation) this.ui.showLevelLoading(world, level, stage);
+      if (continuation) {this.hud.clearTeleport();this.ui.showLevelLoading(world, level, stage);}
       this.ui.showLoadingError(
-        () => void this.enterStage(world, level, stage, prepare, continuation),
-        () => this.returnToTitle(),
+        () => void this.enterStage(world, level, stage, prepare, continuation, prepareLevel),
+        backToWorlds,
+        'Volver a Mundos',
       );
     } finally {
+      loadingTimers.forEach(timer=>clearTimeout(timer));
       if (this.loadController === controller) {
         this.stageLoading = false;
         this.loadController = undefined;
@@ -661,7 +684,7 @@ export class Game {
     requestAnimationFrame(() => requestAnimationFrame(release));
   }
 
-  private returnToTitle(): void {
+  private returnToTitle(destination:'title'|'world-select'='title'): void {
     if(this.offlineLevelRetry){window.removeEventListener('online',this.offlineLevelRetry);this.offlineLevelRetry=undefined;}
     this.cancelStageLoad();
     this.pendingPause = false;
@@ -678,7 +701,7 @@ export class Game {
     this.state.screen = "title";
     this.hud.setVisible(false);
     this.touchControls.setVisible(false);
-    this.ui.showScreen("title");
+    this.ui.showScreen(destination);
   }
 
   private readonly loop = (currentTime: number): void => {

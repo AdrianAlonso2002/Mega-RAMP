@@ -1,3 +1,4 @@
+import {gameCache} from './scripts/game-cache.ts';
 import {musicCatalog} from './scripts/music-catalog';
 import { defineConfig, type Plugin } from "vite";
 import { editorStageSync } from './scripts/editor-stage-sync';
@@ -26,7 +27,7 @@ function chunkSizeBudgets(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [editorStageSync(),editorStageFragments(),musicCatalog(),chunkSizeBudgets()],
+  plugins: [editorStageSync(),editorStageFragments(),musicCatalog(),chunkSizeBudgets(),gameCache()],
   base: "./",
   // Compat already ships a self-contained ESM/WASM bundle; use its patched initializer directly.
   optimizeDeps:{exclude:["@dimforge/rapier3d-compat"]},

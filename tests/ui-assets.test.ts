@@ -17,6 +17,17 @@ describe('Screen image readiness',()=>{
     expect(FakeImage.instances).toHaveLength(0);
   });
 
+  it('lets the active cache serve images offline and reuses decoded images',async()=>{
+    vi.stubGlobal('navigator',{onLine:false,serviceWorker:{controller:{}}});
+    const {loadUIImage,FakeImage}=await setup();
+    const pending=loadUIImage('/cached.png');
+    const image=FakeImage.instances[0];
+    image.onload?.();
+    await expect(pending).resolves.toBe(image);
+    await expect(loadUIImage('/cached.png')).resolves.toBe(image);
+    expect(FakeImage.instances).toHaveLength(1);
+  });
+
   it('keeps readiness pending until a loaded image has decoded',async()=>{
     const {loadUIImage,FakeImage}=await setup();
     let decoded:()=>void=()=>{};

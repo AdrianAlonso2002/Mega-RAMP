@@ -272,10 +272,15 @@ export class SceneManager {
 
     // Wrap the 3D world with the level panorama image and atmospheric depth blur
     const environmentReady=this.applyLevelEnvironment(world, level);
+    void environmentReady.catch(()=>{});
 
     // 3. Load Level Data (file or procedural). Continuing inside an already
     // loaded level uses the in-memory cache, never an online-only stage import.
     const levelData = await this.preparedLevel.getStage(world, level, stage);
+    if(options.signal?.aborted||!this.context)return;
+    await SpriteTextures.prepareLevelAssets([levelData],texture=>{
+      if(!options.signal?.aborted)this.context?.renderer.object.initTexture(texture);
+    });
     if(options.signal?.aborted||!this.context)return;
     this.currentLevelData = levelData;
     // The audio manager switches to a cached source when offline, so E5 and
@@ -360,7 +365,10 @@ export class SceneManager {
     try {
       if (!this.nextWork) {
         const next = this.preparedLevel.prepareNext(data.world, data.level, data.stage + 1);
-        if (next) this.nextWork = this.levelBuilder.prepareNext(next);
+        if (next) {
+          this.nextWork = this.levelBuilder.prepareNext(next);
+          void SpriteTextures.prepareLevelAssets([next]).catch(()=>{/* Entry retries missing artwork. */});
+        }
         else this.nextBudget = Infinity;
         return;
       }
@@ -398,13 +406,15 @@ export class SceneManager {
     }
   }
 
-  async prepareLevel(world:number,level:number,signal?:AbortSignal):Promise<void> {
-    await this.prepareBuilder();
-    const stages=await this.preparedLevel.prepare(world,level,signal);
+  async prepareLevel(world:number, level:number, signal?:AbortSignal, stage=1):Promise<void> {
+    const [, stages] = await Promise.all([
+      this.prepareBuilder(),
+      this.preparedLevel.prepare(world,level,signal),
+      this.applyLevelEnvironment(world,level)
+    ]);
     if(signal?.aborted)return;
-    await Promise.all([this.applyLevelEnvironment(world,level),SpriteTextures.prepareLevelAssets(stages,texture=>{
-      if(!signal?.aborted)this.context?.renderer.object.initTexture(texture);
-    })]);
+    // Decode just the requested stage. Later artwork is scheduled in spare frames.
+    await SpriteTextures.prepareLevelAssets([stages[stage-1]]);
   }
 
   loadCustomLevel(data: LevelData,options:{deferIntro?:boolean;preserveMusic?:boolean;preserveCollectibles?:boolean}={}): void {

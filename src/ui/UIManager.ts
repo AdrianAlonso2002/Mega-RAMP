@@ -91,8 +91,15 @@ export class UIManager {
       const ranks:Partial<Record<GameScreen,number>>={title:0,options:1,'character-select':1,'world-select':1,'level-select':2,'stage-select':3,minigames:1};
       const back=characterReturn||screen==='title'||(ranks[screen]??0)<(ranks[this.displayedScreen!]??0);
       this.root.inert=true;this.root.setAttribute('aria-busy','true');
+      // Start network requests during the sweep. Only replace the DOM under cover.
+      const mapScreen=['world-select','level-select','stage-select'].includes(screen);
+      const canUseCache=typeof navigator!=='undefined' && !!navigator.serviceWorker?.controller;
+      if(mapScreen && (typeof navigator==='undefined'||navigator.onLine!==false||canUseCache)){
+        void loadUIImage(assetUrl('/assets/maps/overworld_master.jpg')).catch(()=>null);
+      }
+      if(screen==='character-select')SpriteTextures.preloadCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin);
       void this.clouds.run(back?'back':'forward',async signal=>{
-        if(['character-select','world-select','level-select','stage-select','minigames'].includes(screen)&&typeof navigator!=='undefined'&&navigator.onLine===false){
+        if(['character-select','world-select','level-select','stage-select','minigames'].includes(screen)&&typeof navigator!=='undefined'&&navigator.onLine===false&&(!canUseCache||screen==='minigames')){
           throw new Error('Esta sección necesita recursos y no está disponible sin conexión.');
         }
         if(screen==='minigames'||this.displayedScreen==='minigames'||this.displayedScreen==='game-clear')await this.audio.prepareMenuMusic(screen==='minigames'?'minigames':'main',signal);
@@ -101,7 +108,7 @@ export class UIManager {
         this.renderScreen(screen);
         this.root.inert=true;this.root.setAttribute('aria-busy','true');
         await this.waitForScreenAssets(screen,signal);
-      },initial).catch(error=>{if(navigator.onLine)console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen));}).finally(()=>{
+      },initial).catch(error=>{if(navigator.onLine)console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen),()=>this.showScreen('title'));}).finally(()=>{
         if(this.destroyed)return;
         this.root.inert=false;this.root.removeAttribute('inert');this.root.removeAttribute('aria-busy');
         const entry=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');
@@ -151,23 +158,14 @@ export class UIManager {
       if(!loaded){image.style.visibility='hidden';return;}
       if(image.decode)await optionalReadiness(image.decode(),signal);
     });
-    const pending:Promise<unknown>[]=[...this.screenReadiness,...imagePromises,loadUIImage(assetUrl('/assets/ui/cloud-bank.svg')).catch(()=>null),SpriteTextures.waitForUIPortraits()];
+    const pending:Promise<unknown>[]=[...this.screenReadiness,...imagePromises,loadUIImage(assetUrl('/assets/ui/cloud-bank.svg')).catch(()=>null)];
+    if(screen==='character-select'||screen==='title')pending.push(SpriteTextures.waitForUIPortraits());
     if(document.fonts)pending.push(optionalReadiness(document.fonts.ready,signal));
     if(screen==='world-select'||screen==='level-select'||screen==='stage-select'){
-      const mapImages=new Set<string>([
-        assetUrl('/assets/maps/overworld_master.jpg'),
-      ]);
-      for(let world=1;world<=8;world++){
-        mapImages.add(assetUrl(`/assets/maps/world${world}.jpg`));
-        for(let level=1;level<=4;level++)mapImages.add(assetUrl(`/assets/maps/world${world}level${level}.jpg`));
-      }
-      for(const src of mapImages)pending.push(loadUIImage(src).catch(()=>null));
+      pending.push(loadUIImage(assetUrl('/assets/maps/overworld_master.jpg')));
     }
     if(screen==='character-select'){
       pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
-      if(typeof document.createElement==='function')for(const character of CHARACTERS)for(const skin of getCharacterSkins(character.id)){
-        pending.push(SpriteTextures.prepareCharacterAvatar(character.id,140,skin.id).then(()=>undefined));
-      }
     } else if(screen==='pause')pending.push(SpriteTextures.waitForCharacterSkin(this.state.selectedCharacter,this.state.selectedSkin));
     await Promise.all(pending);
     if(signal.aborted||this.destroyed)return;
@@ -176,6 +174,7 @@ export class UIManager {
   }
 
   private renderScreen(screen:GameScreen):void {
+    this.loadingListeners?.abort();
     this.minigameHub?.destroy();this.minigameHub=null;
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.displayedScreen=screen;this.screenReadiness=[];
@@ -419,17 +418,52 @@ export class UIManager {
     ]);
   }
 
-  showLoadingError(retry:()=>void,back:()=>void):void {
+  private loadingListeners?: AbortController;
+
+  updateLoadingStatus(message:string, cancel?:()=>void):void {
+    const status=this.root.querySelector<HTMLElement>('.loading-status');
+    if(!status)return;
+    status.textContent=message;
+    if(cancel && !this.root.querySelector('#btn-load-cancel')){
+      const button=document.createElement('button');
+      button.id='btn-load-cancel';
+      button.className='btn btn-menu';
+      button.textContent='Volver a Mundos';
+      button.onclick=cancel;
+      this.root.querySelector('.loading-content')?.append(button);
+    }
+  }
+
+  showLoadingError(retry:()=>void,back:()=>void,backLabel='Volver al menú'):void {
     const screen=this.root.querySelector('.level-loading-screen');if(!screen)return;
     screen.setAttribute('aria-busy','false');screen.classList.add('has-load-error');
     const content=this.root.querySelector('.loading-content')!;
     content.innerHTML='<h1>Esperando conexión…</h1><p class="loading-tip">No se han podido descargar los recursos del nivel. Comprueba tu conexión e inténtalo de nuevo.</p><div class="loading-error-actions"><button id="btn-load-retry" class="btn btn-main">Reintentar</button><button id="btn-load-back" class="btn btn-menu">Volver al menú</button></div>';
+    if(navigator.onLine){
+      content.querySelector('h1')!.textContent='Carga interrumpida';
+      content.querySelector('p')!.textContent='No se ha podido preparar la etapa. Puedes volver a intentarlo.';
+    }
     this.root.querySelector('.loading-status')!.textContent='La carga está en pausa';
     const retryButton=this.root.querySelector<HTMLButtonElement>('#btn-load-retry')!;
-    retryButton.addEventListener('click',retry,{once:true});
-    this.root.querySelector('#btn-load-back')!.addEventListener('click',back,{once:true});
-    const onOnline=()=>{window.removeEventListener('online',onOnline);retryButton.click();};
-    window.addEventListener('online',onOnline,{once:true});
+    this.loadingListeners?.abort();
+    const listeners=this.loadingListeners=new AbortController();
+    const finish=(callback:()=>void)=>()=>{
+      if(listeners.signal.aborted||!screen.isConnected)return;
+      listeners.abort();
+      callback();
+    };
+    const backButton=this.root.querySelector<HTMLButtonElement>('#btn-load-back')!;
+    backButton.textContent=backLabel;
+    const resume=finish(retry);
+    retryButton.onclick=()=>{
+      if(navigator.onLine===false && !navigator.serviceWorker?.controller){
+        this.updateLoadingStatus('Esperando a que vuelva la conexión…');
+        return;
+      }
+      resume();
+    };
+    backButton.onclick=finish(back);
+    window.addEventListener('online',resume,{once:true,signal:listeners.signal});
   }
 
   showLoadingWaiting(attempt:number,total:number):void {
@@ -1295,6 +1329,7 @@ export class UIManager {
   }
 
   destroy(): void {
+    this.loadingListeners?.abort();
     this.cleanupMenuSounds?.();
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;
     this.minigameHub?.destroy();this.minigameHub=null;

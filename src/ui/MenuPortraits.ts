@@ -60,7 +60,7 @@ export function bindMenuPortraits(root: HTMLElement): MenuPortraitBinding {
           if (face.firstChild !== variants[state])
             face.replaceChildren(variants[state]!);
           ball.dataset.expression = state;
-        } else void prepare(state);
+        } else void prepare(state).catch(()=>{});
       };
       for (const state of ["normal", "happy"] as const)
         jobs.push(prepare(state));

@@ -66,7 +66,7 @@ describe("Cloud curtain navigation", () => {
       { transform: "translateX(-145vw)" },
       { transform: "translateX(0vw)" },
     ]);
-    await vi.advanceTimersByTimeAsync(619);
+    await vi.advanceTimersByTimeAsync(379);
     expect(prepare).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(prepare).toHaveBeenCalledOnce();
@@ -128,6 +128,17 @@ describe("Cloud curtain navigation", () => {
     expect(f.overlay.classList.add).toHaveBeenCalledWith('is-waiting');
   });
 
+  it("offers a way out of stalled preparation and cleans up the deadline",async()=>{
+    const f=setup();
+    const loading=f.clouds.run("forward",()=>new Promise(()=>{}));
+    const failed=expect(loading).rejects.toThrow("tarda demasiado");
+    await vi.advanceTimersByTimeAsync(8380);
+    expect(f.overlay.append).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(7000);
+    await failed;
+    expect(f.clouds.active).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
   it("reverses direction on return, ignores repeated clicks, and cancels completed animation effects", async () => {
     const f = setup(),
       prepare = vi.fn(async () => {});
