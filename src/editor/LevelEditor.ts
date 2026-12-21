@@ -1328,6 +1328,7 @@ export class LevelEditor {
         emissive: isSelected ? new THREE.Color(0x333311) : new THREE.Color(0x000000)
       });
       applyPolygonOffset(mat);
+      if (!texture) SpriteTextures.finishRioTajo(this.levelData.id, obj.id, mat);
       if(isCachopoStage(this.levelData)&&typeof finish==="string")mat.polygonOffset=false;
       return mat;
     }
@@ -1422,10 +1423,12 @@ export class LevelEditor {
       return new THREE.MeshStandardMaterial(p);
     };
 
+    const top = createMat(targetSet.top, 0.45, 0.08);
+    SpriteTextures.finishRioTajo(this.levelData.id, obj.id, top);
     const mats = [
       createMat(targetSet.sideX, 0.55, 0.06), // +X
       createMat(targetSet.sideX, 0.55, 0.06), // -X
-      createMat(targetSet.top, 0.45, 0.08),   // +Y
+      top,   // +Y
       createMat(targetSet.bottom, 0.65, 0.05),// -Y
       createMat(targetSet.sideZ, 0.55, 0.06), // +Z
       createMat(targetSet.sideZ, 0.55, 0.06), // -Z
@@ -2019,7 +2022,7 @@ export class LevelEditor {
 
       const variantMesh = this.createVariantMesh(obj, isSelected, idx);
       if(obj.properties?.subType==="asturias_sella_river" || String(obj.properties?.subType??"").startsWith("asturias_cov_")) {
-        mesh=LevelBuilder.createDecorationMesh(obj).group;
+        mesh=LevelBuilder.createDecorationMesh(obj, "medium", {world:this.currentWorld,level:this.currentLevel}).group;
       } else if (variantMesh) {
         mesh = variantMesh;
         if (isSelected) {
@@ -2289,7 +2292,7 @@ export class LevelEditor {
           obj.properties?.passable !== false &&
           obj.properties?.hasCollision !== true &&
           obj.properties?.solid !== true;
-        const isHoney = obj.type === "honey" || obj.properties?.fluidType === "honey";
+        const isHoney = obj.type === "honey" || obj.properties?.fluidType === "honey" || obj.properties?.theme === "honey";
         const isCircular = obj.properties?.shape === "cylinder" || obj.properties?.shape === "circle" || obj.properties?.platformShape === "cylinder" || obj.properties?.platformShape === "circle";
         const radius = Math.max(obj.scale.x, obj.scale.z) / 2;
         const geo = isCircular
@@ -2298,7 +2301,7 @@ export class LevelEditor {
         if (!isCircular) {
           LevelBuilder.applyContinuousWorldUVs(geo, obj.position, obj.rotation, obj.scale, 4.0);
         }
-        const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : LevelBuilder.getSharedWaterTexture();
+        const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : LevelBuilder.getSharedWaterTexture(this.currentWorld);
         const fluidColor = isHoney ? (isPassable ? new THREE.Color(0xf59e0b) : new THREE.Color(0xb45309)) : new THREE.Color(this.currentWorld === 2 ? 0x9fe5ee : 0xc2e4e5);
         const waterMat = new THREE.MeshStandardMaterial({
           map: fluidTex,
@@ -2549,7 +2552,7 @@ export class LevelEditor {
       }
 
       if(this.currentWorld===7&&(this.currentLevel===3||this.currentLevel===4)&&['platform','ramp','cylinder','moving-platform','rotating-platform'].includes(obj.type)){mesh.userData.neonSurface=obj.id;if(['platform','ramp','cylinder'].includes(obj.type))mesh.userData.neonPath=true;}
-      finishScenery(mesh, obj);
+      finishScenery(mesh, obj, this.currentWorld);
       this.editorGroup.add(mesh);
     });
     if(this.currentWorld===8){

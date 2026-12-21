@@ -1,8 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {spawnSync} from 'node:child_process';
 import sharp from 'sharp';
-import ffmpeg from '@ffmpeg-installer/ffmpeg';
+import {auditAudio} from './audio-lossless.mjs';
 import {MediaInputs} from './lib/media-inputs.mjs';
 
 // Authored character sprites keep their tested pixels and alpha. Outline repair is
@@ -22,18 +21,11 @@ for(const name of await fs.readdir(path.join(root,'public/assets/maps'))){
   report.images.push({file:relative,before:input.bytes.length,after:output.length});
  }
 }
-const relative='audio/menu1.mp3',input=await inputs.prepare(relative);
-if(input){
- const temporary=path.join(root,`public/audio/menu1.optimized-${process.pid}.mp3`);
- try{
-  const result=spawnSync(ffmpeg.path,['-y','-i',input.saved,'-map_metadata','-1','-codec:a','libmp3lame','-q:a','3',temporary],{windowsHide:true,encoding:'utf8'});
-  if(result.status!==0)throw Error(result.stderr);
-  const output=await fs.readFile(temporary);
-  if(await inputs.publish(relative,input,output)){
-   report.before+=input.bytes.length;report.after+=output.length;report.audio={before:input.bytes.length,after:output.length};
-  }
- }finally{await fs.rm(temporary,{force:true});}
-}else report.skipped++;
+report.audio = await auditAudio(true);
+for (const track of report.audio) {
+  report.before += track.bytes;
+  report.after += track.bytes - track.saved;
+}
 await fs.mkdir('reports',{recursive:true});
 await fs.writeFile('reports/media-optimization.json',JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({files:report.files,audio:report.audio,skipped:report.skipped,savedMB:((report.before-report.after)/1048576).toFixed(2)}));

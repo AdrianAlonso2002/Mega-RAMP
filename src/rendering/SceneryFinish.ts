@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import type { LevelObjectData } from "../levels/LevelTypes";
+import { worldFinish } from './WorldFinishes';
+import { surfaceFamily } from './ArtDirection';
 
 const detailed = new Set([
   "tree",
@@ -55,7 +57,7 @@ const detailed = new Set([
 const treated = new WeakSet<THREE.BufferGeometry>();
 
 /** Bake a warm rim and cooler undersides into the existing model, once at load. */
-export function finishScenery(root: THREE.Object3D, obj: LevelObjectData) {
+export function finishScenery(root: THREE.Object3D, obj: LevelObjectData, world?: number) {
   const props = obj.properties;
   if (!props) return;
   const kind = String(props.subType ?? props.variant ?? props.movementType);
@@ -67,12 +69,19 @@ export function finishScenery(root: THREE.Object3D, obj: LevelObjectData) {
     const mat = node.material;
     if (
       mat.transparent ||
-      mat.map ||
+      (mat.map && !mat.map.userData.worldGrain) ||
       mat.isMeshBasicMaterial ||
       mat.emissive?.getHex()
     )
       return;
     const geo: THREE.BufferGeometry = node.geometry;
+    if (world && world <= 8 && typeof document !== 'undefined' && !mat.map &&
+        !mat.alphaTest && geo.hasAttribute('uv') &&
+        (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhongMaterial ||
+          mat instanceof THREE.MeshLambertMaterial)) {
+      const family = mat.userData.graphicsSurface ?? surfaceFamily(mat.name || kind);
+      if (family !== 'glass' && family !== 'liquid' && family !== 'ice') mat.map = worldFinish(world, family);
+    }
     const pos = geo.getAttribute("position"),
       normal = geo.getAttribute("normal");
     if (!pos || !normal) return;

@@ -24,7 +24,7 @@ El [inventario completo por uso](USOS.md) distingue fuentes de herramientas y co
 
 ## Optimizar sin recuperar una versión obsoleta
 
-`npm run optimize:media` toma como entrada exclusivamente los mapas y el audio del menú que estén en `public/` en ese momento. Hace una copia recuperable de esa entrada, solo publica una salida si pesa menos y omite los archivos que ya ha procesado sin cambios. Si el autor cambia el archivo durante la optimización, la publicación se cancela para no pisarlo.
+`npm run optimize:media` procesa los mapas y revisa todos los MP3 de `public/audio/`. Para el audio solo considera retirar etiquetas ID3 grandes si el PCM decodificado se mantiene idéntico. Usa `npm run audit:audio` para revisar los MP3 sin publicar cambios. El optimizador hace una copia recuperable antes de publicar y solo publica una salida si pesa menos. Si el autor cambia el archivo durante la optimización, la publicación se cancela para no pisarlo.
 
 Los sprites de personajes quedan fuera de ese comando para preservar sus píxeles, transparencia y revisiones aprobadas. Tampoco se ejecuta una reparación de contorno como efecto secundario.
 

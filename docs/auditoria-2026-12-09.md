@@ -1,5 +1,7 @@
 # Revisión general de Mega RAMP · 9 de diciembre de 2026
 
+> **Documento histórico.** La Beta 2.0.4 supera varias conclusiones de esta revisión. Los 32 niveles tienen pistas asignadas en [music.json](../src/config/music.json), [main.ts](../src/main.ts) registra el service worker en producción en contextos seguros y [package.json](../package.json) declara la versión 2.0.4. Consulta la [arquitectura](../ARCHITECTURE.md) para el funcionamiento actual.
+
 > Limpieza posterior autorizada: se han retirado 135 imágenes históricas de `art`, 467 capturas, 29 logs, una copia obsoleta de la música del menú y un texto de referencia sin consumidor. Son 633 archivos y 237,13 MiB. Se conservan las 94 imágenes usadas por herramientas/pruebas, los datos necesarios de `reports`, los resultados JSON, las páginas/scripts de comprobación y la partida exportada. Los tamaños iniciales y las referencias a capturas/logs de esta auditoría describen el estado anterior. Las capturas de suites duplicadas mencionadas más abajo también son históricas y se retiraron en una limpieza posterior; se conserva `reports/qa/final-flow-tests.json` como ejecución completa más reciente. Detalle: `reports/qa/resource-cleanup.json` y [reports/README.md](../reports/README.md).
 
 Revisión del código, recursos, carga, renderizado, audio, guardados, editor, minijuegos, documentación, pruebas y compilación. Se han conservado los diseños de las etapas, las físicas, los tiempos y las imágenes que el autor está actualizando.

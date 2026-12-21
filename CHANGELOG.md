@@ -4,6 +4,14 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.5 — 2026-12-21
+
+-Mejora de los gráficos.
+-Optimización del juego.
+-Optimización del audio.
+-Limpieza de archivos.
+-Documentación actualizada.
+
 ## Beta 2.0.4 — 2026-12-20
 
 - Optimización de las transiciones.

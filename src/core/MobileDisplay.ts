@@ -1,0 +1,48 @@
+/** Called synchronously from Jugar so the browser still has user activation. */
+export async function enterMobileDisplay(): Promise<void> {
+  const android = /Android/i.test(navigator.userAgent);
+  if (!android && !/iPhone|iPod/i.test(navigator.userAgent)) return;
+  if (android && document.fullscreenEnabled && !document.fullscreenElement &&
+      !window.matchMedia('(display-mode: fullscreen)').matches) {
+    try {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } catch {
+      // A standalone app may still allow the orientation lock.
+    }
+  }
+  const orientation = screen.orientation as ScreenOrientation & {
+    lock?: (mode: 'landscape') => Promise<void>;
+  };
+  try {
+    await orientation?.lock?.('landscape');
+  } catch {
+    // Orientation is controlled by the system on some browsers.
+  }
+}
+
+export function watchPhoneRotation(root: HTMLElement, onChange: (covered: boolean) => void) {
+  if (!/iPhone|iPod/i.test(navigator.userAgent)) return () => {};
+  const portrait = window.matchMedia('(orientation: portrait)');
+  const notice = document.createElement('section');
+  notice.className = 'rotate-phone';
+  notice.setAttribute('role', 'dialog');
+  notice.setAttribute('aria-label', 'Orientación de pantalla');
+  notice.innerHTML = '<strong>Gira el iPhone para jugar</strong>' +
+    '<p>Si la pantalla no gira, desactiva el bloqueo de orientación en el Centro de control.</p>' +
+    '<button type="button">Continuar en vertical</button>';
+  document.body.append(notice);
+  const show = (visible: boolean) => {
+    notice.hidden = !visible;
+    root.inert = visible;
+    onChange(visible);
+  };
+  const sync = () => show(portrait.matches);
+  notice.querySelector('button')!.onclick = () => show(false);
+  portrait.addEventListener('change', sync);
+  sync();
+  return () => {
+    portrait.removeEventListener('change', sync);
+    root.inert = false;
+    notice.remove();
+  };
+}

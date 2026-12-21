@@ -73,6 +73,20 @@ export function artDirection(world:number,level:number,data?:LevelData|null):Art
  if(!result.dark && !result.interior && world===4) result.weather='motes';
  if(!result.dark && world===6 && level===2) result.weather='motes';
  if(world===7 && result.environmentEffect==='neon') result.weather='motes';
+ // Rebalance the existing key and fill while retaining contrast on the track.
+ if (!result.dark) {
+   if (result.interior) {
+     result.ambient *= .94;
+     result.fillIntensity *= 1.12;
+   } else {
+     const overcast = result.weather === 'rain' || result.weather === 'snow';
+     const night = result.environmentEffect === 'neon' || result.environmentEffect === 'aurora';
+     result.sunIntensity *= overcast || night ? .93 : 1.06;
+     result.ambient *= overcast ? 1.04 : .96;
+     result.fillIntensity *= night ? 1.20 : 1.12;
+     if (overcast) result.fogDensity *= 1.06;
+   }
+ }
  return result;
 }
 /** Applied once to the panorama, never to the character or playable surfaces. */

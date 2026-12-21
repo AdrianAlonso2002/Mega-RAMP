@@ -105,7 +105,7 @@ it("moves drops on the GPU with shared time and keeps camera movement out of the
   const time = shader.uniforms.rainTime;
   rain.update(0.02, true, 1);
   expect(time.value).toBeGreaterThan(0);
-  expect(shader.vertexShader).toContain("rainPhase*rainHeight-rainTime*7.5");
+  expect(shader.vertexShader).toContain("rainPhase*rainHeight-rainTime*(7.+rainPhase*1.5)");
   expect(shader.vertexShader).not.toContain("cameraPosition");
   expect(shader.fragmentShader).toContain("rainFade");
   expect(shader.uniforms.rainCenter.value).toEqual(area.center);

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { waterGrain } from './WorldFinishes';
 
 /** Bounded crossing swells, evaluated in world space so adjoining blocks stay in phase. */
 export function ambientWaterWave(x:number,z:number,time:number,slope?:THREE.Vector2):number {
@@ -20,16 +21,28 @@ export function naturalWaterShade(u:number,v:number):number {
   return broad*.65+fine+glint*.3;
 }
 
-export function createNaturalWaterTexture():THREE.CanvasTexture {
+const regionalWater = [
+  [104, 169, 177, 1.18], [112, 181, 185, .9], [104, 162, 162, 1],
+  [103, 167, 174, 1], [92, 157, 162, 1.08], [108, 166, 178, .9],
+  [106, 170, 179, 1], [95, 155, 179, 1.14],
+] as const;
+
+export function createNaturalWaterTexture(world?: number):THREE.CanvasTexture {
   const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
   const context=canvas.getContext("2d")!;
   const pixels=context.createImageData?.(256,256);
   if(pixels?.data) {
+    const [red, green, blue, contrast] = regionalWater[(world ?? 0) - 1] ?? [104, 169, 177, 1];
+    const warp = Int8Array.from({length: 256}, (_, x) => Math.round(3 * Math.sin(x * Math.PI / 128)));
     for(let y=0;y<256;y++) for(let x=0;x<256;x++) {
-      const shade=naturalWaterShade(x/256,y/256),i=(y*256+x)*4;
-      pixels.data[i]=104+shade*24;
-      pixels.data[i+1]=169+shade*28;
-      pixels.data[i+2]=177+shade*30;
+      const ripple = naturalWaterShade(x/256,y/256);
+      const shade = world
+        ? ripple * contrast + waterGrain(x >> 2, (y >> 1) + warp[x]) * .20
+        : ripple;
+      const i=(y*256+x)*4;
+      pixels.data[i]=red+shade*24;
+      pixels.data[i+1]=green+shade*28;
+      pixels.data[i+2]=blue+shade*30;
       pixels.data[i+3]=255;
     }
     context.putImageData(pixels,0,0);

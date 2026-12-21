@@ -1,6 +1,6 @@
 // Packaging only: split generated animation sheets, align frames, preserve alpha.
 const fs=require('node:fs'),path=require('node:path');
-const decoderSource=fs.readFileSync(path.join(__dirname,'batch_clean_characters.cjs'),'utf8').split('/**')[0];
+const decoderSource=fs.readFileSync(path.join(__dirname,'..','batch_clean_characters.cjs'),'utf8').split('/**')[0];
 const {decodePNG,encodePNG}=new Function('require',decoderSource+'\nreturn {decodePNG,encodePNG};')(require);
 const revision=fs.existsSync('art/character-skins/generation-v2.json') ? 2:1;
 const manifest=JSON.parse(fs.readFileSync(`art/character-skins/generation${revision===2?'-v2':''}.json`,'utf8'));
@@ -108,4 +108,4 @@ Object.keys(normalFaces).forEach((id,row)=>{
 fs.writeFileSync(path.join(reviewDir,'portraits-preview.png'),encodePNG(576,768,portraits));
 console.log('Packaged 48 transparent 512×512 animation frames; original characters unchanged.');
 // Preserve the reviewed fixed-face running pairs when rebuilding the original sheets.
-if(fs.existsSync('art/character-skins/generation-v4.json'))require('node:child_process').execFileSync(process.execPath,['scripts/package-scary-skins.cjs'],{stdio:'inherit'});
+if(fs.existsSync('art/character-skins/generation-v4.json'))require('node:child_process').execFileSync(process.execPath,['scripts/archive/package-scary-skins.cjs'],{stdio:'inherit'});

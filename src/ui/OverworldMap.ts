@@ -67,7 +67,6 @@ export class OverworldMap {
   private puffCarveCanvas: HTMLCanvasElement | null = null;
 
   // Real-time atmospheric cloud motion loop
-  private cloudAnimRafId: number | null = null;
   private cloudSimTime = 0;
   private activeAnimCutout: { x: number; y: number; r: number } | null = null;
   private isDestroyed = false;
@@ -975,13 +974,6 @@ export class OverworldMap {
     this.renderClouds();
   }
 
-  private stopCloudAnimation(): void {
-    if (this.cloudAnimRafId !== null) {
-      cancelAnimationFrame(this.cloudAnimRafId);
-      this.cloudAnimRafId = null;
-    }
-  }
-
   // --- Render Unified High-Performance Cloud Blanket with Organic, Realistic Billowing Openings ---
   renderClouds(animCutout?: { x: number; y: number; r: number }): void {
     if (!this.baseCloudCanvas || !this.puffCumulusCanvas) {
@@ -1560,7 +1552,6 @@ export class OverworldMap {
     this.isDestroyed = true;
     this.medalTotals.parentElement?.classList.remove("is-map-metrics");
     this.medalTotals.remove();
-    this.stopCloudAnimation();
     this.eventCleanup.abort();
     this.stopCameraAnimation();
     if (this.panRafId !== null) cancelAnimationFrame(this.panRafId);

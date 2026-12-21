@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,existsSync,renameSync,unlinkSync,mkdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
-import {editorStageFileName,serializeEditorStages} from './editor-stage-data.mjs';
+import {editorStageFileName,serializeEditorStages} from '../editor-stage-data.mjs';
 
 const folder='src/levels/editor-saved',originals=new Map(),outputs=new Map();
 for(let world=1;world<=8;world++){

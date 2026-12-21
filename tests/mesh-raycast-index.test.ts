@@ -2,6 +2,29 @@ import { createCangasModel } from "../src/levels/world-05/CangasModels";
 import { it, expect } from "vitest";
 import * as THREE from "three";
 import { indexMeshRaycast } from "../src/rendering/MeshRaycastIndex";
+import { cameraObstacle } from "../src/rendering/CameraBlockIndex";
+it.each([false,true])("preserves grouped camera hits after moving a dense mesh (indexed=%s)",indexed=>{
+  const box=new THREE.BoxGeometry(4,4,4,14,14,14);
+  const mesh=new THREE.Mesh(indexed?box:box.toNonIndexed(),
+    box.groups.map(()=>new THREE.MeshBasicMaterial({side:THREE.DoubleSide})));
+  mesh.name='kyoto-path';
+  mesh.scale.set(1.3,.85,.7);
+  for(let i=0;i<32;i++){
+    mesh.rotation.y=i*.2;
+    mesh.position.x=Math.sin(i)*3;
+    mesh.updateMatrixWorld(true);
+    const ray=new THREE.Raycaster(new THREE.Vector3(.13,.21,6),new THREE.Vector3(0,0,-1),.25,10);
+    const proxy=cameraObstacle(mesh);
+    expect(proxy).not.toBe(mesh);
+    const hits=ray.intersectObject(proxy,false);
+    expect(hits.every(hit=>hit.object===mesh)).toBe(true);
+    const describeHit=(hit:THREE.Intersection)=>[hit.distance,hit.faceIndex,hit.face?.materialIndex];
+    expect(hits.map(describeHit)).toEqual(ray.intersectObject(mesh,false).map(describeHit));
+  }
+  mesh.material.forEach(m=>m.dispose());
+  mesh.geometry.dispose();
+  box.dispose();
+});
 import { createLondonModel } from "../src/levels/world-06/LondonModels";
 import { londonMaze } from "../src/levels/world-06/LondonRoutes";
 it("preserves every supermarket triangle, transformed ray hit and face while accelerating camera queries", () => {

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { cameraObstacle } from './CameraBlockIndex';
 export interface InteriorCameraRoom {
   bounds:THREE.Box3;
   matrix:THREE.Matrix4;
@@ -163,6 +164,10 @@ export class Camera {
   private readonly tempNormal = new THREE.Vector3();
   private readonly normalMatrix = new THREE.Matrix3();
   private readonly hits:THREE.Intersection[]=[];
+  private readonly candidates: THREE.Object3D[] = [];
+  private readonly probeSphere = new THREE.Sphere();
+  private readonly probeSegment = new THREE.Line3();
+  private readonly nearestPoint = new THREE.Vector3();
 
   constructor() {
     this.object = new THREE.PerspectiveCamera(56, 1, 0.1, 800);
@@ -279,6 +284,24 @@ export class Camera {
 
     // 4 Probe ray offsets to account for camera volume without probing down into the floor/ramp
     let minFraction = 1.0;
+    let obstacles = collidableMeshes;
+    if (collidableMeshes.length) {
+      // One capsule encloses all four rays. Recompute bounds for moving walls.
+      this.probeSegment.start.copy(this.playerCenter);
+      this.probeSegment.end.set(behindX, behindY, behindZ);
+      this.candidates.length = 0;
+      for (const object of collidableMeshes) {
+        if (probes > 1 && collidableMeshes.length >= 16 && object instanceof THREE.Mesh && object.raycast === THREE.Mesh.prototype.raycast &&
+            object.geometry.boundingSphere) {
+          const sphere = this.probeSphere.copy(object.geometry.boundingSphere).applyMatrix4(object.matrixWorld);
+          this.probeSegment.closestPointToPoint(sphere.center, true, this.nearestPoint);
+          const radius = sphere.radius + .281;
+          if (sphere.center.distanceToSquared(this.nearestPoint) > radius * radius) continue;
+        }
+        this.candidates.push(object instanceof THREE.Mesh ? cameraObstacle(object) : object);
+      }
+      obstacles = this.candidates;
+    }
     for (let probe=0;probe<probes;probe++) {
       const side=probe===1 ? .28 : probe===2 ? -.28 : 0;
       this.probeOrigin.set(
@@ -292,7 +315,7 @@ export class Camera {
       this.raycaster.far = maxDist;
 
       this.hits.length=0;
-      this.raycaster.intersectObjects(collidableMeshes,false,this.hits);
+      this.raycaster.intersectObjects(obstacles,false,this.hits);
       for (const hit of this.hits) {
         const terrain = hit.object.userData.blocksCameraOnSlopes === true;
         // Inspect surface normal: filter out floors and ramps!
@@ -314,6 +337,7 @@ export class Camera {
       }
     }
 
+    this.candidates.length = 0;
     return minFraction;
   }
 

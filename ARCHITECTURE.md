@@ -1,6 +1,6 @@
 # Arquitectura de Mega RAMP
 
-Estado documentado: 9 de diciembre de 2026. La descripción funcional y los comandos están en [README.md](README.md).
+Referencias de versión, música y caché revisadas para Beta 2.0.5. La descripción funcional y los comandos están en [README.md](README.md).
 
 ## Flujo de ejecución
 
@@ -45,7 +45,7 @@ El personaje dentro de la bola es un billboard con recorte alfa (`alphaToCoverag
 
 `SceneQuality` registra altas, bajas y cambios de material sin recorrer todos los materiales en cada fotograma. `StaticInstances` agrupa únicamente decoraciones estáticas compatibles; conserva sus fuentes de raycast y las colisiones. Algunos modelos complejos disponen de índice espacial para raycasts.
 
-Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D está reservada a calidad alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
+Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D se activa en calidad media y alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
 
 ### Agua y fluidos
 
@@ -61,7 +61,8 @@ Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `W
 - Las diez etapas se preparan como datos y recursos comunes; sus diez escenas físicas no se mantienen construidas simultáneamente.
 - Cada etapa se construye y compila durante su propia transición.
 - `disposeStageResources` libera materiales, geometrías, instancias y texturas propias, preservando las compartidas.
-- Las cachés de texturas, retratos, panoramas e imágenes tienen políticas y límites; las referencias activas y algunos recursos pequeños permanecen protegidos.
+- En producción y en un contexto seguro, `src/main.ts` registra `game-cache.js`. El service worker separa los archivos de arranque de los recursos descargados durante el uso. Estos últimos se identifican por URL y huella de contenido y tienen límites de 220 archivos, 120 MiB en total y 10 MiB por archivo. Las solicitudes parciales de tipo `Range` quedan fuera de esta caché.
+- Las cachés de texturas, retratos, panoramas e imágenes tienen políticas y límites. Las referencias activas y algunos recursos pequeños permanecen protegidos.
 - Los módulos ya importados de los niveles permanecen en la caché del navegador. La memoria no debe interpretarse como una única escena completamente descargada al cambiar de mundo.
 - Una pérdida del contexto WebGL principal pausa la partida y prepara de nuevo los recursos. El área de prueba de personajes tiene un renderizador independiente y merece su propia comprobación de recuperación.
 - La caché atrás/adelante (bfcache) conserva la página viva: `pagehide` pausa sin destruir, `pageshow` con `persisted` rehace el tamaño del lienzo, reinicia el reloj y el bucle, y dibuja un fotograma para que nunca quede en negro. Solo un cierre real (`pagehide` sin `persisted`) destruye el juego. Si el contexto WebGL no vuelve, aparece un aviso con un botón «Recargar» con el estilo del juego.
@@ -89,9 +90,9 @@ Incluye tiempos de construcción/compilación y contadores de recursos; no mide 
 
 Los récords de tiempo y colección son independientes. Los tiempos bomba y retos por etapa están en `StageTimeLimits.json`; los de platino por nivel completo, en `src/config/medal-times.json`. El campo `admin` habilita herramientas de desarrollo locales.
 
-`AudioManager` coordina música de archivos, alternativa sintetizada y efectos. `AudioMix` contiene los ajustes de ganancia. `ResultAudio` mantiene un canal de avisos independiente para que navegar no corte win/lose. La configuración de asignaciones está en `src/config/music.json`; la guía es [docs/musica.md](docs/musica.md).
+`AudioManager` coordina música de archivos, alternativa sintetizada y efectos. `AudioMix` contiene los ajustes de ganancia. `ResultAudio` mantiene un canal de avisos independiente para que navegar no corte win/lose. Las pistas de los 32 niveles están asignadas en `src/config/music.json`; la guía es [docs/musica.md](docs/musica.md).
 
-Los minijuegos tienen un bucle Canvas 2D propio con `FramePacer`; no necesitan crear otro mundo Rapier. La selección de personajes sí utiliza una vista 3D independiente, limitada también a 30/60 FPS. `FrameRateMeter` mide la cadencia de cada bucle activo para el indicador; esta medición es independiente del ajuste automático de resolución. `MotionPreference` observa los cambios de movimiento reducido del sistema y retira su suscripción al destruir el juego. La versión visible se obtiene de `package.json` (1.0.0).
+Los minijuegos tienen un bucle Canvas 2D propio con `FramePacer`; no necesitan crear otro mundo Rapier. La selección de personajes sí utiliza una vista 3D independiente, limitada también a 30/60 FPS. `FrameRateMeter` mide la cadencia de cada bucle activo para el indicador; esta medición es independiente del ajuste automático de resolución. `MotionPreference` observa los cambios de movimiento reducido del sistema y retira su suscripción al destruir el juego. El menú muestra la versión declarada en [package.json](package.json).
 
 ## Criterios de mantenimiento
 
@@ -102,4 +103,4 @@ Los minijuegos tienen un bucle Canvas 2D propio con `FramePacer`; no necesitan c
 - Mantener actualizados los contratos de los recursos cuando cambien resolución, encuadre o expresiones de una skin.
 - Ejecutar TypeScript, pruebas, lint y build; conservar los fallos reales en los informes en vez de silenciarlos.
 
-La revisión vigente, sus límites y los problemas encontrados se detallan en [docs/auditoria-2026-12-09.md](docs/auditoria-2026-12-09.md).
+La [auditoría del 9 de diciembre](docs/auditoria-2026-12-09.md) conserva los resultados históricos de aquella revisión.

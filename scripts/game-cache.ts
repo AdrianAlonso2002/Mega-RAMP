@@ -42,7 +42,22 @@ export function gameCache():Plugin {
         }
       }
       for(const path of shell)includeImports(path);
-      const manifest={revision:digest(JSON.stringify(files)),files,shell:[...shell]};
+      const levels: Record<string, string[]> = {};
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk') continue;
+        const level = /^stages-(\d{2})-(\d{2})$/.exec(chunk.name);
+        if (!level) continue;
+        const dependencies = new Set<string>();
+        function visit(path: string) {
+          if (shell.has(path) || dependencies.has(path)) return;
+          dependencies.add(path);
+          const dependency = bundle[path];
+          if (dependency?.type === 'chunk') dependency.imports.forEach(visit);
+        }
+        visit(chunk.fileName);
+        levels[`${Number(level[1])}-${Number(level[2])}`] = [...dependencies];
+      }
+      const manifest={revision:digest(JSON.stringify(files)),files,shell:[...shell],levels};
       const worker=readFileSync('scripts/game-cache.mjs','utf8');
       this.emitFile({type:'asset',fileName:'game-cache.js',source:worker.replace('GAME_MANIFEST',()=>JSON.stringify(manifest))});
     }

@@ -41,6 +41,7 @@ import { WaterWaveSimulator } from "../rendering/WaterSimulator";
 import { GRAPHICS_PROFILES } from "../rendering/GraphicsQuality";
 import {disposeStageResources,retainSharedTexture} from '../rendering/StageResources';
 import { createNaturalWaterTexture } from "../rendering/WaterAppearance";
+import { worldFinish, waterGrain } from '../rendering/WorldFinishes';
 import { createCovadongaModel } from "./world-05/CovadongaModels";
 import { CovadongaLevel } from "./world-05/CovadongaLevel";
 import { createLondonModel } from "./world-06/LondonModels";
@@ -526,6 +527,7 @@ export class LevelBuilder {
         const paint = !texture && data.world >= 1 && data.world <= 8 && typeof document !== 'undefined'
           ? SpriteTextures.paintedSurface(data.world, data.level) : null;
         const mat = makeMaterial(texture ?? paint, texture ? null : customColor, isMoving ? new THREE.Color(0x222233) : new THREE.Color(0x000000), texture ? .86 : .4, texture ? 0 : .1);
+        if (!texture) SpriteTextures.finishRioTajo(data.id, data.objects[objIndex]?.id, mat);
         if(rockingPivot&&texture)mat.polygonOffset=false;
         materialCache.set(cacheKey, mat);
         return mat;
@@ -579,6 +581,7 @@ export class LevelBuilder {
       const emissive = isMoving ? targetSet.movingEmissiveColor : targetSet.emissiveColor;
 
       const topMat = makeMaterial(targetSet.top, null, emissive, 0.45, 0.08);
+      SpriteTextures.finishRioTajo(data.id, data.objects[objIndex]?.id, topMat);
       const botMat = makeMaterial(targetSet.bottom, null, emissive, 0.65, 0.05);
       const sideXMat = makeMaterial(targetSet.sideX, null, emissive, 0.55, 0.06);
       const sideZMat = makeMaterial(targetSet.sideZ, null, emissive, 0.55, 0.06);
@@ -631,7 +634,7 @@ export class LevelBuilder {
       tempQuat.setFromEuler(tempEuler);
 
       if(obj.properties?.subType==="asturias_sella_river") {
-        const model=LevelBuilder.createDecorationMesh(obj,activeQuality);model.group.userData.levelObjectId=obj.id;root.add(model.group);canoe?.attach(obj,model.group);
+        const model=LevelBuilder.createDecorationMesh(obj,activeQuality,{world:data.world,level:data.level});model.group.userData.levelObjectId=obj.id;root.add(model.group);canoe?.attach(obj,model.group);
         if(obj.properties.bankCollision!==false) {
           for(const mesh of model.meshes) canoe?.addHazard(attachTerrain(mesh,true));
           attachSellaTrees(model.group,physics,collidableMeshes,collider=>canoe?.addHazard(collider));
@@ -5208,7 +5211,7 @@ export class LevelBuilder {
       const kind=String(obj.properties?.subType??obj.properties?.variant);
       for (let i=firstChild; i<root.children.length; i++) {
         const part=root.children[i];
-        finishScenery(part,obj);
+        finishScenery(part,obj,data.world);
         if (part instanceof THREE.Group && isRigidModel(obj)) rigidModels.push(part);
         if(!denseStage)continue;
         if(rigidKinds.has(kind) && !obj.properties?.movementType && obj.type!=='moving-platform'){
@@ -5403,7 +5406,7 @@ export class LevelBuilder {
     // Build and seamlessly fuse all connected water / honey blocks into unified clusters
     const waterObjects = data.objects.filter(obj => (obj.type === "water" || obj.type === "honey") && obj.properties?.subType!=="asturias_sella_river");
     if (waterObjects.length > 0) {
-      this.buildWaterClusters(waterObjects, physics, root, waterBlocks, tempEuler, tempQuat, activeQuality, data.world === 2);
+      this.buildWaterClusters(waterObjects, physics, root, waterBlocks, tempEuler, tempQuat, activeQuality, data.world === 2, data.world);
     }
 
     // Fireworks celebration for Stage 10 (Fuegos Artificiales & Banderitas)
@@ -7594,9 +7597,30 @@ export class LevelBuilder {
           }
           if (positions) material.map = SpriteTextures.paintedSurface(context.world, context.level, true);
         }
-        if(material.userData.graphicsSurface)continue;
-        const family=surfaceFamily(material.name);
-        material.userData.graphicsSurface=family==='neutral'?fallback:family;
+        if (!material.userData.graphicsSurface) {
+          const family = surfaceFamily(material.name);
+          material.userData.graphicsSurface = family === 'neutral' ? fallback : family;
+        }
+        if (context && context.world >= 1 && context.world <= 8 && typeof document !== 'undefined' &&
+            (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhongMaterial ||
+              material instanceof THREE.MeshLambertMaterial) && !material.map &&
+            !material.transparent && !material.alphaTest && material.emissive.getHex() === 0) {
+          const family = material.userData.graphicsSurface;
+          if (family === 'glass' || family === 'liquid' || family === 'ice') continue;
+          const geometry = node.geometry;
+          const positions = geometry.getAttribute('position');
+          if (!positions) continue;
+          if (!geometry.hasAttribute('uv')) {
+            const uv = new Float32Array(positions.count * 2);
+            for (let i = 0; i < positions.count; i++) {
+              const height = positions.getY(i);
+              uv[i * 2] = (positions.getX(i) + height * .37) * .25;
+              uv[i * 2 + 1] = (positions.getZ(i) + height * .71) * .25;
+            }
+            geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+          }
+          material.map = worldFinish(context.world, family);
+        }
       }
     });
     if(isBackdropScenery(obj))markBackdropScenery(model.group);
@@ -7626,7 +7650,7 @@ export class LevelBuilder {
     const sella=createSellaModel(obj);
     if(sella) {
       const water=sella.group.userData.sellaWater as SellaWater|undefined;
-      if(water) {water.material.map=LevelBuilder.getSharedWaterTexture();water.material.bumpMap=water.material.map;water.material.needsUpdate=true;}
+      if(water) {water.material.map=LevelBuilder.getSharedWaterTexture(context?.world ?? 5);water.material.bumpMap=water.material.map;water.material.needsUpdate=true;}
       return sella;
     }
     const cangas = createCangasModel(obj);
@@ -16940,13 +16964,15 @@ static createCarrefourArchMesh(
   private static greenFloralDressTex: THREE.CanvasTexture | null = null;
   private static realMadridJerseyTex: THREE.CanvasTexture | null = null;
   private static vintageTigerDressTex: THREE.CanvasTexture | null = null;
-  private static cachedWaterTex: THREE.CanvasTexture | null = null;
+  private static readonly cachedWaterTex = new Map<number, THREE.CanvasTexture>();
   private static cachedHoneyTex: THREE.CanvasTexture | null = null;
 
-  static getSharedWaterTexture(): THREE.CanvasTexture {
-    if (this.cachedWaterTex) return this.cachedWaterTex;
-    this.cachedWaterTex=retainSharedTexture(createNaturalWaterTexture());
-    return this.cachedWaterTex;
+  static getSharedWaterTexture(world = 1): THREE.CanvasTexture {
+    const cached = this.cachedWaterTex.get(world);
+    if (cached) return cached;
+    const texture = retainSharedTexture(createNaturalWaterTexture(world));
+    this.cachedWaterTex.set(world, texture);
+    return texture;
   }
 
 
@@ -16961,22 +16987,20 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
     // Rich golden amber honey base
     ctx.fillStyle = "#d97706";
     ctx.fillRect(0, 0, 128, 128);
-
-    // Warm bright honey swirls
-    ctx.fillStyle = "#f59e0b";
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.arc((i * 37) % 128, (i * 43) % 128, 32, 0, Math.PI * 2);
-      ctx.fill();
+    const pixels = ctx.getImageData(0, 0, 128, 128);
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 128; x++) {
+        const u = x * Math.PI / 64;
+        const v = y * Math.PI / 64;
+        const swirl = .5 + .5 * Math.sin(2 * u + 3 * v + 1.4 * Math.sin(u - v));
+        const shine = swirl ** 5 + waterGrain(x, y >> 2) * .1;
+        const index = (y * 128 + x) * 4;
+        pixels.data[index] += 30 * shine;
+        pixels.data[index + 1] += 75 * shine;
+        pixels.data[index + 2] += 33 * shine;
+      }
     }
-
-    // Glowing golden viscous highlights
-    ctx.fillStyle = "#fbbf24";
-    for (let i = 0; i < 7; i++) {
-      ctx.beginPath();
-      ctx.arc((i * 31 + 12) % 128, (i * 39 + 18) % 128, 14, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.putImageData(pixels, 0, 0);
 
     // Tiny suspended honey bubbles with shine
     ctx.fillStyle = "#fef08a";
@@ -17005,7 +17029,8 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
     tempEuler: THREE.Euler,
     tempQuat: THREE.Quaternion,
     activeQuality: "low" | "medium" | "high" = "medium",
-    coastal = false
+    coastal = false,
+    world = 1,
   ): void {
     if (waterObjects.length === 0) return;
 
@@ -17054,7 +17079,6 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
       clusters.push(cluster);
     }
 
-    const waterTex = LevelBuilder.getSharedWaterTexture();
 
     for (const cluster of clusters) {
       const minX = Math.min(...cluster.map(o => o.position.x - o.scale.x / 2));
@@ -17114,7 +17138,7 @@ static getSharedHoneyTexture(): THREE.CanvasTexture {
         uvAttr.needsUpdate = true;
 
         const isHoney = obj.type === "honey" || obj.properties?.fluidType === "honey" || obj.properties?.theme === "honey";
-        const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : waterTex;
+        const fluidTex = isHoney ? LevelBuilder.getSharedHoneyTexture() : LevelBuilder.getSharedWaterTexture(world);
         const fluidColor = isHoney ? 0xf59e0b : coastal ? 0x9fe5ee : 0xc2e4e5;
         if (coastal && !isHoney && cluster.length === 1) {
           const tint = new Float32Array(posAttr.count*3);

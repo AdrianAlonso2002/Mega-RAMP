@@ -50,32 +50,42 @@ export class WorldAtmosphere {
     this.particles.material.onBeforeCompile=shader=>{
       shader.uniforms.weatherWind=this.windUniform;
       shader.uniforms.petalTime=this.petalTime;
-      shader.vertexShader='varying float particleHue;\n'+shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nparticleHue=mod(float(gl_VertexID),2.0);');
-      shader.fragmentShader='varying float particleHue;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
-        vec2 streakUV=mix(gl_PointCoord.xy,gl_PointCoord.yx,weatherWind);
+      shader.vertexShader='varying vec3 particleStyle;\nuniform float petalTime;\n'+shader.vertexShader
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          float seed=fract(float(gl_VertexID)*.618034);
+          float turn=petalTime*1.35+seed*6.283185;
+          particleStyle=vec3(cos(turn),sin(turn),seed);`)
+        .replace('gl_PointSize = size;', 'gl_PointSize = size * (.76 + .43 * particleStyle.z);');
+      shader.fragmentShader='varying vec3 particleStyle;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
+        vec2 centered=gl_PointCoord-.5;
+        vec2 streakUV=vec2(centered.y+.24*centered.x,centered.x)+.5;
         float windStreak=(1.0-smoothstep(0.025,0.10,abs(streakUV.x-0.5)))*(1.0-smoothstep(0.28,0.5,abs(streakUV.y-0.5)));
         diffuseColor.a=mix(diffuseColor.a,opacity*windStreak,weatherWind);
         if(petalTime < -2.5){
-          float radius=length(gl_PointCoord-.5);
-          float core=1.-smoothstep(.10,.29,radius);
-          diffuseColor.rgb=mix(vec3(.45,.72,1.),vec3(1.),core);
-          diffuseColor.a=opacity*(core+.24*(1.-smoothstep(.2,.48,radius)));
+          vec2 flake=abs(centered);
+          float arm=min(flake.x,abs(flake.y*.5-flake.x*.866));
+          float radius=length(centered);
+          float crystal=(1.-smoothstep(.024,.092,arm))*(1.-smoothstep(.22,.40,radius));
+          diffuseColor.rgb=mix(vec3(.64,.82,1.),vec3(1.),crystal);
+          diffuseColor.a=opacity*clamp(crystal+.35*(1.-smoothstep(.10,.34,radius)),0.,1.);
         }else if(petalTime < -1.5){
           float r=length(gl_PointCoord-.5);
-          vec3 tint=mix(vec3(.02,.85,1.),vec3(1.,.04,.52),particleHue);
+          vec3 tint=mix(vec3(.02,.85,1.),vec3(1.,.04,.52),step(.5,particleStyle.z));
           diffuseColor.rgb=mix(tint,vec3(1.),1.-smoothstep(.0,.11,r));
           diffuseColor.a=opacity*(exp(-r*r*14.)+.35*(1.-smoothstep(.04,.1,r)));
         }else if(petalTime>=0.0){
-          float angle=petalTime*1.7+gl_FragCoord.z*1300.0;
-          vec2 uv=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*(gl_PointCoord-.5);
-          uv.x*=1.45+.45*sin(angle);
+          vec2 uv=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered;
+          uv.x*=1.48+.38*particleStyle.y;
           float edge=length(uv)+.13*smoothstep(.15,.43,uv.y)*(1.-smoothstep(.0,.13,abs(uv.x)));
           diffuseColor.a=opacity*(1.-smoothstep(.32,.43,edge));
-          diffuseColor.rgb=mix(vec3(1.,.28,.49),vec3(1.,.89,.94),uv.y+.5);
+          float vein=(1.-smoothstep(.01,.14,abs(uv.x+.16*uv.y)))*.12;
+          diffuseColor.rgb=mix(vec3(.93,.22,.46),vec3(1.,.91,.96),clamp(uv.y+.53+vein+.16*particleStyle.z,0.,1.));
+        }else if(weatherWind<.5){
+          diffuseColor.a*=.60+.40*particleStyle.z;
         }`);
       shader.fragmentShader='uniform float petalTime;\n'+shader.fragmentShader;
     };
-    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-streak-v3';
+    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-streak-v4';
     const goalGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(this.goalPositions,3).setUsage(THREE.DynamicDrawUsage));
     this.goalParticles=new THREE.Points(goalGeometry,new THREE.PointsMaterial({map:this.glowTexture,color:0xffd790,size:.11,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.goalParticles.frustumCulled=false;
     this.halo=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:0xa8dbed,transparent:true,opacity:.11,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.halo.scale.set(6,6,1);this.halo.renderOrder=6;

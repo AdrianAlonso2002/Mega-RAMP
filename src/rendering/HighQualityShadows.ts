@@ -13,6 +13,7 @@ type LitMaterial=THREE.Material&{defines?:Record<string,unknown>};
 export class HighQualityShadows {
   readonly csm:CSM;
   private readonly bindings=new Map<LitMaterial,MaterialBinding>();
+  private readonly sunOffset=new THREE.Vector3();
   private readonly projection=new THREE.Matrix4();
   private readonly sunVisible:boolean;
   private readonly sunCastShadow:boolean;
@@ -66,7 +67,12 @@ export class HighQualityShadows {
       this.csm.updateFrustums();this.projection.copy(this.camera.projectionMatrix);
     }
     const art=this.scene.userData.artDirection as {sunOffset?:[number,number,number]}|undefined;
-    this.csm.lightDirection.set(...(art?.sunOffset??[20,35,15])).normalize().negate();
+    const offset=art?.sunOffset;
+    const x=offset?.[0]??20,y=offset?.[1]??35,z=offset?.[2]??15;
+    if(this.sunOffset.x!==x||this.sunOffset.y!==y||this.sunOffset.z!==z) {
+      this.sunOffset.set(x,y,z);
+      this.csm.lightDirection.copy(this.sunOffset).normalize().negate();
+    }
     for(const light of this.csm.lights) {
       light.color.copy(this.sun.color);light.intensity=this.sun.intensity;
       light.visible=this.sunVisible;light.castShadow=this.sun.intensity>0;

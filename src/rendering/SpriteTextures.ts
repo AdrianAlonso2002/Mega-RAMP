@@ -1,3 +1,4 @@
+import rioTajoGrain from './RioTajoGrain.json';
 import {funkoArtwork,funkoArtworkFor} from './FunkoArtwork';
 import { assetUrl } from "../core/AssetUrl";
 import {collectibleKind,drawCollectibleArt} from './CollectibleArt';
@@ -7,6 +8,19 @@ import {SharedTextureCache} from './StageResources';
 import {characterSpritePath, getCharacterSkin} from "../player/CharacterSkins";
 import {CharacterFrameCache} from './CharacterFrameCache';
 import type {LevelData} from '../levels/LevelTypes';
+
+// Material Maker samples packed as aggregate (high nibble) and brushed grain (low).
+const surfaceGrain = atob(rioTajoGrain);
+const worldGrain = [
+  [2.4, 0.7], // Villamanta clay and paving
+  [1.6, 1.0], // Alicante pale mineral finish
+  [2.8, 0.5], // Mesegal slate and stone
+  [3.0, 0.8], // Carabanchel asphalt and concrete
+  [2.3, 0.7], // Asturias damp stone
+  [2.1, 0.9], // London paving
+  [1.5, 1.2], // Japan fine aggregate and painted surfaces
+  [1.7, 0.7], // Norway snow and rock
+] as const;
 
 export type CharacterState = "normal" | "move1" | "move2" | "scary1" | "scary2" | "happy" | "sleep";
 
@@ -3674,6 +3688,43 @@ export class SpriteTextures {
   }
 
   // --- WORLD 1: VILLAMANTA (Earth & Terracotta Clay) ---
+  static finishRioTajo(id: string, objectId: string, material: THREE.Material): void {
+    if (id !== 'world-01-level-01-stage-01' || !(material instanceof THREE.MeshStandardMaterial)) return;
+    const road = objectId === 'platform-100';
+    if (!road && !['platform-101', 'platform-105', 'platform-109', 'platform-112'].includes(objectId)) return;
+    if (!material.map || typeof document === 'undefined') return;
+    material.roughness = road ? .76 : .36;
+    material.metalness = road ? .02 : .26;
+    const key = road ? 'rio_tajo_paving' : 'rio_tajo_brushed';
+    const cached = this.cachedTextures.get(key);
+    if (cached) {
+      material.map = cached;
+      return;
+    }
+    const source = material.map.image as HTMLCanvasElement;
+    const canvas = document.createElement('canvas');
+    canvas.width = source.width;
+    canvas.height = source.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(source, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // Material Maker 1.8 white_noise, baked at 64². High nibble = aggregate, low = brushed paint.
+    const grain = surfaceGrain;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const sample = grain.charCodeAt((y % 64) * 64 + x % 64);
+        const value = road ? sample >> 4 : sample & 15;
+        const delta = (value - 7.5) * (road ? 3.8 : 3.2);
+        const index = (y * canvas.width + x) * 4;
+        for (let channel = 0; channel < 3; channel++) {
+          pixels.data[index + channel] += delta;
+        }
+      }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    material.map = this.finalizeBlockTexture(canvas, key);
+  }
+
   private static getVillamantaBlockSet(): WorldBlockSet {
     return {
       top: this.getVillamantaTop(),
@@ -3723,12 +3774,19 @@ export class SpriteTextures {
         const period = Math.PI * 2;
         const neon = key.includes("_neon");
         const side = key.endsWith("_side");
+        const [aggregate, brushed] = worldGrain[Number(region) - 1] ?? [0, 0];
+        const painted = key.startsWith("paint_") || key.startsWith("grain_") || neon;
         for (let y = 0; y < height; y++) {
           const v = y * period / height;
+          const grainRow = (y & 63) << 6;
           for (let x = 0; x < width; x++) {
             const u = x * period / width;
             seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            const grain = (seed / 4294967296 - .5) * 13;
+            const sample = surfaceGrain.charCodeAt(grainRow + (x & 63));
+            const grain = region
+              ? painted ? ((sample & 15) - 7.5) * brushed
+                : ((sample >> 4) - 7.5) * aggregate
+              : (seed / 4294967296 - .5) * 13;
             const wash = 4 * Math.sin(3*u + Math.cos(5*v)) + 3 * Math.cos(7*v - 2*u);
             // Clay striations, travertine veins, layered slate and granite flecks.
             let relief = 0;

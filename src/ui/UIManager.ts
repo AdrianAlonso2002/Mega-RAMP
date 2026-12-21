@@ -1,3 +1,4 @@
+import {enterMobileDisplay} from '../core/MobileDisplay';
 import {bindMenuSounds} from './MenuSounds';
 import {version as APP_VERSION} from '../../package.json';
 import type {MinigameHub} from '../features/minigames/MinigameHub';
@@ -364,6 +365,7 @@ export class UIManager {
     this.titleEntered=true;
     // Playback is requested within the Play gesture, before the visual transition.
     try{this.audio.startMenuBGM(true);}catch(error){console.warn('La música no ha podido iniciarse; el menú sigue disponible.',error);}
+    void enterMobileDisplay();
     const screen=this.root.querySelector<HTMLElement>('.title-screen-refined'),
       panel=this.root.querySelector<HTMLElement>('.title-menu-panel'),
       button=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');

@@ -1,9 +1,9 @@
+import {watchPhoneRotation} from '../core/MobileDisplay';
 import {getCharacterById} from '../player/Characters';
 import {FramePacer} from "../core/FramePacer";
 import {FrameRateMeter} from '../core/FrameRateMeter';
 import {watchReducedMotion} from '../core/MotionPreference';
 import {scheduleIdleWork} from '../core/IdleWork';
-import {loadLevelStages} from '../levels/StageRegistry';
 import {beginGoal, recordGoalFrame, recordLoading} from '../core/RuntimeDiagnostics';
 import { Renderer } from "../rendering/Renderer";
 import {holdSceneMaterials} from '../rendering/MaterialDisposalGuard';
@@ -214,7 +214,16 @@ export class Game {
       event.preventDefault();
     }
   }
+  private rotationCovered = false;
+  private stopRotation?: () => void;
+
   private initialize(): void {
+    this.stopRotation = watchPhoneRotation(this.root, covered => {
+      this.rotationCovered = covered;
+      this.input.reset();
+      this.touchControls.reset();
+      this.previousTime = performance.now();
+    });
     window.addEventListener("keydown", this.onGameplayKeyDown);
     this.stopMotionPreference=watchReducedMotion(this.onEffectsChanged);
     this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
@@ -652,7 +661,19 @@ export class Game {
       this.ui.showScreen("level-clear");
       this.releaseCelebrationAfterPaint(620, true);
       const nextLevel=l<4?l+1:1,nextWorld=l<4?w:w+1;
-      if(nextWorld<=8&&(typeof navigator==='undefined'||navigator.onLine!==false))this.cancelPrefetch=scheduleIdleWork(()=>{void loadLevelStages(nextWorld,nextLevel).catch(()=>{});});
+      const worker = navigator.serviceWorker?.controller;
+      if (nextWorld <= 8 && navigator.onLine && worker) {
+        const cancelIdle = scheduleIdleWork(() => {
+          if (this.state.screen === "level-clear") {
+            worker.postMessage({ type: 'prefetch-level', level: `${nextWorld}-${nextLevel}` });
+          }
+        });
+        this.cancelPrefetch = () => {
+          cancelIdle();
+          worker.postMessage({ type: 'cancel-level-prefetch' });
+          this.cancelPrefetch = undefined;
+        };
+      }
     } else {
       // Stages 1-9: Dynamic progression! Automatically advances without interrupting modal card
       void this.nextStage();
@@ -709,6 +730,10 @@ export class Game {
       return;
     }
 
+    if (this.rotationCovered && this.state.screen === "gameplay" && !this.stageLoading) {
+      this.animationFrame = requestAnimationFrame(this.loop);
+      return;
+    }
     const fpsLimit = this.progression.getFPSLimit();
     if (!this.framePacer.shouldRender(currentTime,Number(fpsLimit))) {
       this.animationFrame = requestAnimationFrame(this.loop);
@@ -801,6 +826,7 @@ export class Game {
     this.cancelPrefetch?.();
     this.root.removeEventListener('click',this.warmGameplay,true);
     document.removeEventListener("visibilitychange", this.backgroundPause);
+    this.stopRotation?.();
     window.removeEventListener("blur", this.backgroundPause);
     window.removeEventListener('pagehide', this.onPageHide);
     window.removeEventListener('pageshow', this.onPageShow);

@@ -9,6 +9,27 @@ function wall() {
 }
 function dispose(mesh:THREE.Mesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>){mesh.geometry.dispose();mesh.material.dispose();}
 describe('Stable shared camera obstruction',()=>{
+  it('keeps side and upper probe hits in a dense scene as walls move',()=>{
+    const sparse=new Camera(),dense=new Camera();
+    const obstacles=Array.from({length:16},()=>wall());
+    for(const mesh of obstacles){
+      mesh.geometry.computeBoundingSphere();
+      mesh.position.x=100;
+      mesh.updateMatrixWorld(true);
+    }
+    const moving=obstacles[0];
+    moving.scale.set(.004,.006,1);
+    const end=new THREE.Vector3(0,.65,6);
+    try {
+      for(const [x,y] of [[.28,.65],[-.28,.65],[0,.90],[100,3],[0,.65]]){
+        moving.position.set(x,y,3);
+        moving.updateMatrixWorld(true);
+        const expected=sparse['computeArmFraction'](zero,[moving],end);
+        expect(expected<1).toBe(x!==100);
+        expect(dense['computeArmFraction'](zero,obstacles,end)).toBe(expected);
+      }
+    } finally { obstacles.forEach(dispose); }
+  });
   it.each([30,60,120])('anticipates a wall at a corner before it blocks the player at %i FPS',fps=>{
     const camera=new Camera(),mesh=wall(),player=new THREE.Vector3(-12,0,0),velocity=new THREE.Vector3(6,0,0);
     try {

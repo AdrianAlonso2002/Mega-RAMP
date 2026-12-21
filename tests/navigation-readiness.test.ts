@@ -47,7 +47,9 @@ it('preloads E5 and level music and skips next-level prefetch offline',async()=>
   const game=readFileSync('src/game/Game.ts','utf8');
   expect(audio).toContain('precacheLevelMusic');
   expect(audio).toContain("musicFileForId('stage_collectibles')");
-  expect(game).toContain('navigator.onLine!==false))this.cancelPrefetch');
+  expect(game).toMatch(/if\s*\(nextWorld <= 8 && navigator\.onLine && worker\)\s*\{\s*const cancelIdle = scheduleIdleWork/);
+  expect(game).toContain("worker.postMessage({ type: 'prefetch-level'");
+  expect(game).toContain("worker.postMessage({ type: 'cancel-level-prefetch'");
 });
 
 it('uses the short level-complete action and gives mobile stats full width without rewards',async()=>{

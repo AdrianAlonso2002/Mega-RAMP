@@ -239,7 +239,7 @@ export function instanceStaticDecorations(root:THREE.Group, ids:ReadonlySet<stri
     let key=geometryKeys.get(geometry);if(key)return key;
     let hash=2166136261;
     const attributes=[geometry.index,...Object.keys(geometry.attributes).sort().map(k=>geometry.getAttribute(k))];
-    for(const attribute of attributes){if(!attribute)continue;const bytes=new Uint8Array(attribute.array.buffer,attribute.array.byteOffset,attribute.array.byteLength);for(const byte of bytes)hash=Math.imul(hash^byte,16777619);}
+    for(const attribute of attributes){if(!attribute)continue;const bytes=new Uint8Array(attribute.array.buffer,attribute.array.byteOffset,attribute.array.byteLength);for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619);}
     key=`${geometry.type}:${geometry.getAttribute('position').count}:${hash>>>0}`;geometryKeys.set(geometry,key);return key;
   };
   root.updateMatrixWorld(true);

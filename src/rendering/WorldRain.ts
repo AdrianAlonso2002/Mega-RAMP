@@ -42,7 +42,7 @@ export class WorldRain {
       .setAttribute("rainPhase", new THREE.BufferAttribute(phases, 1))
       .setAttribute("rainAlpha", new THREE.BufferAttribute(fades, 1));
     const material = new THREE.LineBasicMaterial({
-      color: 0xc9dce6,
+      color: 0xbad8eb,
       transparent: true,
       opacity: 0.38,
       depthWrite: false,
@@ -56,10 +56,11 @@ export class WorldRain {
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
-     transformed.x=rainCenter.x+position.x*rainRadius+position.y*.12;
+     transformed.x=rainCenter.x+position.x*rainRadius+position.y*.24;
      transformed.z=rainCenter.z+position.z*rainRadius;
-     transformed.y=rainFloor+mod(rainPhase*rainHeight-rainTime*7.5,rainHeight)+position.y;
-     rainFade=rainAlpha;`,
+     float dropHeight=mod(rainPhase*rainHeight-rainTime*(7.+rainPhase*1.5),rainHeight);
+     transformed.y=rainFloor+dropHeight+position.y;
+     rainFade=rainAlpha*smoothstep(0.,2.,dropHeight)*(1.-smoothstep(rainHeight-2.,rainHeight,dropHeight));`,
         );
       shader.fragmentShader =
         "varying float rainFade;\n" +
@@ -68,7 +69,7 @@ export class WorldRain {
           "#include <color_fragment>\ndiffuseColor.a*=rainFade;",
         );
     };
-    material.customProgramCacheKey = () => "mega-ramp-world-rain-v1";
+    material.customProgramCacheKey = () => "mega-ramp-world-rain-v2";
     this.object = new THREE.LineSegments(geometry, material);
     this.object.name = "world-rain";
     this.object.visible = false;

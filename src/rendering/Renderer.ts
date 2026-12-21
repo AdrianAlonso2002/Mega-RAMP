@@ -23,6 +23,8 @@ export class Renderer {
     this.resize();
   }
   private width = 1;
+  private readonly observer?: ResizeObserver;
+  private bufferRatio = 0;
   private height = 1;
   private camera?: THREE.PerspectiveCamera;
   private readonly visuals: SceneQuality;
@@ -56,6 +58,10 @@ export class Renderer {
     window.addEventListener("resize", this.resize, {
       passive: true,
     });
+    if (typeof ResizeObserver !== "undefined") {
+      this.observer = new ResizeObserver(this.resize);
+      this.observer.observe(this.object.domElement);
+    }
   }
 
   private quality: GraphicsQuality = "medium";
@@ -91,15 +97,14 @@ export class Renderer {
   }
 
   private readonly resize = (): void => {
-    const rect = this.container.getBoundingClientRect();
-
-    this.width = Math.max(1, Math.floor(rect.width));
-    this.height = Math.max(1, Math.floor(rect.height));
-
-    const targetPR = graphicsPixelRatio(this.width, this.height, this.quality);
-
-    this.object.setPixelRatio(targetPR * this.resolutionScale);
-    this.object.setSize(this.width, this.height, false);
+    const { width, height } = this.object.domElement.getBoundingClientRect();
+    if (width < 1 || height < 1) return;
+    const ratio = graphicsPixelRatio(width, height, this.quality) * this.resolutionScale;
+    if (width === this.width && height === this.height && ratio === this.bufferRatio) return;
+    this.width = width;
+    this.height = height;
+    this.bufferRatio = ratio;
+    this.object.setDrawingBufferSize(width, height, ratio);
     if (this.camera) {
       this.camera.aspect = this.width / this.height;
       this.camera.updateProjectionMatrix();
@@ -149,6 +154,7 @@ export class Renderer {
     this.clearShadows();
     this.visuals.dispose();
     window.removeEventListener("resize", this.resize);
+    this.observer?.disconnect();
 
     this.object.dispose();
     this.object.domElement.remove();
@@ -160,6 +166,7 @@ export class Renderer {
 
   /** Recreates the drawing buffer and viewport after the page was frozen or restored. */
   refreshSurface(): void {
+    this.bufferRatio = 0;
     this.resize();
   }
 

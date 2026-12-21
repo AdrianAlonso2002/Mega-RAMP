@@ -1,6 +1,6 @@
 {
   "name": "mega-ramp",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "optimize:media": "node scripts/optimize-media.mjs",
+    "audit:audio": "node scripts/audit-audio.mjs",
     "outline:characters": "node scripts/normalize-character-outlines.mjs",
     "test": "vitest run",
     "test:watch": "vitest",

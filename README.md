@@ -29,7 +29,7 @@ La aventura está organizada en **8 mundos, 32 niveles y 320 etapas**. Está dis
 - **Calidad baja, media y alta**, límite de 30/60 FPS, resolución adaptativa, dos modos de cámara, ambientación por mapa y ajustes de audio.
 - Transiciones de nubes, animaciones de interfaz, final con estadísticas y créditos, y exportación/importación de partida.
 
-La música personalizada de los 32 niveles y la calibración final de los tiempos bomba siguen pendientes de revisión por el autor. El juego conserva música sintetizada como alternativa.
+Los 32 niveles tienen música asignada en [music.json](src/config/music.json). Quedan pendientes la revisión final de las pistas y la calibración de los tiempos bomba por el autor. El juego conserva música sintetizada como alternativa.
 
 ## Explora los 32 niveles
 
@@ -203,7 +203,7 @@ Antes de subir cambios, comprueba los archivos modificados en Git y que no apare
 
 En `StageTimeLimits.json`, `seconds` indica el límite bomba y `challengeSeconds` el objetivo opcional de rapidez. Una etapa puede sobrescribir el límite bomba mediante `properties.bombTimeLimit` en sus datos; revisa ese valor si el JSON general no parece aplicarse.
 
-`world1.jpg` representa el mundo; `world1level1.jpg` representa su primer nivel. Sustituirlos conservando nombre y extensión actualiza el contenido tras recargar/compilar. **`public/` contiene las imágenes vigentes.** `npm run optimize:media` procesa los mapas y el audio del menú a partir de esos archivos, conserva copias por hash en `art/media-backups/` y evita recomprimir una salida ya procesada. No restaura imágenes de `art/source/media/` ni modifica los sprites de personajes. Las herramientas de generación de arte y `outline:characters` son acciones explícitas que sí modifican recursos. Consulta [art/README.md](art/README.md) y el [inventario de imágenes por uso](art/USOS.md).
+`world1.jpg` representa el mundo; `world1level1.jpg` representa su primer nivel. Sustituirlos conservando nombre y extensión actualiza el contenido tras recargar/compilar. **`public/` contiene las imágenes vigentes.** `npm run optimize:media` procesa los mapas y revisa todos los MP3 de public/audio sin recodificarlos a partir de esos archivos, conserva copias por hash en `art/media-backups/` y evita recomprimir una salida ya procesada. No restaura imágenes de `art/source/media/` ni modifica los sprites de personajes. Para auditar el audio sin publicar cambios, usa `npm run audit:audio`. Solo se consideran etiquetas ID3 grandes y se exige que el audio decodificado sea idéntico. Las herramientas de generación de arte y `outline:characters` son acciones explícitas que sí modifican recursos. Consulta [art/README.md](art/README.md) y el [inventario de imágenes por uso](art/USOS.md).
 
 Guía de audio: [docs/musica.md](docs/musica.md). Reglas de premios y gráficos: [docs/medallas-y-rendimiento.md](docs/medallas-y-rendimiento.md).
 
@@ -236,7 +236,7 @@ node scripts/qa/audit-project.mjs
 
 La primera requiere `dist/` actualizado; la segunda, el servidor QA. Los informes se escriben en `reports/`. El inventario no cambia niveles, imágenes ni guardados.
 
-Estado y prioridades de la revisión general: [docs/auditoria-2026-12-09.md](docs/auditoria-2026-12-09.md). Las entradas de [docs/revision-pruebas.md](docs/revision-pruebas.md) son un historial, no una garantía del estado actual.
+La [arquitectura](ARCHITECTURE.md) describe la versión actual. La [auditoría del 9 de diciembre](docs/auditoria-2026-12-09.md) y el [registro de pruebas](docs/revision-pruebas.md) recogen revisiones históricas.
 
 ## Organización
 

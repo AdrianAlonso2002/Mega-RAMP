@@ -1,5 +1,5 @@
 // This worker is emitted only in production. Its manifest contains local game files.
-const { revision, files, shell } = GAME_MANIFEST;
+const { revision, files, shell, levels } = GAME_MANIFEST;
 const base = self.registration.scope;
 const prefix = 'mega-ramp-' + encodeURIComponent(base) + '-';
 const assets = prefix + 'resources';
@@ -45,9 +45,36 @@ async function save(cache, key, response) {
   let bytes = 0;
   for (let i = keys.length - 1; i >= 0; i--) {
     bytes += sizes.get(keys[i].url) ?? 0;
-    if (keys.length - i > 140 || bytes > 80 * 1024 * 1024) await cache.delete(keys[i]);
+    if (keys.length - i > 220 || bytes > 120 * 1024 * 1024) await cache.delete(keys[i]);
   }
 }
+
+// Download the stage data without importing or evaluating it in the game.
+let prefetch;
+self.addEventListener('message', event => {
+  const { type, level } = event.data ?? {};
+  if (type !== 'cancel-level-prefetch' && type !== 'prefetch-level') return;
+  prefetch?.abort();
+  if (type !== 'prefetch-level' || !Object.hasOwn(levels, level)) return;
+  const controller = new AbortController();
+  prefetch = controller;
+  event.waitUntil((async () => {
+    const cache = await caches.open(assets);
+    for (const path of levels[level]) {
+      if (controller.signal.aborted) break;
+      const url = urlFor(path);
+      const key = cacheKey(url, versions.get(url));
+      if (await cache.match(key)) continue;
+      const response = await fetch(url, { priority: 'low', cache: 'no-cache', signal: controller.signal });
+      if (!response.ok || response.status !== 200 || response.redirected ||
+          !response.headers.get('content-type')?.includes('javascript')) continue;
+      writes = writes.then(() => save(cache, key, response)).catch(() => {});
+      await writes;
+    }
+  })().catch(() => {}).finally(() => {
+    if (prefetch === controller) prefetch = undefined;
+  }));
+});
 
 self.addEventListener('fetch', event => {
   const request = event.request;
