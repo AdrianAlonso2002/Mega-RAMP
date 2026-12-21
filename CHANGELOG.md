@@ -4,6 +4,10 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.9 — 2026-12-22
+
+-Corrección de la música.
+
 ## Beta 2.0.8 — 2026-12-22
 
 -Corrección  del hud del juego.

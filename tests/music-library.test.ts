@@ -40,6 +40,32 @@ describe("Assigned music", () => {
     expect(profiles.every((p) => p.melody.length === 32)).toBe(true);
     expect(new Set(profiles.map((p) => p.bpm)).size).toBe(3);
   });
+  it.each([0,17])('handles a late level download at playback position %i',async(position)=>{
+    const audio = {
+      src: '/audio/levels/example.mp3', currentTime: position, readyState: position ? 4 : 0,
+      paused: false, volume: 0, play: vi.fn(async()=>{}),
+    };
+    vi.stubGlobal('navigator',{onLine:true});
+    vi.stubGlobal('document',{hidden:false});
+    vi.stubGlobal('fetch',vi.fn(async()=>new Response('audio')));
+    vi.stubGlobal('URL',Object.assign(class extends URL {},{createObjectURL:()=> 'blob:ready'}));
+    const manager=Object.assign(Object.create(AudioManager.prototype),{
+      assignedAudio:audio,currentTrackId:'level_1_1',audioUnlocked:true,isMuted:false,
+      bgmVolume:.5,cachedMusicSources:new Map(),musicPrecache:new Map(),
+    }) as AudioManager;
+    await manager.precacheLevelMusic(1,1);
+    if(position===0){
+      expect(audio.src).toBe('blob:ready');
+      expect(audio.play).toHaveBeenCalledOnce();
+      expect(audio.volume).toBeCloseTo(.5*AUDIO_MIX.levelMusic);
+    }else{
+      manager.startBGM('level_1_1',false,750);
+      expect(audio.src).toBe('/audio/levels/example.mp3');
+      expect(audio.currentTime).toBe(17);
+      expect(audio.play).not.toHaveBeenCalled();
+    }
+  });
+
   it('downloads the level and E5 streams into a reusable offline source',async()=>{
     const instances:FakeOfflineAudio[]=[];
     class FakeOfflineAudio {
