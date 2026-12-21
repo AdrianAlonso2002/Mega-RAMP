@@ -80,10 +80,27 @@ export class UIManager {
   private readonly saveWarning=()=>this.notice('No se ha podido guardar la partida. Conservamos esta sesión; exporta una copia desde Opciones.');
 
   private notice(message:string):void{let note=this.root.parentElement?.querySelector<HTMLElement>('.game-notice');if(!note){note=document.createElement('div');note.className='game-notice';note.setAttribute('role','status');note.setAttribute('aria-live','polite');this.root.parentElement?.append(note);}note.textContent=message;clearTimeout(this.noticeTimer);const current=note;this.noticeTimer=setTimeout(()=>current.remove(),10000);}
+  private rotationCovered = false;
+  private transitionBlocked = false;
+
+  setRotationCovered(covered: boolean): void {
+    this.rotationCovered = covered;
+    this.syncRootInert();
+  }
+
+  private setTransitionBlocked(blocked: boolean): void {
+    this.transitionBlocked = blocked;
+    this.syncRootInert();
+  }
+
+  private syncRootInert(): void {
+    this.root.inert = this.rotationCovered || this.transitionBlocked;
+  }
+
   showScreen(screen: GameScreen): void {
     if(this.destroyed)return;
     // Test/render-only consumers can keep using the synchronous screen renderer.
-    if(!this.clouds){this.renderScreen(screen);this.root.inert=false;this.root.removeAttribute('inert');return;}
+    if(!this.clouds){this.renderScreen(screen);this.setTransitionBlocked(false);return;}
     const menus:GameScreen[]=['title','character-select','world-select','level-select','stage-select','options','minigames','game-clear'];
     const initial=this.displayedScreen===undefined;
     const characterReturn=screen==='pause'&&this.displayedScreen==='character-select';
@@ -91,7 +108,7 @@ export class UIManager {
       if(this.clouds.active)return;
       const ranks:Partial<Record<GameScreen,number>>={title:0,options:1,'character-select':1,'world-select':1,'level-select':2,'stage-select':3,minigames:1};
       const back=characterReturn||screen==='title'||(ranks[screen]??0)<(ranks[this.displayedScreen!]??0);
-      this.root.inert=true;this.root.setAttribute('aria-busy','true');
+      this.setTransitionBlocked(true);this.root.setAttribute('aria-busy','true');
       // Start network requests during the sweep. Only replace the DOM under cover.
       const mapScreen=['world-select','level-select','stage-select'].includes(screen);
       const canUseCache=typeof navigator!=='undefined' && !!navigator.serviceWorker?.controller;
@@ -107,11 +124,11 @@ export class UIManager {
         if(screen==='game-clear')await this.audio.prepareFinaleMusic(signal);
         if(signal.aborted||this.destroyed)return;
         this.renderScreen(screen);
-        this.root.inert=true;this.root.setAttribute('aria-busy','true');
+        this.setTransitionBlocked(true);this.root.setAttribute('aria-busy','true');
         await this.waitForScreenAssets(screen,signal);
       },initial).catch(error=>{if(navigator.onLine)console.error('No se ha podido preparar el menú.',error);this.clouds?.showRetry(()=>this.showScreen(screen),()=>this.showScreen('title'));}).finally(()=>{
         if(this.destroyed)return;
-        this.root.inert=false;this.root.removeAttribute('inert');this.root.removeAttribute('aria-busy');
+        this.setTransitionBlocked(false);this.root.removeAttribute('aria-busy');
         const entry=this.root.querySelector<HTMLButtonElement>('#btn-enter-menu');
         if(entry)entry.focus({preventScroll:true});
         else this.root.querySelector<HTMLElement>('button:not([disabled])')?.focus({preventScroll:true});
@@ -119,8 +136,7 @@ export class UIManager {
       return;
     }
     this.renderScreen(screen);
-    this.root.inert=false;
-    this.root.removeAttribute('inert');
+    this.setTransitionBlocked(false);
   }
 
   showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void):void {
@@ -135,7 +151,7 @@ export class UIManager {
   }
   async prepareEditor(prepare:()=>Promise<void>):Promise<void>{
     if(this.destroyed||this.clouds?.active)return;
-    this.state.screen='loading';this.root.inert=true;this.root.setAttribute('aria-busy','true');
+    this.state.screen='loading';this.setTransitionBlocked(true);this.root.setAttribute('aria-busy','true');
     const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
     const work=async()=>{
       if(this.destroyed)return;
@@ -150,7 +166,7 @@ export class UIManager {
       if(offline){this.showOfflineEditorNotice();}
       else{console.error('No se ha podido preparar el editor.',error);this.clouds?.showRetry(()=>void this.prepareEditor(prepare));}
     }
-    finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');}}
+    finally{if(!this.destroyed){this.setTransitionBlocked(false);this.root.removeAttribute('aria-busy');}}
   }
   private async waitForScreenAssets(screen:GameScreen,signal:AbortSignal):Promise<void>{
     const imagePromises=Array.from(this.root.querySelectorAll<HTMLImageElement>('img')).map(async image=>{
@@ -211,7 +227,7 @@ export class UIManager {
           if(this.destroyed||this.displayedScreen!=='minigames')return;
           this.minigameHub=new MinigameHub(this.root,this.progression,()=>this.showScreen('title'),async(direction,prepare)=>{
             if(this.destroyed||this.clouds?.active)return;
-            this.root.inert=true;this.root.setAttribute('aria-busy','true');
+            this.setTransitionBlocked(true);this.root.setAttribute('aria-busy','true');
             try{if(this.clouds)await this.clouds.run(direction,async()=>{if(!this.destroyed)await prepare();});else await prepare();}
             catch(error){
               if(typeof navigator==='undefined'||navigator.onLine!==false)console.error('No se ha podido preparar el minijuego.',error);
@@ -224,7 +240,7 @@ export class UIManager {
               };
               clouds.showRetry(retry);
             }
-            finally{if(!this.destroyed){this.root.inert=false;this.root.removeAttribute('aria-busy');this.root.querySelector<HTMLElement>('.mini-board,button:not([disabled])')?.focus({preventScroll:true});}}
+            finally{if(!this.destroyed){this.setTransitionBlocked(false);this.root.removeAttribute('aria-busy');this.root.querySelector<HTMLElement>('.mini-board,button:not([disabled])')?.focus({preventScroll:true});}}
           });
           await this.minigameHub.ready;
         });
@@ -387,7 +403,7 @@ export class UIManager {
 
   beginStageTransition():void {
     // Keep the victory view in place for the short swap; never insert the level loading cover.
-    this.state.screen='loading';this.audio.updateRoll(0);this.root.inert=true;this.root.setAttribute('aria-busy','true');
+    this.state.screen='loading';this.audio.updateRoll(0);this.setTransitionBlocked(true);this.root.setAttribute('aria-busy','true');
     this.root.querySelectorAll<HTMLButtonElement>('button').forEach(button=>{button.disabled=true;});
   }
 

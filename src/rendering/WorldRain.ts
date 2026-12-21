@@ -58,7 +58,7 @@ export class WorldRain {
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
-     transformed.x=rainCenter.x+position.x*rainRadius+position.y*.24;
+     transformed.x=rainCenter.x+position.x*rainRadius+position.y*(.24+.09*sin(rainTime*.58));
      transformed.z=rainCenter.z+position.z*rainRadius;
      float dropHeight=mod(rainPhase*rainHeight-rainTime*(7.+rainPhase*1.5),rainHeight);
      transformed.y=rainFloor+dropHeight+position.y;
@@ -66,13 +66,13 @@ export class WorldRain {
      // Retain the full disk behind two smaller world-space volumes.
      int slice=(gl_VertexID/2)%8;
      if(slice<2 && rainView.w>0.){
-       float d=rainView.w*(slice==0?.35:.8);
+       float d=slice==0?4.:rainView.w*.8;
        vec3 center=rainView.xyz+rainAxis*d;
-       float width=max(5.,d*1.45);
+       float width=slice==0?9.:26.;
        vec3 drop=vec3(position.x,rainPhase,position.z)*width;
        drop.y-=rainTime*(7.+rainPhase*1.5);
        vec3 offset=mod(drop-center+width*.5,width)-width*.5;
-       transformed=center+offset+vec3(position.y*.24,position.y,0.);
+       transformed=center+offset+vec3(position.y*(.24+.09*sin(rainTime*.58)),position.y,0.);
        vec3 edge=abs(offset)/width;
        rainFade=rainAlpha*(1.-smoothstep(.38,.5,max(max(edge.x,edge.y),edge.z)));
      }`,
@@ -84,7 +84,7 @@ export class WorldRain {
           "#include <color_fragment>\ndiffuseColor.a*=rainFade;",
         );
     };
-    material.customProgramCacheKey = () => "mega-ramp-world-rain-v3";
+    material.customProgramCacheKey = () => "mega-ramp-world-rain-v4";
     this.object = new THREE.LineSegments(geometry, material);
     this.object.name = "world-rain";
     this.object.visible = false;
@@ -110,10 +110,11 @@ export class WorldRain {
       Math.hypot(area.radius, area.height / 2) + 1,
     );
   }
-  update(delta: number, enabled: boolean, intensity: number, medium = false, camera?: THREE.PerspectiveCamera, focus?: THREE.Vector3): void {
+  update(delta: number, enabled: boolean, intensity: number, medium = false, camera?: THREE.PerspectiveCamera, focus?: THREE.Vector3, low = false): void {
     this.object.visible = enabled && intensity > 0.3;
     if (!this.object.visible) return;
-    this.object.geometry.setDrawRange(0, 2 * (medium ? Math.ceil(this.count / 2) : this.count));
+    const divisor = low ? 4 : medium ? 2 : 1;
+    this.object.geometry.setDrawRange(0, 2 * Math.ceil(this.count / divisor));
     const view=this.uniforms.rainView.value;
     if(camera && focus){
       const p=camera.position;

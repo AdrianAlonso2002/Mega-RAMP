@@ -102,7 +102,7 @@ describe('Art direction and visual-only presentation',()=>{
   it('uses fixed particle budgets and suppresses weather and clouds inside or in darkness',()=>{
     const service=new WorldAtmosphere(),focus=new THREE.Vector3(),goal={mesh:new THREE.Group(),position:new THREE.Vector3(),reached:false};service.configure(artDirection(6,3,data));
     const particles=service.group.children[0] as THREE.Points;
-    for(const [quality,count] of [['low',0],['medium',32],['high',96]] as const) {service.setQuality(quality);service.update(.1,focus,goal);expect(particles.geometry.drawRange.count).toBe(count);}
+    for(const [quality,count] of [['low',24],['medium',48],['high',128]] as const) {service.setQuality(quality);service.update(.1,focus,goal);expect(particles.geometry.drawRange.count).toBe(count);}
     service.configure(artDirection(6,3,{...data,name:'The Great Hall'}));service.update(.1,focus,goal);expect(particles.visible).toBe(false);expect(service.group.children.slice(3).every(c=>!c.visible)).toBe(true);
     service.configure(artDirection(6,1,{...data,properties:{pitchBlack:true}}));service.update(.1,focus,goal);expect(service.group.visible).toBe(false);service.dispose();
   });

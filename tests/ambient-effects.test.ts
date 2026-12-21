@@ -81,10 +81,10 @@ it('reuses the fixed particle buffer and texture for rain, wind, snow and petals
   const geometry=particles.geometry,buffer=geometry.attributes.position.array,map=particles.material.map,children=atmosphere.group.children.length;
   for(const [w,l]of [[5,2],[5,3],[3,1],[6,1],[7,1]]){
     atmosphere.configure(artDirection(w,l));atmosphere.setQuality('medium');atmosphere.update(.02,new THREE.Vector3());
-    expect(geometry.drawRange.count).toBe(w===5?0:32);expect(particles.material.map).toBe(map);expect(geometry.attributes.position.array).toBe(buffer);
+    expect(geometry.drawRange.count).toBe(w===5?0:48);expect(particles.material.map).toBe(map);expect(geometry.attributes.position.array).toBe(buffer);
     expect(buffer.every(Number.isFinite)).toBe(true);expect(atmosphere.group.children).toHaveLength(children);
   }
-  atmosphere.setQuality('low');atmosphere.update(.02,new THREE.Vector3());expect(particles.visible).toBe(false);expect(geometry.drawRange.count).toBe(0);
+  atmosphere.setQuality('low');atmosphere.update(.02,new THREE.Vector3());expect(particles.visible).toBe(true);expect(geometry.drawRange.count).toBe(24);
   atmosphere.dispose();
 });
 
@@ -128,6 +128,33 @@ it('keeps three visible depth bands across a zoom without replacing the particle
       if(Math.max(Math.abs(v.x),Math.abs(v.y))<1)bands.add(depth<.54?0:depth<.97?1:2);
     }
     expect(bands.size).toBe(3);
+  }
+  atmosphere.dispose();
+});
+
+it('keeps visible flakes anchored during a small camera translation at every quality',()=>{
+  const atmosphere=new WorldAtmosphere();
+  const camera=new THREE.PerspectiveCamera(60,2,.1,500);
+  const focus=new THREE.Vector3();
+  atmosphere.configure(artDirection(7,1),7);
+  const geometry=(atmosphere.group.children[0] as THREE.Points).geometry;
+  for(const quality of ['low','medium','high'] as const){
+    atmosphere.setQuality(quality);
+    camera.position.set(0,0,10);
+    atmosphere.update(.016,focus,null,camera);
+    expect(geometry.drawRange.count).toBe({low:60,medium:120,high:320}[quality]);
+    const original=geometry.attributes.position.clone();
+    const fade=geometry.attributes.weatherFade.clone();
+    camera.position.x+=.1;
+    atmosphere.update(0,focus,null,camera);
+    let visible=0;
+    for(let i=0;i<geometry.drawRange.count;i++){
+      if(fade.getX(i)<.1)continue;
+      visible++;
+      expect(geometry.attributes.position.getX(i)).toBe(original.getX(i));
+      expect(geometry.attributes.position.getZ(i)).toBe(original.getZ(i));
+    }
+    expect(visible).toBeGreaterThan(0);
   }
   atmosphere.dispose();
 });

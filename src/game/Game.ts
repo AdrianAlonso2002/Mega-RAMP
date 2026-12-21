@@ -218,7 +218,8 @@ export class Game {
   private stopRotation?: () => void;
 
   private initialize(): void {
-    this.stopRotation = watchPhoneRotation(this.root, covered => {
+    this.stopRotation = watchPhoneRotation(covered => {
+      this.ui.setRotationCovered(covered);
       this.rotationCovered = covered;
       this.input.reset();
       this.touchControls.reset();

@@ -229,7 +229,7 @@ El servidor QA utiliza `127.0.0.1:5178` y una caché separada de Vite. Los scrip
 Comprobaciones adicionales:
 
 ```bash
-node scripts/check-level-bundles.mjs
+npm run check:level-bundles
 node reports/qa/check-editor-parity.mjs --all
 node scripts/qa/audit-project.mjs
 ```

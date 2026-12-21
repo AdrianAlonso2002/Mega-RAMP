@@ -491,8 +491,31 @@ export class CharacterPreview {
 
   }
 
+  private contextLost = false;
+  private readonly clearKeys = () => this.keysDown.clear();
+  private readonly onContextLost = (event: Event) => {
+    event.preventDefault();
+    this.contextLost = true;
+    if (this.animRafId !== null) cancelAnimationFrame(this.animRafId);
+    this.animRafId = null;
+    this.clearKeys();
+  };
+  private readonly onContextRestored = () => {
+    if (this.isDestroyed || !this.contextLost) return;
+    this.contextLost = false;
+    this.onResize();
+    this.lastTime = performance.now();
+    this.startLoop();
+  };
+
   private bindEvents(): void {
-    window.addEventListener("keydown", this.handleKeyDown);
+    this.canvasEl.addEventListener("webglcontextlost", this.onContextLost);
+    this.canvasEl.addEventListener("webglcontextrestored", this.onContextRestored);
+    this.canvasWrapEl.tabIndex = 0;
+    this.canvasWrapEl.setAttribute("aria-label", "Vista previa interactiva del personaje");
+    this.canvasWrapEl.addEventListener("blur", this.clearKeys);
+    window.addEventListener("blur", this.clearKeys);
+    this.canvasWrapEl.addEventListener("keydown", this.handleKeyDown);
     window.addEventListener("keyup", this.handleKeyUp);
     window.addEventListener("resize", this.handleResize);
 
@@ -504,7 +527,7 @@ export class CharacterPreview {
   }
 
   private onKeyDown(e: KeyboardEvent): void {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (e.target !== this.canvasWrapEl || e.altKey || e.ctrlKey || e.metaKey || this.contextLost) return;
 
     const code = e.code;
     if (
@@ -521,6 +544,7 @@ export class CharacterPreview {
   }
 
   private onPointerDown(e: PointerEvent): void {
+    this.canvasWrapEl.focus({ preventScroll: true });
     this.isPointerDown = true;
     const rect = this.canvasWrapEl.getBoundingClientRect();
     this.pointerStartX = e.clientX - rect.left;
@@ -571,7 +595,7 @@ export class CharacterPreview {
   }
 
   private onResize(): void {
-    if (this.isDestroyed || !this.renderer) return;
+    if (this.isDestroyed || this.contextLost || !this.renderer) return;
     const width = this.canvasWrapEl.clientWidth || 440;
     const height = this.canvasWrapEl.clientHeight || 420;
     this.camera.aspect = width / height;
@@ -581,7 +605,7 @@ export class CharacterPreview {
 
   private startLoop(): void {
     const loop = (time: number) => {
-      if (this.isDestroyed) return;
+      if (this.isDestroyed || this.contextLost) return;
       if(!this.framePacer.shouldRender(time,this.fpsLimit)) {
         this.animRafId=requestAnimationFrame(loop);
         return;
@@ -896,7 +920,11 @@ export class CharacterPreview {
       this.animRafId = null;
     }
 
-    window.removeEventListener("keydown", this.handleKeyDown);
+    this.canvasEl.removeEventListener("webglcontextlost", this.onContextLost);
+    this.canvasEl.removeEventListener("webglcontextrestored", this.onContextRestored);
+    this.canvasWrapEl.removeEventListener("keydown", this.handleKeyDown);
+    this.canvasWrapEl.removeEventListener("blur", this.clearKeys);
+    window.removeEventListener("blur", this.clearKeys);
     window.removeEventListener("keyup", this.handleKeyUp);
     window.removeEventListener("resize", this.handleResize);
 
@@ -921,6 +949,7 @@ export class CharacterPreview {
     // Dispose Three.js objects
     if (this.renderer) {
       this.renderer.dispose();
+      this.renderer.forceContextLoss();
     }
     this.container.innerHTML = "";
   }

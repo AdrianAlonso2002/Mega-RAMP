@@ -101,7 +101,7 @@ export class HUD {
         </div>
 
         <div class="hud-badge hud-bomb" role="timer" aria-label="Tiempo restante">
-          <svg viewBox="0 0 220 56" preserveAspectRatio="none" class="hud-fuse" aria-hidden="true"><path class="hud-fuse-ash" d="M194 6 H18 Q6 6 6 18 V38 Q6 50 18 50 H202 Q214 50 214 38 V18 Q214 6 202 6 H194"/><path data-fuse pathLength="1000" d="M194 6 H18 Q6 6 6 18 V38 Q6 50 18 50 H202 Q214 50 214 38 V18 Q214 6 202 6 H194"/></svg>
+          <svg viewBox="0 0 220 56" preserveAspectRatio="none" class="hud-fuse" aria-hidden="true"><path class="hud-fuse-ash" d="M202 6 H18 Q6 6 6 18 V38 Q6 50 18 50 H202 Q214 50 214 38 V18 Q214 6 202 6"/><path data-fuse pathLength="1000" d="M202 6 H18 Q6 6 6 18 V38 Q6 50 18 50 H202 Q214 50 214 38 V18 Q214 6 202 6"/></svg>
           <span class="hud-bomb-icon" aria-hidden="true">💣</span><span class="hud-val" data-bomb-time>01:00</span>
         </div>
 

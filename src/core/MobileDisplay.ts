@@ -1,7 +1,9 @@
 /** Called synchronously from Jugar so the browser still has user activation. */
 export async function enterMobileDisplay(): Promise<void> {
+  const ios = /iPhone|iPod|iPad/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(navigator.userAgent);
-  if (!android && !/iPhone|iPod/i.test(navigator.userAgent)) return;
+  if (!android && !ios) return;
   if (android && document.fullscreenEnabled && !document.fullscreenElement &&
       !window.matchMedia('(display-mode: fullscreen)').matches) {
     try {
@@ -20,7 +22,7 @@ export async function enterMobileDisplay(): Promise<void> {
   }
 }
 
-export function watchPhoneRotation(root: HTMLElement, onChange: (covered: boolean) => void) {
+export function watchPhoneRotation(onChange: (covered: boolean) => void) {
   if (!/iPhone|iPod/i.test(navigator.userAgent)) return () => {};
   const portrait = window.matchMedia('(orientation: portrait)');
   const notice = document.createElement('section');
@@ -33,7 +35,6 @@ export function watchPhoneRotation(root: HTMLElement, onChange: (covered: boolea
   document.body.append(notice);
   const show = (visible: boolean) => {
     notice.hidden = !visible;
-    root.inert = visible;
     onChange(visible);
   };
   const sync = () => show(portrait.matches);
@@ -42,7 +43,7 @@ export function watchPhoneRotation(root: HTMLElement, onChange: (covered: boolea
   sync();
   return () => {
     portrait.removeEventListener('change', sync);
-    root.inert = false;
+    onChange(false);
     notice.remove();
   };
 }

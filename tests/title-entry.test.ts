@@ -56,7 +56,6 @@ describe('First website entry',()=>{
     expect(f.root.setAttribute).toHaveBeenCalledWith('aria-busy','true');
     f.ui.showScreen('gameplay');
     expect(f.root.inert).toBe(false);
-    expect(f.root.removeAttribute).toHaveBeenCalledWith('inert');
   });
 });
 

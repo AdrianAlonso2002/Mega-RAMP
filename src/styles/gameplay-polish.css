@@ -104,10 +104,10 @@
 .hud-stage .hud-stage-name {overflow:hidden;text-overflow:ellipsis;}
 .hud-stage .hud-stage-code {color:#ade9ff;flex:none;}
 .game-hud .hud-bomb {
-  box-sizing:border-box; padding:0 28px 0 6px; border-radius:14px;
+  box-sizing:border-box; padding:0 12px; border-radius:14px;
   color:#fff3cf; background:linear-gradient(160deg,#34394b,#171e31);
 }
-.game-hud .hud-bomb-icon {right:7px;top:50%;translate:0 -50%;font-size:clamp(15px,2.4vw,21px);}
+.game-hud .hud-bomb-icon {right:2%;top:10%;translate:0 -38%;z-index:1;filter:drop-shadow(0 1px 2px #091122);font-size:clamp(15px,2.4vw,21px);}
 .game-hud .hud-bomb .hud-val {line-height:1;text-align:center;white-space:nowrap;letter-spacing:0;}
 .game-hud .hud-fuse {inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);}
 .game-hud .hud-fuse [data-fuse] {stroke:#ffcc70;}

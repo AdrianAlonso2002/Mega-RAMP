@@ -1,6 +1,6 @@
 {
   "name": "mega-ramp",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,7 @@
     "outline:characters": "node scripts/normalize-character-outlines.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:level-bundles": "node scripts/check-level-bundles.mjs",
     "lint": "eslint src scripts tests vite.config.ts",
     "qa:serve": "vite --config scripts/qa/vite.config.ts",
     "qa:ui": "node scripts/qa/check-responsive.mjs",
@@ -30,6 +31,7 @@
     "@types/three": "^0.180.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
+    "es-module-lexer": "^1.7.0",
     "eslint": "^9.0.0",
     "prettier": "^3.0.0",
     "sharp": "^0.35.5",

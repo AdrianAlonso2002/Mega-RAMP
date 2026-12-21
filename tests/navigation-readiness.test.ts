@@ -14,7 +14,15 @@ it('covers the return from character selection to pause and waits for its assets
   Object.assign(ui,{root,clouds,displayedScreen:'character-select',renderScreen:vi.fn(),waitForScreenAssets:wait});
   ui.showScreen('pause');expect(clouds.run).toHaveBeenCalledWith('back',expect.any(Function),false);
   expect(root.inert).toBe(true);expect(wait).toHaveBeenCalledWith('pause',expect.any(AbortSignal));
-  ready();await vi.runAllTimersAsync();expect(root.inert).toBe(false);expect(root.removeAttribute).toHaveBeenCalledWith('inert');
+  ui.setRotationCovered(true);
+  ui.setRotationCovered(false);
+  expect(root.inert).toBe(true);
+  ui.setRotationCovered(true);
+  ready();
+  await vi.runAllTimersAsync();
+  expect(root.inert).toBe(true);
+  ui.setRotationCovered(false);
+  expect(root.inert).toBe(false);
 });
 
 it('blocks character, world and minigame sections after clouds cover the old screen when offline',async()=>{

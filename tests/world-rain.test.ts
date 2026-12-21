@@ -64,7 +64,7 @@ it("covers the whole playable footprint with a circle, excluding distant decorat
       area.radius,
     );
 });
-it("reuses the rain field in medium and high and disables it in low", () => {
+it("reuses the rain field with increasing budgets at all three qualities", () => {
   const atmosphere = new WorldAtmosphere(),
     root = fixture(),
     focus = new THREE.Vector3();
@@ -73,10 +73,13 @@ it("reuses the rain field in medium and high and disables it in low", () => {
     "world-rain",
   ) as THREE.LineSegments;
   const buffer = rain.geometry.attributes.position.array;
+  let previousCount = 0;
   for (const quality of ["low", "medium", "high"] as const) {
     atmosphere.setQuality(quality);
     atmosphere.update(0.02, focus);
-    expect(rain.visible).toBe(quality !== "low");
+    expect(rain.visible).toBe(true);
+    expect(rain.geometry.drawRange.count).toBeGreaterThan(previousCount);
+    previousCount = rain.geometry.drawRange.count;
     expect(atmosphere.group.children[0].visible).toBe(false);
   }
   const position = Array.from(buffer);

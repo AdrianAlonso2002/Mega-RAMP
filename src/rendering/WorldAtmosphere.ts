@@ -8,6 +8,8 @@ import type {ArtDirection} from './ArtDirection';
 import type {GraphicsQuality} from './GraphicsQuality';
 import type {ActiveGoal} from '../levels/LevelBuilder';
 
+const WEATHER_CAPACITY=320;
+
 /** Fixed, small pools: no physical objects, gameplay lights, or per-frame allocations. */
 export class WorldAtmosphere {
   private intensity=1;
@@ -17,11 +19,13 @@ export class WorldAtmosphere {
     new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,toneMapped:false}));
   private readonly petalTime={value:0};
   private readonly windUniform={value:0};
+  private readonly moteWorld={value:0};
+  private readonly accentStride={value:1};
   private effects:InteractionEffects;
   burst(position:THREE.Vector3,kind:InteractionEffect):void {if(this.quality!=='low')this.effects.emit(position,kind,this.intensity,this.landingColor);}
   setIntensity(value:number):void{this.intensity=THREE.MathUtils.clamp(value,0,1);}
   readonly group=new THREE.Group();
-  private readonly positions=new Float32Array(96*3);
+  private readonly positions=new Float32Array(WEATHER_CAPACITY*3);
   private readonly geometry=new THREE.BufferGeometry();
   private readonly glowTexture:THREE.DataTexture;
   private readonly cloudTexture:THREE.DataTexture;
@@ -36,45 +40,39 @@ export class WorldAtmosphere {
   private time=0;
   private density=1;
   private localWeather=false;
-  private readonly paths=new Float32Array(this.positions.length);
-  private readonly relative=new THREE.Vector3();
-  private readonly viewInverse=new THREE.Quaternion();
-  private livePoints=0;
-  private viewDepth=0;
-  private halfHeight=0;
+  private neon=false;
+  private readonly windTime={value:0};
+  private readonly fade=new THREE.BufferAttribute(new Float32Array(WEATHER_CAPACITY).fill(1),1)
+    .setUsage(THREE.DynamicDrawUsage);
+  private readonly axis=new THREE.Vector3();
+  private readonly sectors=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+  private readonly widths=[9,19,44];
 
-  // Keep each point in world space until it crosses its slice of the frustum.
-  // Interleave slices so smaller quality budgets still cover all three depths.
+  // Each trajectory repeats on a fixed world grid. Camera motion only selects
+  // the closest copy. Both sides of the wrap are transparent at the boundary.
   private placePoint(i:number,x:number,y:number,z:number,focus:THREE.Vector3,camera?:THREE.PerspectiveCamera):void {
     const j=i*3, pos=this.positions;
     if(!camera){
       pos[j]=x+20*Math.round((focus.x-x)/20);
       pos[j+1]=y+12*Math.round((focus.y+2-y)/12);
       pos[j+2]=z+20*Math.round((focus.z-z)/20);
+      this.fade.setX(i,1);
       return;
     }
-    const band=i%3, depth=this.viewDepth;
-    const near=depth*(band===0?.19:band===1?.54:.97);
-    const span=depth*(band===0?.35:band===1?.43:.55);
-    const v=this.relative, paths=this.paths;
-    const fresh=i>=this.livePoints;
-    if(fresh)v.set(0,0,-near-span*((i*.754877+.23)%1));
-    else v.set(pos[j]+x-paths[j],pos[j+1]+y-paths[j+1],pos[j+2]+z-paths[j+2])
-      .sub(camera.position).applyQuaternion(this.viewInverse);
-    paths[j]=x;paths[j+1]=y;paths[j+2]=z;
-    const recycled=-v.z<near||-v.z>=near+span;
-    if(recycled)v.z=-near-THREE.MathUtils.euclideanModulo(-v.z-near,span);
-    const h=-v.z*this.halfHeight, w=h*camera.aspect;
-    if(fresh||recycled){
-      v.x=w*(2*((i*.618034+.07)%1)-1);
-      v.y=h*(2*((i*.414214+.39)%1)-1);
-    }else{
-      v.x-=2*w*Math.round(v.x/(2*w));
-      v.y-=2*h*Math.round(v.y/(2*h));
-    }
-    v.applyQuaternion(camera.quaternion).add(camera.position).toArray(pos,j);
+    const seed=(i*.279509+.23)%1;
+    const band=seed<.18?0:seed<.68?1:2;
+    const center=this.sectors[band], width=this.widths[band];
+    // Decorrelate seeds even when a path's spacing divides the grid width.
+    x+=width*((i*.754878)%1);
+    y+=width*((i*.56984)%1);
+    z+=width*((i*.414214)%1);
+    pos[j]=x+width*Math.round((center.x-x)/width);
+    pos[j+1]=y+width*Math.round((center.y-y)/width);
+    pos[j+2]=z+width*Math.round((center.z-z)/width);
+    const edge=Math.max(Math.abs(pos[j]-center.x),Math.abs(pos[j+1]-center.y),
+      Math.abs(pos[j+2]-center.z))/width;
+    this.fade.setX(i,1-THREE.MathUtils.smoothstep(edge,.40,.50));
   }
-  private neon=false;
 
   constructor() {
     this.skyline.userData.graphicsNoShadow=true;
@@ -83,25 +81,79 @@ export class WorldAtmosphere {
     this.glowTexture=new THREE.DataTexture(glow,32,32,THREE.RGBAFormat);this.glowTexture.minFilter=THREE.LinearFilter;this.glowTexture.magFilter=THREE.LinearFilter;this.glowTexture.needsUpdate=true;
     const cloud=new Uint8Array(128*64*4);for(let y=0;y<64;y++) for(let x=0;x<128;x++) {let alpha=0;for(const [cx,cy,rx,ry] of [[34,36,23,17],[57,27,27,22],[83,35,28,17],[103,39,17,12]]) {const d=((x-cx)/rx)**2+((y-cy)/ry)**2;alpha=Math.max(alpha,Math.max(0,1-d)**2);}const i=(y*128+x)*4;cloud[i]=cloud[i+1]=cloud[i+2]=255;cloud[i+3]=Math.round(alpha*255);}
     this.cloudTexture=new THREE.DataTexture(cloud,128,64,THREE.RGBAFormat);this.cloudTexture.minFilter=THREE.LinearFilter;this.cloudTexture.magFilter=THREE.LinearFilter;this.cloudTexture.needsUpdate=true;
+    this.geometry.setAttribute('weatherFade',this.fade);
     this.geometry.setAttribute('position',new THREE.BufferAttribute(this.positions,3).setUsage(THREE.DynamicDrawUsage));
     this.particles=new THREE.Points(this.geometry,new THREE.PointsMaterial({map:this.glowTexture,size:.09,transparent:true,opacity:.4,depthWrite:false,toneMapped:false}));this.particles.frustumCulled=false;
     this.particles.material.onBeforeCompile=shader=>{
+      shader.uniforms.windTime=this.windTime;
+      shader.uniforms.moteWorld=this.moteWorld;
+      shader.uniforms.accentStride=this.accentStride;
       shader.uniforms.weatherWind=this.windUniform;
       shader.uniforms.petalTime=this.petalTime;
-      shader.vertexShader='varying vec3 particleStyle;\nuniform float petalTime;\n'+shader.vertexShader
+      shader.vertexShader='uniform int moteWorld, accentStride; varying float accent; varying vec3 particleStyle;\nuniform float petalTime;\n'+shader.vertexShader
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           float seed=fract(float(gl_VertexID)*.618034);
-          float turn=petalTime*1.35+seed*6.283185;
+          float turn=mix(petalTime*1.35,windTime*(1.4+seed),weatherWind)+seed*6.283185;
+          accent=0.;
+          if(moteWorld>0 && gl_VertexID%accentStride==0){
+            accent=float(moteWorld);
+            if(moteWorld==1) turn=.52*sin(windTime*1.25+seed*6.28);
+            if(moteWorld==4) turn=seed*6.28+windTime*(.75+seed);
+          }
+          pointFade=weatherFade;
           particleStyle=vec3(cos(turn),sin(turn),seed);`)
         .replace('gl_PointSize = size;', 'gl_PointSize = size * (.76 + .43 * particleStyle.z);')
-        .replace('#include <logdepthbuf_vertex>', 'gl_PointSize=clamp(gl_PointSize,2.4,weatherWind>.5?64.:26.);\n#include <logdepthbuf_vertex>');
-      shader.vertexShader='uniform float weatherWind;\n'+shader.vertexShader;
-      shader.fragmentShader='varying vec3 particleStyle;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
+        .replace('#include <logdepthbuf_vertex>', `
+          if(accent==1.) gl_PointSize=clamp(gl_PointSize*2.7,5.,24.);
+          else if(accent==2.) gl_PointSize=clamp(gl_PointSize*.86,3.2,6.);
+          else if(accent==4.) gl_PointSize=clamp(gl_PointSize*3.1,5.,28.);
+          else gl_PointSize=clamp(gl_PointSize,2.4,weatherWind>.5?56.:26.);
+          #include <logdepthbuf_vertex>`);
+      shader.vertexShader='attribute float weatherFade;varying float pointFade;uniform float windTime;uniform float weatherWind;\n'+shader.vertexShader;
+      shader.fragmentShader='varying float accent;varying float pointFade;varying vec3 particleStyle;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
         vec2 centered=gl_PointCoord-.5;
-        vec2 streakUV=vec2(centered.y+.24*centered.x,centered.x)+.5;
-        float windStreak=(1.0-smoothstep(0.025,0.10,abs(streakUV.x-0.5)))*(1.0-smoothstep(0.28,0.5,abs(streakUV.y-0.5)));
-        diffuseColor.a=mix(diffuseColor.a,opacity*windStreak,weatherWind);
-        if(petalTime < -2.5){
+        if(accent==1.){
+          // A fan of white filaments above the hanging seed.
+          vec2 uv=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered;
+          float fan=abs(uv.x)+.62*uv.y;
+          float plume=(1.-smoothstep(.26,.39,length(uv*vec2(.94,1.42))))*
+            (1.-smoothstep(-.05,.025,uv.y))*(1.-smoothstep(.12,.22,fan));
+          float fibres=.65+.35*cos(uv.x*64./max(.2,.42-uv.y));
+          float stem=(1.-smoothstep(.012,.04,abs(uv.x)))*(1.-smoothstep(.15,.21,abs(uv.y-.14)));
+          float grain=1.-smoothstep(.055,.105,length((uv-vec2(0.,.30))*vec2(2.,1.)));
+          diffuseColor.rgb=mix(vec3(1.,.98,.86),vec3(.55,.29,.08),grain);
+          diffuseColor.a=opacity*1.45*max(max(plume*fibres,stem),grain);
+        }else if(accent==2.){
+          float grain=1.-smoothstep(.11,.40,length(centered*vec2(.88,1.34)));
+          diffuseColor.rgb=mix(vec3(.44,.22,.055),vec3(1.,.85,.54),particleStyle.z);
+          diffuseColor.a=opacity*1.22*grain;
+        }else if(accent==4.){
+          // Broad, lobed plane-tree leaves with a folded central vein.
+          vec2 uv=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered;
+          uv.x*=1.+.42*abs(particleStyle.y);
+          float x=abs(uv.x);
+          float tip=max(uv.y+.42-x*1.8,uv.y+.29-abs(x-.27)*1.6);
+          float edge=min(max(tip,uv.y+.15-x*.3),.24-uv.y-.58*x);
+          float blade=smoothstep(-.025,.018,min(edge,.36-x));
+          float stem=(1.-smoothstep(.01,.033,x))*(1.-smoothstep(.11,.15,abs(uv.y-.26)));
+          vec3 rust=mix(vec3(.31,.065,.018),vec3(.90,.39,.055),particleStyle.z);
+          diffuseColor.rgb=rust*(.76+.24*smoothstep(-.015,.015,uv.x))+.12*(1.-smoothstep(.0,.025,x));
+          diffuseColor.a=opacity*1.48*max(blade,stem);
+        }else if(weatherWind>.5){
+          float seed=particleStyle.z;
+          if(seed<.32){
+            float curve=centered.y+.32*centered.x*centered.x+.10*particleStyle.y*centered.x;
+            float taper=1.-smoothstep(.16,.47,abs(centered.x));
+            diffuseColor.a=opacity*taper*(1.-smoothstep(.012,.056,abs(curve)));
+          }else if(seed<.72){
+            vec2 leaf=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered;
+            float edge=abs(leaf.y+.32*leaf.x*leaf.x)+2.8*leaf.x*leaf.x;
+            diffuseColor.rgb=mix(vec3(.16,.32,.045),vec3(.95,.48,.085),fract(seed*17.));
+            diffuseColor.a=opacity*1.95*(1.-smoothstep(.095,.145,edge));
+          }else{
+            diffuseColor.a*=exp(-dot(centered,centered)*115.);
+          }
+        }else if(petalTime < -2.5){
           vec2 flake=abs(centered);
           float arm=min(flake.x,abs(flake.y*.5-flake.x*.866));
           float radius=length(centered);
@@ -122,10 +174,11 @@ export class WorldAtmosphere {
           diffuseColor.rgb=mix(vec3(.93,.22,.46),vec3(1.,.91,.96),clamp(uv.y+.53+vein+.16*particleStyle.z,0.,1.));
         }else if(weatherWind<.5){
           diffuseColor.a*=.60+.40*particleStyle.z;
-        }`);
+        }
+        diffuseColor.a*=pointFade;`);
       shader.fragmentShader='uniform float petalTime;\n'+shader.fragmentShader;
     };
-    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-streak-v4';
+    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-sectors-v6';
     const goalGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(this.goalPositions,3).setUsage(THREE.DynamicDrawUsage));
     this.goalParticles=new THREE.Points(goalGeometry,new THREE.PointsMaterial({map:this.glowTexture,color:0xffd790,size:.11,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.goalParticles.frustumCulled=false;
     this.halo=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:0xa8dbed,transparent:true,opacity:.11,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.halo.scale.set(6,6,1);this.halo.renderOrder=6;
@@ -145,15 +198,18 @@ export class WorldAtmosphere {
     }
     this.landingColor = palette.weather === 'snow' ? 0xe7faff :
       palette.weather === 'rain' ? 0x9fe5ff : palette.environmentEffect === 'neon' ? 0xff81df : 0xffd69a;
-    this.livePoints=0;
+    this.fade.array.fill(1);
     this.localWeather=!!data;
     this.neon=_world===7 && palette.environmentEffect==='neon';
     this.density=palette.weather!=='motes' || this.neon || palette.environmentEffect==='wind' ? 1 : _world===1 ? .38 : _world===2 ? .25 : 1;
     const wind=palette.environmentEffect==='wind'&&palette.weather==='motes';
-    this.particles.material.color.setHex(palette.weather==='snow'?0xeaf5ff:palette.weather==='petals'?0xf2bfd3:0xf0e3c3);
+    const outdoors=palette.weather==='motes'&&!wind&&!palette.interior&&!palette.dark;
+    this.moteWorld.value=outdoors && (_world===1||_world===2||_world===4) ? _world : 0;
+    this.accentStride.value=_world===4 ? 6 : _world===1 ? 3 : 2;
+    this.particles.material.color.setHex(palette.weather==='snow'?0xeaf5ff:palette.weather==='petals'?0xf2bfd3:_world===2?0xffdf8d:_world===4||_world===6?0xdecdb8:0xf0e3c3);
     this.windUniform.value=wind?1:0;
     this.particles.material.size=wind ? 1.15 : this.neon ? .46 : palette.weather==='snow' ? .34 : palette.weather==='petals' ? .32 : .18;
-    this.particles.material.opacity=wind ? .32 : palette.weather==='snow' ? .82 : palette.weather==='petals' ? .7 : .6;
+    this.particles.material.opacity=wind ? .47 : palette.weather==='snow' ? .82 : palette.weather==='petals' ? .7 : .6;
   }
   setQuality(quality:GraphicsQuality):void {this.quality=quality;}
   prewarmEffects():void {this.effects.prewarm();}
@@ -163,27 +219,55 @@ export class WorldAtmosphere {
     this.effects.update(delta,this.intensity);
     this.petalTime.value=p.weather==='petals'?this.time:this.neon?-2:p.weather==='snow'?-3:-1;
     const raining=p.weather==='rain';
-    this.rain.update(delta,raining&&this.quality!=='low'&&!p.dark,this.intensity,this.quality==='medium',camera,focus);
-    const count=raining?0:Math.floor((this.quality==='high' ? 96:this.quality==='medium' ? 32:0)*this.intensity*this.density);
+    this.rain.update(delta,raining&&!p.dark,this.intensity,this.quality==='medium',camera,focus,this.quality==='low');
+    const budget=this.quality==='high' ? 128 : this.quality==='medium' ? 48 : 24;
+    // Sectors extend behind the camera and fade near their boundaries.
+    // Oversample the field while keeping all points in a single draw.
+    const samples=camera ? budget*2.5 : budget;
+    const count=raining ? 0 : Math.floor(samples*this.intensity*this.density);
     this.geometry.setDrawRange(0,count);this.particles.visible=p.weather!=='none'&&count>0;
+    this.windTime.value=this.time;
     if(camera&&this.particles.visible){
-      this.viewInverse.copy(camera.quaternion).invert();
-      this.viewDepth=THREE.MathUtils.clamp(camera.position.distanceTo(focus),9,350);
-      this.halfHeight=1.07*Math.tan(camera.getEffectiveFOV()*Math.PI/360);
-    }else this.livePoints=0;
+      camera.getWorldDirection(this.axis);
+      const depth=THREE.MathUtils.clamp(camera.position.distanceTo(focus),9,350);
+      this.sectors[0].copy(camera.position).addScaledVector(this.axis,4.5);
+      this.sectors[1].copy(camera.position).addScaledVector(this.axis,depth*.76);
+      this.sectors[2].copy(camera.position).addScaledVector(this.axis,depth*1.22);
+    }
     if(this.particles.visible) {
       const speed=p.weather==='snow'?1.1:-.12;
       const wind=p.environmentEffect==='wind'?3.2+Math.sin(this.time*.4)*1.1:1.0+Math.sin(this.time*.23)*.45;
       const area=this.weatherArea,radius=area.radius,height=area.height;
       for(let i=0;i<count;i++){
+        if(this.moteWorld.value && i%this.accentStride.value===0){
+          const t=this.time, phase=i*2.4+t*(.8+.08*(i%7));
+          let x=i*12.36, y=i*4.13, z=i*7.77;
+          if(this.moteWorld.value===1){
+            x+=t*.58+.45*Math.sin(phase);
+            y+=.28*Math.cos(phase)-t*.14;
+            z+=.36*Math.cos(phase*.75);
+          }else if(this.moteWorld.value===2){
+            x+=t*(1.7+.17*(i%5))+.5*Math.sin(t*1.8);
+            y+=.09*Math.sin(phase*2.)-t*.10;
+            z+=.18*Math.cos(phase);
+          }else{
+            x+=t*1.12+.78*Math.sin(phase);
+            y+=.36*Math.sin(phase*1.4)-t*(.50+.06*(i%5));
+            z+=.58*Math.cos(phase);
+          }
+          this.placePoint(i,x,y,z,focus,camera);
+          continue;
+        }
         if(this.localWeather && p.weather!=='petals'){
           const snow=p.weather==='snow';
           const gust=p.environmentEffect==='wind'&&!snow;
           const phase=i*2.4+this.time*(.65+(i%7)*.09);
-          const drift=gust ? this.time*5.8+1.6*Math.sin(this.time*1.3) : this.time*.35+Math.sin(phase)*.7;
+          const drift=gust
+            ? this.time*(3.4+.22*(i%6))+1.8*Math.sin(this.time*1.3)+.55*Math.cos(phase)
+            : this.time*.35+Math.sin(phase)*.7;
           const fall=snow ? -1.1-.12*(i%5) : this.neon ? .55 : .13;
-          const x=i*12.36+drift, z=i*7.77+.52*Math.cos(phase);
-          const y=i*4.13+this.time*fall+.23*Math.sin(phase);
+          const x=i*12.36+drift, z=i*7.77+(gust?1.35:.52)*Math.cos(phase);
+          const y=i*4.13+this.time*fall+(gust?.85:.23)*Math.sin(phase);
           this.placePoint(i,x,y,z,focus,camera);
           continue;
         }
@@ -202,7 +286,7 @@ export class WorldAtmosphere {
         this.positions[i*3+1]=area.floor+((i*5.731-this.time*speed)%height+height)%height;
         this.positions[i*3+2]=area.center.z+(((i*.754877666)%1)-.5)*chord*2;
       }
-      if(camera)this.livePoints=count;
+      this.fade.needsUpdate=true;
       this.geometry.getAttribute('position').needsUpdate=true;
     }
     for(let i=0;i<this.clouds.length;i++){
