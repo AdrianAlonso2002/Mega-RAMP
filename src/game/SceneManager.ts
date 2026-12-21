@@ -106,6 +106,7 @@ export class SceneManager {
   private readonly visualFocus=new THREE.Vector3();
   private readonly horizonColor={value:new THREE.Color(0xb2c9be)};
   private readonly horizonStrength={value:.46};
+  private readonly lateSky={value:false};
   private readonly backdropEffects=new BackdropEffects();
   private readonly temporarySkyTextures=new Set<THREE.CanvasTexture>();
   private readonly introPointerDown=()=>{if(this.isIntroActive)this.isPointerRushing=true;};
@@ -240,7 +241,7 @@ export class SceneManager {
       fog: false
     });
     this.skydomeMesh = new THREE.Mesh(skyGeo, skyMat);
-    applyBackdropHaze(skyMat,this.horizonColor,this.horizonStrength,this.backdropEffects);
+    applyBackdropHaze(skyMat,this.horizonColor,this.horizonStrength,this.backdropEffects,this.lateSky);
     this.skydomeMesh.renderOrder = -1000;
     this.scene.add(this.skydomeMesh);
     this.scene.add(this.contactShadows.group,this.atmosphere.group,this.speedTrail.object);
@@ -551,6 +552,15 @@ export class SceneManager {
   updateVisuals(delta:number):void {
     if(!this.context) return;
     const preview=this.scene.userData.artPreviewData as LevelData|undefined;
+    // These enclosed views cover most of the sky. Use the existing depth buffer
+    // to skip hidden sky fragments, without reordering the opaque models.
+    const data=this.currentLevelData;
+    this.lateSky.value=this.currentQuality==='high'&&!preview&&!this.isCinematicActive()&&
+      this.context.state.screen==='gameplay'&&!!data&&(
+        (data.world===5&&((data.level===1&&data.stage===7)||
+          (data.level===4&&(data.stage===7||data.stage===8))))||
+        (data.world===6&&data.level===2&&data.stage===5));
+    if(this.skydomeMesh)this.skydomeMesh.renderOrder=this.lateSky.value?9999:-1000;
     if(preview&&preview!==this.artPreview) {
       this.artPreview=preview;
       this.applyWorldLighting(preview.world,preview.level);
@@ -1520,14 +1530,14 @@ export class SceneManager {
    */
   private startIntroAnimation(): void {
     if (!this.currentLevel || !this.context) return;
+    this.lateSky.value=false;
+    if(this.skydomeMesh)this.skydomeMesh.renderOrder=-1000;
 
     this.isIntroActive = true;
     this.introTime = 0;
     this.introSpawn.copy(this.currentLevel.spawnPoint);
     if(this.currentLevelData){this.currentLevel.group.updateMatrixWorld(true);this.introHeading=stageStartYaw(this.currentLevelData,this.currentLevel.collidableMeshes);this.context.camera.setStageHeading(this.introHeading);}
 
-    const mode=this.context.camera.getCinematicTramMode();
-    const baseAngle=mode==='tranvia2'?-Math.PI/2:mode?0:-this.introHeading;
     this.context.camera.setMuseumChase(this.currentLevel.museum?.chasing??false,this.currentLevel.museum?.chaseCameraRoom);
     const data=this.currentLevelData;
     this.introPlan=undefined;
@@ -1549,7 +1559,15 @@ export class SceneManager {
         this.introPlan=new BigBenIntroPlan(tower,this.introClockPortal.clockY,finalPosition,finalLook);
       }
     }
-    if(!this.introPlan&&!this.context.camera.isSideView())this.introPlan=new StageIntroPlan(introBounds(data??undefined,this.introSpawn),this.introSpawn.clone(),baseAngle,this.context.camera.object.fov,this.context.camera.object.aspect,mode==='fixed_padel'?40:mode==='tranvia2'?11.5:6.5,mode==='fixed_padel'?3.5:mode==='tranvia2'?3.6:3.2,this.currentLevel.collidableMeshes,mode==='fixed_padel'?new THREE.Vector3(0,13,0):this.introSpawn.clone());
+    if(!this.introPlan&&!this.context.camera.isSideView()){
+      const camera=this.context.camera,meshes=this.currentLevel.collidableMeshes;
+      const entry=new THREE.Vector3(),look=new THREE.Vector3();
+      camera.stageEntryPose(this.introSpawn,entry,look,meshes);
+      const baseAngle=Math.atan2(entry.x-look.x,entry.z-look.z);
+      this.introPlan=new StageIntroPlan(introBounds(data??undefined,this.introSpawn),
+        this.introSpawn.clone(),baseAngle,camera.object.fov,camera.object.aspect,
+        6.5,3.2,meshes,look,entry);
+    }
     this.introDuration=this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan||this.introPlan instanceof RouteIntroPlan?this.introPlan.duration:5.2;
     this.introCenter.copy(this.introPlan?.center??this.introSpawn);
 
@@ -1581,7 +1599,9 @@ export class SceneManager {
     this.introPlan?.obstructionTarget(t,this.introObstructionTarget);
     // These authored room paths already stay inside the hall. A ray spanning the entire
     // chase from the stationary player would collapse a long interior shot into the spawn.
-    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,this.introPlan instanceof MuseumIntroPlan||this.introPlan instanceof BigBenIntroPlan||this.introPlan instanceof RouteIntroPlan?undefined:this.currentLevel?.collidableMeshes);
+    const liveObstacles=this.introPlan instanceof StageIntroPlan&&!this.introPlan.planned
+      ?this.currentLevel?.collidableMeshes:undefined;
+    this.context.camera.frameIntro(this.introCameraPosition,this.introLookAt,this.introObstructionTarget,delta,liveObstacles);
 
     if (t >= 1.0) {
       this.finishIntroAnimation();

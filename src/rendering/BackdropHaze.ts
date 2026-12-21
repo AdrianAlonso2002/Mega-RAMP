@@ -30,10 +30,18 @@ export function applyBackdropHaze(
   color: {value: THREE.Color},
   strength: {value: number},
   effects?:BackdropEffects,
+  lateSky?:{value:boolean},
 ): void {
   const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
   material.onBeforeCompile = function(shader, renderer) {
     compile.call(this, shader, renderer);
+    if(lateSky){
+      shader.uniforms.lateSky=lateSky;
+      shader.vertexShader='uniform bool lateSky;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nif(lateSky) gl_Position.z=gl_Position.w;'
+      );
+    }
     if(effects)Object.assign(shader.uniforms,effects.uniforms);
     shader.uniforms.artHorizonColor = color;
     shader.uniforms.artHorizonStrength = strength;
@@ -52,5 +60,5 @@ export function applyBackdropHaze(
       shader.fragmentShader='varying vec3 ambientSkyDirection;uniform float ambientSkyMode,ambientSkyTime,ambientSkyAmount,collectibleSkyAmount;uniform vec2 collectibleSkyRotation;uniform vec3 ambientSunDirection,ambientSunColor;\n'+shader.fragmentShader.replace('#include <color_fragment>',BACKDROP_EFFECT_FRAGMENT+'\n#include <color_fragment>');
     }
   };
-  material.customProgramCacheKey = () => key + '|mega-ramp-backdrop-haze-v4'+(effects?'-ambient':'');
+  material.customProgramCacheKey = () => key + '|mega-ramp-backdrop-haze-v4'+(effects?'-ambient':'')+(lateSky?'-far':'');
 }

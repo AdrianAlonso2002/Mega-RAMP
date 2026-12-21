@@ -77,14 +77,17 @@ export class Camera {
     this.busView=active;
     if(origin)this.busOrigin.copy(origin);
   }
+  private busPose(position:THREE.Vector3,look:THREE.Vector3):void {
+    const height=Math.max(18,7/(Math.tan(this.object.fov*Math.PI/360)*Math.max(.4,this.object.aspect)));
+    position.set(this.busOrigin.x+7,this.busOrigin.y+height,this.busOrigin.z+12);
+    look.copy(this.busOrigin);look.y+=1;
+  }
   private followBus(delta:number):void {
     if(this.busViewInitialized){
       this.tempCheckVec.subVectors(this.busOrigin,this.busPrevious);
       this.object.position.add(this.tempCheckVec);this.currentLookAt.add(this.tempCheckVec);
     }
-    const height=Math.max(18,7/(Math.tan(this.object.fov*Math.PI/360)*Math.max(.4,this.object.aspect)));
-    this.desiredPos.set(this.busOrigin.x+7,this.busOrigin.y+height,this.busOrigin.z+12);
-    this.lookTarget.copy(this.busOrigin);this.lookTarget.y+=1;
+    this.busPose(this.desiredPos,this.lookTarget);
     const blend=this.busViewInitialized?1-Math.exp(-5*delta):1;
     this.object.position.lerp(this.desiredPos,blend);this.currentLookAt.lerp(this.lookTarget,blend);
     this.object.lookAt(this.currentLookAt);this.busPrevious.copy(this.busOrigin);this.busViewInitialized=true;
@@ -369,6 +372,16 @@ export class Camera {
   /** Exact initial gameplay framing, also used to end authored interior fly-throughs. */
   stageEntryPose(target:THREE.Vector3,position:THREE.Vector3,lookAt:THREE.Vector3,meshes?:THREE.Object3D[]):void {
     if(this.sideView){this.sideViewPose(target,position,lookAt);return;}
+    if(this.busView){this.busPose(position,lookAt);return;}
+    if(this.cinematicTramMode==='fixed_padel'){
+      position.set(0,16.5,40);lookAt.set(0,13,0);return;
+    }
+    if(this.cinematicTramMode){
+      const side=this.cinematicTramMode==='tranvia2';
+      position.set(target.x+(side?this.distance:0),target.y+this.height,target.z+(side?0:this.distance));
+      lookAt.copy(target);lookAt.y+=side?1:this.cinematicTramMode==='bus35'?2.2:.8;
+      return;
+    }
     if(this.museumChase){position.set(target.x+10,target.y+8,target.z-24);lookAt.set(target.x,target.y+1,target.z+13);}
     else {position.set(target.x-Math.sin(this.stageYaw)*this.distance,target.y+this.height,target.z+Math.cos(this.stageYaw)*this.distance);lookAt.set(target.x,target.y+.5,target.z);}
     if(this.museumChase)this.containMuseumCamera(position);

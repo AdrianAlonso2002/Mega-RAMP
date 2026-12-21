@@ -395,6 +395,7 @@ export class Game {
             // Keep the outgoing programs referenced until the new materials
             // have acquired matching Three.js programs, including shadow passes.
             const releasePrevious = continuation ? holdSceneMaterials(this.scenes.scene) : undefined;
+            let uploads:Promise<void>|undefined;
             try {
               phase='Preparando la etapa…';
               const buildStarted=performance.now();
@@ -403,17 +404,22 @@ export class Game {
               if(signal.aborted)return;
               phase='Preparando los gráficos…';
               const compileStarted=performance.now();
-              await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
-              compileMs=performance.now()-compileStarted;
-              if(signal.aborted)return;
-              // Draw dormant effects once behind the cover.
+              // Compile the actual warm-up variants before their first draw.
               this.scenes.beginEffectPrewarm?.();
-              try{this.renderer.render(this.scenes.scene,this.camera.object);}
+              try{
+                await this.renderer.prepareScene(this.scenes.scene,this.camera.object);
+                compileMs=performance.now()-compileStarted;
+                if(signal.aborted)return;
+                this.renderer.render(this.scenes.scene,this.camera.object,true);
+                uploads=this.renderer.settleStageUploads?.(signal);
+              }
               finally{this.scenes.endEffectPrewarm?.();}
             } finally {
               releasePrevious?.();
             }
             SpriteTextures.trimCaches(this.scenes.scene);
+            await uploads;
+            if(signal.aborted)return;
             const info=this.renderer.object.info;
             recordLoading({world,level,stage,buildMs,compileMs,totalMs:performance.now()-loadStarted,drawCalls:info.render.calls,geometries:info.memory.geometries,textures:info.memory.textures,savedDecorationDraws:Number(this.scenes.scene.children.find(c=>c.userData.savedDecorationDraws!==undefined)?.userData.savedDecorationDraws??0)});
             return;

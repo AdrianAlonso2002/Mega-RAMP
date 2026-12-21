@@ -52,6 +52,39 @@ function setup(reduce = false) {
   return { clouds, overlay, wings, frames, appendChild };
 }
 describe("Cloud curtain navigation", () => {
+  it("slides the clouds out even if the native exit animation fails",async()=>{
+    const f=setup();
+    window.requestAnimationFrame=cb=>Number(setTimeout(()=>cb(Date.now()),16));
+    window.cancelAnimationFrame=key=>clearTimeout(key);
+    const pending=f.clouds.run("forward",async()=>{
+      for(const wing of f.wings)wing.animate.mockImplementation(()=>{throw Error('interrupted');});
+    });
+    await vi.advanceTimersByTimeAsync(610);
+    expect(f.overlay.hidden).toBe(false);
+    expect(f.wings[0].style.transform).not.toBe('translateX(0vw)');
+    expect(f.wings[0].style.transform).not.toBe('translateX(145vw)');
+    await vi.advanceTimersByTimeAsync(550);
+    await pending;
+    expect(f.overlay.hidden).toBe(true);
+    expect(f.wings[0].style.transform).toBe('translateX(145vw)');
+  });
+  it("keeps cover through a paint after preparation and cancels a pending reveal", async()=>{
+    const f=setup();
+    const callbacks=new Map<number,FrameRequestCallback>();
+    let id=0;
+    window.requestAnimationFrame=cb=>{callbacks.set(++id,cb);return id;};
+    window.cancelAnimationFrame=key=>{callbacks.delete(key);};
+    const pending=f.clouds.run("forward",async()=>{});
+    await vi.advanceTimersByTimeAsync(400);
+    expect(f.frames).toHaveLength(2);
+    callbacks.get(1)!(400);
+    expect(f.overlay.hidden).toBe(false);
+    f.clouds.cancel();
+    await pending;
+    expect(callbacks.has(2)).toBe(false);
+    expect(f.frames).toHaveLength(2);
+    expect(f.clouds.active).toBe(false);
+  });
   it("covers the old screen before preparing the next and holds opaque clouds until readiness", async () => {
     const f = setup();
     let ready: () => void = () => {};

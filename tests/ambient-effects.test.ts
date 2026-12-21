@@ -50,6 +50,20 @@ it('updates existing sky uniforms without allocations, suppressing motion and lo
   effects.setQuality('high');effects.configure(artDirection(6,2));expect(uniforms.ambientSkyAmount.value).toBe(0);
 });
 
+it('projects only the late sky onto the far plane without changing the atmospheric shader',()=>{
+  const late={value:false},material=new THREE.MeshBasicMaterial({depthWrite:false});
+  applyBackdropHaze(material,{value:new THREE.Color()},{value:.5},new BackdropEffects(),late);
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.basic.vertexShader,fragmentShader:THREE.ShaderLib.basic.fragmentShader} as Parameters<THREE.Material['onBeforeCompile']>[0];
+  material.onBeforeCompile(shader,{} as THREE.WebGLRenderer);
+  expect(shader.vertexShader).toContain('if(lateSky) gl_Position.z=gl_Position.w;');
+  const key=material.customProgramCacheKey();
+  late.value=true;
+  expect(shader.uniforms.lateSky.value).toBe(true);
+  expect(material.customProgramCacheKey()).toBe(key);
+  expect(material.depthWrite).toBe(false);
+  material.dispose();
+});
+
 it('adds aurora, neon and rays to the existing sky program without extra samplers or passes',()=>{
   const effects=new BackdropEffects(),material=new THREE.MeshBasicMaterial({fog:false});
   applyBackdropHaze(material,{value:new THREE.Color()},{value:.5},effects);

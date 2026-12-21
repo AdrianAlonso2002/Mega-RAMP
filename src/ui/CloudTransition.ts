@@ -25,14 +25,52 @@ export class CloudTransition {
   get active() {
     return this.busy;
   }
+  // Start the reveal on a fresh document timeline. A long synchronous menu
+  // build can otherwise consume the animation before its first painted frame.
+  private coveredPaint(signal:AbortSignal):Promise<void> {
+    if (!window.requestAnimationFrame || signal.aborted) return Promise.resolve();
+    return new Promise(resolve=>{
+      let frame=0;
+      const finish=()=>{
+        window.cancelAnimationFrame(frame);
+        signal.removeEventListener('abort',finish);
+        resolve();
+      };
+      signal.addEventListener('abort',finish,{once:true});
+      frame=window.requestAnimationFrame(()=>{frame=window.requestAnimationFrame(finish);});
+    });
+  }
   private async move(from: number[], to: number[], signal: AbortSignal) {
     if (signal.aborted) return;
     const reduce =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const duration=reduce?100:to[0]===0?380:420;
+    const fallbacks:Promise<void>[]=[];
+    const fallback=(wing:HTMLElement,i:number)=>{
+      if(!window.requestAnimationFrame||signal.aborted)return;
+      fallbacks.push(new Promise<void>(resolve=>{
+        let frame=0,elapsed=0,last:number|undefined;
+        const finish=()=>{
+          window.cancelAnimationFrame(frame);
+          signal.removeEventListener('abort',finish);
+          resolve();
+        };
+        const tick=(time:number)=>{
+          if(last!==undefined)elapsed+=Math.min(50,time-last);
+          last=time;
+          const t=Math.min(1,elapsed/duration),u=t*t*(3-2*t);
+          if(reduce)wing.style.opacity=String(to[i]===0?u:1-u);
+          else wing.style.transform=`translateX(${from[i]+(to[i]-from[i])*u}vw)`;
+          if(t<1)frame=window.requestAnimationFrame(tick);
+          else finish();
+        };
+        signal.addEventListener('abort',finish,{once:true});
+        frame=window.requestAnimationFrame(tick);
+      }));
+    };
+    const owners=new Map<Animation,number>();
     const animations = this.wings
       .map((wing, i) => {
-        if(!reduce)wing.style.opacity='1';
         // Reduced motion changes visibility without a sweeping full-screen movement.
         const frames = reduce
           ? [
@@ -43,18 +81,18 @@ export class CloudTransition {
               { transform: `translateX(${from[i]}vw)` },
               { transform: `translateX(${to[i]}vw)` },
             ];
-        if (!wing.animate) {
-          wing.style.transform = `translateX(${to[i]}vw)`;
-          wing.style.opacity=reduce?(to[i]===0?'1':'0'):'1';
-          return undefined;
-        }
-        try{return wing.animate(frames, {
+        wing.style.transform=reduce?'translateX(0)':`translateX(${from[i]}vw)`;
+        wing.style.opacity=reduce&&from[i]!==0?'0':'1';
+        try{
+          const animation=wing.animate(frames, {
           duration,
           easing: "cubic-bezier(.45,0,.2,1)",
-          fill: "forwards",
-        });}catch{
-          wing.style.transform=`translateX(${to[i]}vw)`;
-          wing.style.opacity=to[i]===0?'1':'0';
+          fill: "both",
+          });
+          owners.set(animation,i);
+          return animation;
+        }catch{
+          fallback(wing,i);
           return undefined;
         }
       })
@@ -65,11 +103,31 @@ export class CloudTransition {
     // Some standalone WebKit windows fail to settle Animation.finished after suspension.
     // Bound only the animation; asset preparation below must still finish before revealing.
     await Promise.all(animations.map((animation)=>new Promise<void>(resolve=>{
-      const finish=()=>{clearTimeout(timer);signal.removeEventListener('abort',finish);resolve();};
-      const timer=setTimeout(finish,duration+250);
+      let done=false;
+      const finish=()=>{done=true;clearTimeout(timer);signal.removeEventListener('abort',finish);resolve();};
+      const recover=()=>{
+        if(done)return;
+        finish();
+        const index=owners.get(animation);
+        if(index!==undefined&&!signal.aborted&&this.animations===animations){
+          animation.cancel();
+          fallback(this.wings[index],index);
+        }
+      };
+      // Do not tear down a pending/running animation on a suspended timeline.
+      const check=()=>{
+        if(document.hidden && (animation.pending || animation.playState==='running')){
+          timer=setTimeout(check,250);
+          return;
+        }
+        if(animation.pending||animation.playState==='running')recover();
+        else finish();
+      };
+      let timer=setTimeout(check,duration+250);
       signal.addEventListener('abort',finish,{once:true});
-      if(animation.finished?.then)void animation.finished.then(finish,finish);
+      if(animation.finished?.then)void animation.finished.then(finish,recover);
     })));
+    if(fallbacks.length)await Promise.all(fallbacks);
     if(!signal.aborted)this.wings.forEach((wing,i)=>{
       wing.style.transform=`translateX(${to[i]}vw)`;
       wing.style.opacity=reduce?(to[i]===0?'1':'0'):'1';
@@ -90,6 +148,10 @@ export class CloudTransition {
     this.controller = new AbortController();
     const signal = this.controller.signal;
     this.overlay.hidden = false;
+    if(initial||resumeCovered)this.wings.forEach(wing=>{
+      wing.style.transform='translateX(0)';
+      wing.style.opacity='1';
+    });
     const sign = direction === "forward" ? 1 : -1;
     try {
       if (!initial&&!resumeCovered) await this.move([-145 * sign, -145 * sign], [0, 0], signal);
@@ -138,6 +200,12 @@ export class CloudTransition {
       }
       if (signal.aborted) return;
       // The inline background covers the very first HTML paint, before SVG decoding.
+      this.wings.forEach(wing=>{
+        wing.style.transform='translateX(0)';
+        wing.style.opacity='1';
+      });
+      await this.coveredPaint(signal);
+      if(signal.aborted)return;
       this.overlay.style.background = "none";
       await this.move(
         [0, 0],

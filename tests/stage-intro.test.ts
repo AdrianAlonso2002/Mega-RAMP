@@ -4,6 +4,22 @@ import {introBounds,StageIntroPlan} from '../src/rendering/StageIntro';
 import type {LevelData} from '../src/levels/LevelTypes';
 
 describe('stage-sized introduction',()=>{
+  it('keeps a continuous approach and the measured entry framing behind a foreground wall',()=>{
+    const spawn=new THREE.Vector3(),look=new THREE.Vector3(0,.5,0);
+    const end=new THREE.Vector3(0,1.4,2);
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(15,9,.5),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+    mesh.position.z=3;mesh.updateMatrixWorld(true);
+    const plan=new StageIntroPlan(new THREE.Box3().setFromObject(mesh),spawn,0,56,1.8,6.5,3.2,[mesh],look,end);
+    const p=new THREE.Vector3(),target=p.clone(),last=p.clone();
+    for(let i=0;i<=156;i++){
+      plan.sample(i/156,p,target);
+      if(i)expect(last.distanceTo(p)).toBeLessThan(3);
+      last.copy(p);
+    }
+    expect(p.distanceTo(end)).toBeLessThan(1e-6);
+    expect(target.distanceTo(look)).toBeLessThan(1e-6);
+    mesh.geometry.dispose();mesh.material.dispose();
+  });
   it('keeps the complete camera path for dense, transformed multi-material geometry',()=>{
     const geo=new THREE.BoxGeometry(12,10,14,16,16,16);
     const wall=new THREE.Mesh(geo,geo.groups.map(()=>new THREE.MeshBasicMaterial({side:THREE.DoubleSide})));

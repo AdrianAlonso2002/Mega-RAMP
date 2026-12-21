@@ -119,7 +119,25 @@ export class Renderer {
     finally{releaseMaterials();}
   }
 
-  render(scene: THREE.Scene, camera: THREE.Camera): void {
+  /** Drain the one-off upload and shadow workload behind the loading cover.
+   * Never block the main thread with gl.finish or wait for a lost context. */
+  async settleStageUploads(signal:AbortSignal):Promise<void> {
+    if(this.quality!=='high'||this.contextLost||signal.aborted)return;
+    const gl=this.object.getContext() as WebGL2RenderingContext;
+    if(!gl.fenceSync)return;
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    if(!fence)return;
+    try {
+      gl.flush();
+      const deadline=performance.now()+32;
+      while(!signal.aborted&&!this.contextLost&&performance.now()<deadline &&
+        gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED) {
+        await new Promise<void>(resolve=>setTimeout(resolve,4));
+      }
+    } finally {gl.deleteSync(fence);}
+  }
+
+  render(scene: THREE.Scene, camera: THREE.Camera, warming=false): void {
     if(this.contextLost)return;
     this.prepareVisuals(scene,camera);
     const art = scene.userData.artDirection as
@@ -127,7 +145,22 @@ export class Renderer {
     this.object.toneMappingExposure = scene.userData.artDark
       ? 1.12
       : (art?.exposure ?? 1.08);
-    this.object.render(scene, camera);
+    if(!warming||this.quality!=='high'){
+      this.object.render(scene,camera);
+      return;
+    }
+    // Warm shader variants, textures and shadow maps without shading a second
+    // full-screen image behind the loading cover. Restore before visible draws.
+    const scissor=this.object.getScissor(new THREE.Vector4());
+    const enabled=this.object.getScissorTest();
+    try {
+      this.object.setScissor(0,0,8,8);
+      this.object.setScissorTest(true);
+      this.object.render(scene,camera);
+    } finally {
+      this.object.setScissor(scissor);
+      this.object.setScissorTest(enabled);
+    }
   }
 
   private clearShadows():void {

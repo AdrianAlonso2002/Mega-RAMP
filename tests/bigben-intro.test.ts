@@ -8,6 +8,16 @@ import type {LevelObjectData} from '../src/levels/LevelTypes';
 const tower:LevelObjectData={id:'tower',type:'decoration',position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1},properties:{subType:'bigben_tower'}};
 const clockY=94.8,end=new THREE.Vector3(11.9,14.5,10),look=new THREE.Vector3(10,13.55,10);
 describe('Final Big Ben introduction',()=>{
+  it('keeps the descent and landing below ten degrees per step at 30 Hz',()=>{
+    const plan=new BigBenIntroPlan(tower,clockY,end,look);
+    const camera=new THREE.PerspectiveCamera(),aim=new THREE.Vector3(),last=new THREE.Quaternion();
+    for(let i=0;i<=345;i++){
+      plan.sample(i/345,camera.position,aim);
+      camera.lookAt(aim);
+      if(i)expect(last.angleTo(camera.quaternion)).toBeLessThan(THREE.MathUtils.degToRad(10));
+      last.copy(camera.quaternion);
+    }
+  });
   it('orbits outside from above, crosses the open clock and descends through the central shaft',()=>{
     const plan=new BigBenIntroPlan(tower,clockY,end,look),p=new THREE.Vector3(),aim=new THREE.Vector3();
     let turns=0,previousAngle:number|undefined;
