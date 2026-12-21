@@ -100,6 +100,8 @@ export class OverworldMap {
   private viewportWidth = 0;
   private viewportHeight = 0;
   private markerScale?: number;
+  private readonly screenPins:boolean;
+  private readonly pins:{el:HTMLElement;x:number;y:number}[]=[];
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
   private suppressMapTapUntil = 0;
@@ -210,6 +212,14 @@ export class OverworldMap {
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
     this.cloudsCtx = this.cloudsCanvas.getContext("2d")!;
     this.sparklesLayer = this.container.querySelector("#map-sparkles-layer")!;
+    this.screenPins=(navigator.maxTouchPoints>0||window.matchMedia?.('(pointer: coarse)').matches===true)
+      && 'translate' in this.mapSurface.style && 'scale' in this.mapSurface.style;
+    if(this.screenPins){
+      this.mapSurface.classList.add('map-screen-pins');
+      this.mapSurface.style.width=this.mapSurface.style.height='100%';
+      this.sparklesLayer.style.width=this.MAP_WIDTH+'px';
+      this.sparklesLayer.style.height=this.MAP_HEIGHT+'px';
+    }
     this.sidebarEl = this.container.querySelector("#map-detail-sidebar")!;
     const mapVideoEl = this.container.querySelector<HTMLVideoElement>("#map-bg-video");
     this.backdrop = mapVideoEl ? new MapBackdrop(mapVideoEl) : null;
@@ -570,9 +580,29 @@ export class OverworldMap {
 
   private applyTransform(): void {
     const transform = `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.zoom})`;
-    if (this.mapSurface.style.transform !== transform) this.mapSurface.style.transform = transform;
     if (this.mapScenery && this.mapScenery.style.transform !== transform) this.mapScenery.style.transform = transform;
     const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));
+    if(this.screenPins){
+      // Keep the interactive layer viewport-sized. Positions are calculated
+      // from the same camera as the scenery, without any DOM measurements.
+      if(this.sparklesLayer.childElementCount)this.sparklesLayer.style.transform=transform;
+      const ratio=window.devicePixelRatio||1;
+      const size=Math.round(scale*this.zoom*10000)/10000;
+      for(const pin of this.pins){
+        const x=Math.round((this.panX+pin.x*this.zoom)*ratio)/ratio;
+        const y=Math.round((this.panY+pin.y*this.zoom)*ratio)/ratio;
+        const style=pin.el.style;
+        const outside=x < -200||y < -140||x>this.viewportWidth+200||y>this.viewportHeight+140;
+        if(outside){
+          if(style.translate!=='-500px -500px')style.translate='-500px -500px';
+          continue;
+        }
+        style.translate=`${x}px ${y}px`;
+        if(style.scale!==String(size))style.scale=String(size);
+      }
+      return;
+    }
+    if (this.mapSurface.style.transform !== transform) this.mapSurface.style.transform = transform;
     // At low zoom this stays capped: do not invalidate every descendant each frame.
     if(scale!==this.markerScale){this.markerScale=scale;this.mapSurface.style.setProperty("--map-marker-scale",String(scale));}
 
@@ -804,6 +834,13 @@ export class OverworldMap {
       });
     });
 
+    if(this.screenPins){
+      this.pins.length=0;
+      for(const el of this.mapSurface.querySelectorAll<HTMLElement>('.map-world-hub,.map-node')){
+        this.pins.push({el,x:parseFloat(el.style.left)*this.MAP_WIDTH/100,y:parseFloat(el.style.top)*this.MAP_HEIGHT/100});
+      }
+      this.applyTransform();
+    }
     // Re-render clouds so locked levels in this world also get covered
     this.renderClouds();
   }
@@ -934,9 +971,10 @@ export class OverworldMap {
 
     // 5. Pre-rendered Base Cloud Blanket covering the 4128 x 2304 continent
     this.baseCloudCanvas = document.createElement("canvas");
-    this.baseCloudCanvas.width = this.MAP_WIDTH;
-    this.baseCloudCanvas.height = this.MAP_HEIGHT;
+    this.baseCloudCanvas.width = this.cloudsCanvas.width;
+    this.baseCloudCanvas.height = this.cloudsCanvas.height;
     const bctx = this.baseCloudCanvas.getContext("2d")!;
+    bctx.scale(this.baseCloudCanvas.width/this.MAP_WIDTH,this.baseCloudCanvas.height/this.MAP_HEIGHT);
 
     // Atmospheric soft base tone
     const bgGrad = bctx.createLinearGradient(0, 0, this.MAP_WIDTH, this.MAP_HEIGHT);
@@ -976,10 +1014,6 @@ export class OverworldMap {
 
   // --- Render Unified High-Performance Cloud Blanket with Organic, Realistic Billowing Openings ---
   renderClouds(animCutout?: { x: number; y: number; r: number }): void {
-    if (!this.baseCloudCanvas || !this.puffCumulusCanvas) {
-      this.initCloudAssets();
-    }
-
     const CW = this.MAP_WIDTH;   // 4128
     const CH = this.MAP_HEIGHT;  // 2304
     const ctx = this.cloudsCtx;
@@ -993,13 +1027,14 @@ export class OverworldMap {
       return;
     }
 
+    if (!this.baseCloudCanvas || !this.puffCumulusCanvas) this.initCloudAssets();
     ctx.save();
     ctx.scale(0.5, 0.5);
     ctx.clearRect(0, 0, CW, CH);
 
     // 1. Paint dense continuous cloud blanket covering literally everything
     ctx.globalCompositeOperation = "source-over";
-    ctx.drawImage(this.baseCloudCanvas!, 0, 0);
+    ctx.drawImage(this.baseCloudCanvas!, 0, 0, CW, CH);
 
     // Collect all cleared windows:
     interface HoleCutout { x: number; y: number; r: number }
@@ -1448,6 +1483,7 @@ export class OverworldMap {
       hubEl.style.pointerEvents = "auto";
       hubEl.style.opacity = "1";
       hubEl.style.animation = "level-pin-appear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both";
+      hubEl.addEventListener("animationend",()=>{ hubEl.style.animation=""; },{once:true});
     }
 
     const animate = (now: number) => {
@@ -1494,6 +1530,7 @@ export class OverworldMap {
       nodeEl.style.pointerEvents = "auto";
       nodeEl.style.opacity = "1";
       nodeEl.style.animation = "level-pin-appear 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both";
+      nodeEl.addEventListener("animationend",()=>{ nodeEl.style.animation=""; },{once:true});
     }
 
     const animate = (now: number) => {
@@ -1534,6 +1571,7 @@ export class OverworldMap {
       sparkle.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
       sparkle.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
       sparkle.style.animationDelay = `${Math.random() * 0.3}s`;
+      if(this.screenPins&&!this.sparklesLayer.childElementCount)this.sparklesLayer.style.transform=this.mapScenery.style.transform;
       this.sparklesLayer.appendChild(sparkle);
 
       setTimeout(() => sparkle.remove(), 1900);

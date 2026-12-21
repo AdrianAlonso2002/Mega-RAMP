@@ -92,3 +92,24 @@
  .hud-items .hud-icon{font-size:17px;}
  .hud-items .hud-icon canvas{width:17px!important;height:17px!important;}
 }
+
+/* Keep all grid slots and safe-area offsets, including the compact second row. */
+.game-hud .hud-badge,.game-hud .btn-hud {
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+  background:linear-gradient(165deg,#213c55f5,#0b192bea);
+  box-shadow:inset 0 1px 0 #ffffff38,inset 0 0 0 1px #98cfee40,0 3px 7px #03142b35;
+  font-variant-numeric:tabular-nums;
+}
+.hud-stage [data-stage-badge] {display:flex;align-items:center;min-width:0;white-space:nowrap;}
+.hud-stage .hud-stage-name {overflow:hidden;text-overflow:ellipsis;}
+.hud-stage .hud-stage-code {color:#ade9ff;flex:none;}
+.game-hud .hud-bomb {
+  box-sizing:border-box; padding:0 28px 0 6px; border-radius:14px;
+  color:#fff3cf; background:linear-gradient(160deg,#34394b,#171e31);
+}
+.game-hud .hud-bomb-icon {right:7px;top:50%;translate:0 -50%;font-size:clamp(15px,2.4vw,21px);}
+.game-hud .hud-bomb .hud-val {line-height:1;text-align:center;white-space:nowrap;letter-spacing:0;}
+.game-hud .hud-fuse {inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);}
+.game-hud .hud-fuse [data-fuse] {stroke:#ffcc70;}
+.game-hud .hud-bomb.is-urgent {background:linear-gradient(160deg,#802c38,#431322);color:#fff3df;}
+.game-hud .is-urgent [data-fuse] {stroke:#ff7966;}

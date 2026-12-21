@@ -1,6 +1,6 @@
 # Arquitectura de Mega RAMP
 
-Beta 2.0.6. La descripción funcional y los comandos están en [README.md](README.md).
+Beta 2.0.7. La descripción funcional y los comandos están en [README.md](README.md).
 
 La presentación general de una etapa obtiene el encuadre de entrada de `Camera.stageEntryPose`. `StageIntroPlan` comprueba la trayectoria de la cámara contra las mallas al preparar la toma. El museo, Big Ben y el recorrido especial de Japón conservan sus planes propios. Durante la partida se mantienen las comprobaciones de obstáculos en tiempo real.
 

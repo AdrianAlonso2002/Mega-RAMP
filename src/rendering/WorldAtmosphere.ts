@@ -36,6 +36,44 @@ export class WorldAtmosphere {
   private time=0;
   private density=1;
   private localWeather=false;
+  private readonly paths=new Float32Array(this.positions.length);
+  private readonly relative=new THREE.Vector3();
+  private readonly viewInverse=new THREE.Quaternion();
+  private livePoints=0;
+  private viewDepth=0;
+  private halfHeight=0;
+
+  // Keep each point in world space until it crosses its slice of the frustum.
+  // Interleave slices so smaller quality budgets still cover all three depths.
+  private placePoint(i:number,x:number,y:number,z:number,focus:THREE.Vector3,camera?:THREE.PerspectiveCamera):void {
+    const j=i*3, pos=this.positions;
+    if(!camera){
+      pos[j]=x+20*Math.round((focus.x-x)/20);
+      pos[j+1]=y+12*Math.round((focus.y+2-y)/12);
+      pos[j+2]=z+20*Math.round((focus.z-z)/20);
+      return;
+    }
+    const band=i%3, depth=this.viewDepth;
+    const near=depth*(band===0?.19:band===1?.54:.97);
+    const span=depth*(band===0?.35:band===1?.43:.55);
+    const v=this.relative, paths=this.paths;
+    const fresh=i>=this.livePoints;
+    if(fresh)v.set(0,0,-near-span*((i*.754877+.23)%1));
+    else v.set(pos[j]+x-paths[j],pos[j+1]+y-paths[j+1],pos[j+2]+z-paths[j+2])
+      .sub(camera.position).applyQuaternion(this.viewInverse);
+    paths[j]=x;paths[j+1]=y;paths[j+2]=z;
+    const recycled=-v.z<near||-v.z>=near+span;
+    if(recycled)v.z=-near-THREE.MathUtils.euclideanModulo(-v.z-near,span);
+    const h=-v.z*this.halfHeight, w=h*camera.aspect;
+    if(fresh||recycled){
+      v.x=w*(2*((i*.618034+.07)%1)-1);
+      v.y=h*(2*((i*.414214+.39)%1)-1);
+    }else{
+      v.x-=2*w*Math.round(v.x/(2*w));
+      v.y-=2*h*Math.round(v.y/(2*h));
+    }
+    v.applyQuaternion(camera.quaternion).add(camera.position).toArray(pos,j);
+  }
   private neon=false;
 
   constructor() {
@@ -55,7 +93,9 @@ export class WorldAtmosphere {
           float seed=fract(float(gl_VertexID)*.618034);
           float turn=petalTime*1.35+seed*6.283185;
           particleStyle=vec3(cos(turn),sin(turn),seed);`)
-        .replace('gl_PointSize = size;', 'gl_PointSize = size * (.76 + .43 * particleStyle.z);');
+        .replace('gl_PointSize = size;', 'gl_PointSize = size * (.76 + .43 * particleStyle.z);')
+        .replace('#include <logdepthbuf_vertex>', 'gl_PointSize=clamp(gl_PointSize,2.4,weatherWind>.5?64.:26.);\n#include <logdepthbuf_vertex>');
+      shader.vertexShader='uniform float weatherWind;\n'+shader.vertexShader;
       shader.fragmentShader='varying vec3 particleStyle;\nuniform float weatherWind;\n'+shader.fragmentShader.replace('#include <map_particle_fragment>',`#include <map_particle_fragment>
         vec2 centered=gl_PointCoord-.5;
         vec2 streakUV=vec2(centered.y+.24*centered.x,centered.x)+.5;
@@ -105,6 +145,7 @@ export class WorldAtmosphere {
     }
     this.landingColor = palette.weather === 'snow' ? 0xe7faff :
       palette.weather === 'rain' ? 0x9fe5ff : palette.environmentEffect === 'neon' ? 0xff81df : 0xffd69a;
+    this.livePoints=0;
     this.localWeather=!!data;
     this.neon=_world===7 && palette.environmentEffect==='neon';
     this.density=palette.weather!=='motes' || this.neon || palette.environmentEffect==='wind' ? 1 : _world===1 ? .38 : _world===2 ? .25 : 1;
@@ -117,14 +158,19 @@ export class WorldAtmosphere {
   setQuality(quality:GraphicsQuality):void {this.quality=quality;}
   prewarmEffects():void {this.effects.prewarm();}
   endPrewarmEffects():void {this.effects.clear();}
-  update(delta:number,focus:THREE.Vector3,goal?:ActiveGoal|null):void {
+  update(delta:number,focus:THREE.Vector3,goal?:ActiveGoal|null,camera?:THREE.PerspectiveCamera):void {
     if(this.intensity>.3)this.time+=Math.max(0,Math.min(delta,.05));const p=this.palette;if(!p) {this.group.visible=false;return;}this.group.visible=!p.dark;
     this.effects.update(delta,this.intensity);
     this.petalTime.value=p.weather==='petals'?this.time:this.neon?-2:p.weather==='snow'?-3:-1;
     const raining=p.weather==='rain';
-    this.rain.update(delta,raining&&this.quality!=='low'&&!p.dark,this.intensity,this.quality==='medium');
+    this.rain.update(delta,raining&&this.quality!=='low'&&!p.dark,this.intensity,this.quality==='medium',camera,focus);
     const count=raining?0:Math.floor((this.quality==='high' ? 96:this.quality==='medium' ? 32:0)*this.intensity*this.density);
     this.geometry.setDrawRange(0,count);this.particles.visible=p.weather!=='none'&&count>0;
+    if(camera&&this.particles.visible){
+      this.viewInverse.copy(camera.quaternion).invert();
+      this.viewDepth=THREE.MathUtils.clamp(camera.position.distanceTo(focus),9,350);
+      this.halfHeight=1.07*Math.tan(camera.getEffectiveFOV()*Math.PI/360);
+    }else this.livePoints=0;
     if(this.particles.visible) {
       const speed=p.weather==='snow'?1.1:-.12;
       const wind=p.environmentEffect==='wind'?3.2+Math.sin(this.time*.4)*1.1:1.0+Math.sin(this.time*.23)*.45;
@@ -138,9 +184,7 @@ export class WorldAtmosphere {
           const fall=snow ? -1.1-.12*(i%5) : this.neon ? .55 : .13;
           const x=i*12.36+drift, z=i*7.77+.52*Math.cos(phase);
           const y=i*4.13+this.time*fall+.23*Math.sin(phase);
-          this.positions[i*3]=x+20*Math.round((focus.x-x)/20);
-          this.positions[i*3+1]=y+12*Math.round((focus.y+2-y)/12);
-          this.positions[i*3+2]=z+20*Math.round((focus.z-z)/20);
+          this.placePoint(i,x,y,z,focus,camera);
           continue;
         }
         if(p.weather==='petals'){
@@ -149,9 +193,7 @@ export class WorldAtmosphere {
           const x = i * 13.59 + this.time * .86 + Math.sin(phase) * .95;
           const z = i * 8.31 + Math.cos(phase * .7) * .8;
           const y = i * 3.71 - this.time * (.64 + (i % 4) * .11);
-          this.positions[i*3]=x+20*Math.round((focus.x-x)/20);
-          this.positions[i*3+1]=y+12*Math.round((focus.y+2-y)/12);
-          this.positions[i*3+2]=z+20*Math.round((focus.z-z)/20);
+          this.placePoint(i,x,y,z,focus,camera);
           continue;
         }
         const x=(((i*.618034+this.time*wind/(radius*2))%1)-.5)*radius*2;
@@ -160,6 +202,7 @@ export class WorldAtmosphere {
         this.positions[i*3+1]=area.floor+((i*5.731-this.time*speed)%height+height)%height;
         this.positions[i*3+2]=area.center.z+(((i*.754877666)%1)-.5)*chord*2;
       }
+      if(camera)this.livePoints=count;
       this.geometry.getAttribute('position').needsUpdate=true;
     }
     for(let i=0;i<this.clouds.length;i++){

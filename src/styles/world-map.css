@@ -200,3 +200,18 @@
   border-color: #ffe697; box-shadow: 0 0 0 3px #153755,0 6px 12px #163c5470;
 }
 .overworld-container .node-pin-body { outline: 3px solid #fff9e6; box-shadow: 0 5px 12px #12253a77; }
+
+/* Touch devices project pins onto the viewport independently of the large map. */
+.overworld-container .map-surface.map-screen-pins {
+  will-change:auto; backface-visibility:visible; contain:layout paint; overflow:hidden;
+}
+.map-screen-pins #map-sparkles-layer { transform-origin:0 0; }
+.overworld-container .map-screen-pins :is(.map-world-hub,.map-node) {
+  left:0!important; top:0!important; transform-origin:0 0; transform:translate(-50%,-50%);
+}
+.overworld-container .map-screen-pins :is(.map-world-hub,.map-node):is(:hover,.active-hub,.selected) {
+  transform:scale(1.08) translate(-50%,-50%);
+}
+
+.map-screen-pins :is(.map-world-hubs-layer,.map-level-nodes-layer) {pointer-events:none;}
+.map-screen-pins :is(.map-world-hub,.map-node) {pointer-events:auto;}

@@ -61,7 +61,8 @@ export class AudioManager {
   }
   private connectMenuAudio():void{
     if(!this.menuAudio||this.menuSource||!this.ctx?.createMediaElementSource||!this.masterGain)return;
-    this.menuSource=this.ctx.createMediaElementSource(this.menuAudio);this.menuGain=this.ctx.createGain();this.menuSource.connect(this.menuGain);this.menuGain.connect(this.musicDuckGain??this.masterGain);this.applyMenuVolume();
+    this.menuSource=this.ctx.createMediaElementSource(this.menuAudio);this.menuGain=this.ctx.createGain();this.applyMenuVolume();
+    this.menuGain.connect(this.musicDuckGain??this.masterGain);this.menuSource.connect(this.menuGain);
   }
   private rollOsc?: OscillatorNode;
   private rollGain?: GainNode;
@@ -224,6 +225,9 @@ export class AudioManager {
     const unlock = (event:Event) => {
       if (!event.isTrusted || this.isMuted) return;
       if(typeof navigator!=='undefined'&&navigator.userActivation&&!navigator.userActivation.isActive)return;
+      if(this.audioUnlocked && this.ctx?.state==='running' && !this.menuRetryNeedsGesture
+        && (!this.menuRequested || (this.menuSource && !this.menuAudio?.paused))
+        && !this.assignedAudio?.paused && !this.resultAudio)return;
       this.audioUnlocked = true;
       this.menuRetryNeedsGesture=false;
       this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
@@ -245,7 +249,9 @@ export class AudioManager {
     // Capture creates/resumes audio inside the gesture, before button handlers and async scene loads.
     window.addEventListener("pointerdown", unlock, { passive: true, capture: true });
     window.addEventListener("keydown", unlock, { passive: true, capture: true });
-    window.addEventListener("touchstart", unlock, { passive: true, capture: true });
+    // Touch activation can arrive on release, after pointerdown/touchstart.
+    window.addEventListener("touchend", unlock, { passive: true, capture: true });
+    window.addEventListener("click", unlock, { passive: true, capture: true });
   }
 
   private unlockContext(): void {
@@ -680,7 +686,13 @@ export class AudioManager {
       return;
     }
     const changed=this.menuTrack!==track;this.menuTrack=track;
-    if(fromGesture)this.menuRetryNeedsGesture=false;
+    if(fromGesture){
+      this.menuRetryNeedsGesture=false;
+      if(!this.audioUnlocked && typeof navigator!=='undefined' && navigator.userActivation?.isActive){
+        this.audioUnlocked=true;
+        this.unlockContext();
+      }
+    }
     if(changed&&this.menuAudio){this.clearMenuRecoveryTimer();this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;this.menuPlaybackStalled=false;this.menuPlayPending=false;this.menuPlayback=undefined;this.menuAudio.pause();this.menuAudio.src=assetUrl(track==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3');this.menuAudio.load?.();}
     else if(fromGesture&&this.menuAudio?.paused&&this.menuAudioNeedsReload(this.menuAudio))this.reloadMenuAudio(track);
     if(this.menuRequested){if(this.audioUnlocked)this.playMenuAudio();return;}
@@ -701,7 +713,8 @@ export class AudioManager {
 
   private playMenuAudio(): void {
     if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
-    if(!this.menuRequested||this.isMuted||this.menuPlayPending||this.menuRetryNeedsGesture)return;
+    if(!this.menuRequested||this.isMuted||this.menuRetryNeedsGesture)return;
+    if(this.menuPlayPending){this.connectMenuAudio();return;}
     if(typeof document!=='undefined'&&document.hidden)return;
     if(!this.menuAudio){
       this.menuAudio=new Audio(assetUrl(this.menuTrack==='minigames'?'/audio/minigames/menu2.mp3':'/audio/menu1.mp3'));

@@ -106,3 +106,28 @@ it('keeps ambient particles in world space and freezes reduced motion',()=>{
   expect(Array.from(positions)).toEqual(stationary);
   atmosphere.dispose();
 });
+
+it('keeps three visible depth bands across a zoom without replacing the particle buffer',()=>{
+  const atmosphere=new WorldAtmosphere(), focus=new THREE.Vector3();
+  atmosphere.configure(artDirection(7,1),7);
+  atmosphere.setQuality('high');
+  const camera=new THREE.PerspectiveCamera(60,2, .1,500);
+  const points=atmosphere.group.children[0] as THREE.Points;
+  const buffer=points.geometry.getAttribute('position');
+  for(const distance of [10,85,24]){
+    camera.position.set(0,distance*.6,distance*.8);
+    camera.lookAt(focus);
+    camera.updateMatrixWorld();
+    atmosphere.update(.016,focus,null,camera);
+    expect(points.geometry.getAttribute('position')).toBe(buffer);
+    const bands=new Set<number>();
+    for(let i=0;i<points.geometry.drawRange.count;i++){
+      const v=new THREE.Vector3().fromBufferAttribute(buffer,i).applyMatrix4(camera.matrixWorldInverse);
+      const depth=-v.z/distance;
+      v.applyMatrix4(camera.projectionMatrix);
+      if(Math.max(Math.abs(v.x),Math.abs(v.y))<1)bands.add(depth<.54?0:depth<.97?1:2);
+    }
+    expect(bands.size).toBe(3);
+  }
+  atmosphere.dispose();
+});

@@ -166,3 +166,25 @@ describe('menu button feedback',()=>{
   Object.assign(audio,{effectsBlocked:true});ctx.currentTime=.2;audio.playClick();expect(ctx.createOscillator).toHaveBeenCalledTimes(before+2);
  });
 });
+
+it('connects the menu mix on touch release and keeps it through repeated taps',async()=>{
+  const {audio,activation,handlers,instances,media}=await setup();
+  const connect=vi.fn();
+  const source=vi.fn(()=>({connect}));
+  Object.assign(window.AudioContext.prototype,{createMediaElementSource:source});
+  activation.isActive=false;
+  handlers.get('pointerdown')!({isTrusted:true});
+  expect(instances).toHaveLength(0);
+  activation.isActive=true;
+  handlers.get('touchend')!({isTrusted:true});
+  audio.setBGMVolume(.5);
+  audio.startMenuBGM(true);
+  await Promise.resolve();
+  const gain=connect.mock.calls[0][0].gain;
+  expect(gain.setValueAtTime).toHaveBeenLastCalledWith(.5*AUDIO_MIX.menuMusic,0);
+  for(let i=0;i<5;i++)handlers.get('click')!({isTrusted:true});
+  expect(source).toHaveBeenCalledOnce();
+  expect(media[0].play).toHaveBeenCalledOnce();
+  expect(gain.setValueAtTime).toHaveBeenCalledOnce();
+  audio.stopBGM();
+});

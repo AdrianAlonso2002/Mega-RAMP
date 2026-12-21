@@ -4,6 +4,12 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.7 — 2026-12-21
+
+-Repaso gráfico al hud del juego.
+-Revisión de los gráficos de efectos por distancia.
+-Revisión de rendimiento del mapa.
+
 ## Beta 2.0.6 — 2026-12-21
 
 -Optimización del juego.
@@ -17,6 +23,7 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 -Optimización del audio.
 -Limpieza de archivos.
 -Documentación actualizada.
+-Optimización para iphone y android.
 
 ## Beta 2.0.4 — 2026-12-20
 

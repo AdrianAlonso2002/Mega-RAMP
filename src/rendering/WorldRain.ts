@@ -8,6 +8,8 @@ export class WorldRain {
     THREE.LineBasicMaterial
   >;
   private readonly uniforms = {
+    rainView: { value: new THREE.Vector4() },
+    rainAxis: { value: new THREE.Vector3() },
     rainTime: { value: 0 },
     rainRadius: { value: 32 },
     rainFloor: { value: -4 },
@@ -52,7 +54,7 @@ export class WorldRain {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader =
-        "uniform float rainTime,rainRadius,rainFloor,rainHeight;uniform vec3 rainCenter;attribute float rainPhase,rainAlpha;varying float rainFade;\n" +
+        "uniform float rainTime,rainRadius,rainFloor,rainHeight;uniform vec4 rainView;uniform vec3 rainAxis,rainCenter;attribute float rainPhase,rainAlpha;varying float rainFade;\n" +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
           `#include <begin_vertex>
@@ -60,7 +62,20 @@ export class WorldRain {
      transformed.z=rainCenter.z+position.z*rainRadius;
      float dropHeight=mod(rainPhase*rainHeight-rainTime*(7.+rainPhase*1.5),rainHeight);
      transformed.y=rainFloor+dropHeight+position.y;
-     rainFade=rainAlpha*smoothstep(0.,2.,dropHeight)*(1.-smoothstep(rainHeight-2.,rainHeight,dropHeight));`,
+     rainFade=rainAlpha*smoothstep(0.,2.,dropHeight)*(1.-smoothstep(rainHeight-2.,rainHeight,dropHeight));
+     // Retain the full disk behind two smaller world-space volumes.
+     int slice=(gl_VertexID/2)%8;
+     if(slice<2 && rainView.w>0.){
+       float d=rainView.w*(slice==0?.35:.8);
+       vec3 center=rainView.xyz+rainAxis*d;
+       float width=max(5.,d*1.45);
+       vec3 drop=vec3(position.x,rainPhase,position.z)*width;
+       drop.y-=rainTime*(7.+rainPhase*1.5);
+       vec3 offset=mod(drop-center+width*.5,width)-width*.5;
+       transformed=center+offset+vec3(position.y*.24,position.y,0.);
+       vec3 edge=abs(offset)/width;
+       rainFade=rainAlpha*(1.-smoothstep(.38,.5,max(max(edge.x,edge.y),edge.z)));
+     }`,
         );
       shader.fragmentShader =
         "varying float rainFade;\n" +
@@ -69,7 +84,7 @@ export class WorldRain {
           "#include <color_fragment>\ndiffuseColor.a*=rainFade;",
         );
     };
-    material.customProgramCacheKey = () => "mega-ramp-world-rain-v2";
+    material.customProgramCacheKey = () => "mega-ramp-world-rain-v3";
     this.object = new THREE.LineSegments(geometry, material);
     this.object.name = "world-rain";
     this.object.visible = false;
@@ -95,10 +110,16 @@ export class WorldRain {
       Math.hypot(area.radius, area.height / 2) + 1,
     );
   }
-  update(delta: number, enabled: boolean, intensity: number, medium = false): void {
+  update(delta: number, enabled: boolean, intensity: number, medium = false, camera?: THREE.PerspectiveCamera, focus?: THREE.Vector3): void {
     this.object.visible = enabled && intensity > 0.3;
     if (!this.object.visible) return;
     this.object.geometry.setDrawRange(0, 2 * (medium ? Math.ceil(this.count / 2) : this.count));
+    const view=this.uniforms.rainView.value;
+    if(camera && focus){
+      const p=camera.position;
+      view.set(p.x,p.y,p.z,THREE.MathUtils.clamp(p.distanceTo(focus),9,350));
+      camera.getWorldDirection(this.uniforms.rainAxis.value);
+    }else view.w=0;
     this.time += Math.max(0, Math.min(delta, 0.05));
     this.uniforms.rainTime.value = this.time;
     this.object.material.opacity = 0.38 * intensity;
