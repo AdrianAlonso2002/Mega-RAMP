@@ -2945,12 +2945,21 @@ export class LevelEditor {
     this.levelData.level = this.currentLevel;
     this.levelData.stage = this.currentStage;
     this.levelData.customSaved = true;
-    this.levelData.lastModified = Date.now();
     this.levelData.properties = {...this.levelData.properties,userSaved:true};
     const official=getRegisteredStage(this.currentWorld,this.currentLevel,this.currentStage);
     if(official?.properties?.editorPublished)this.levelData.properties.publishedBase=publishedStageVersion(official);
     const customKey = `custom_stage_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`;
     try {
+      const rawSave = localStorage.getItem(customKey);
+      let previous: LevelData | undefined;
+      try { previous = rawSave ? JSON.parse(rawSave) : undefined; } catch { /* Replace an invalid save. */ }
+      if (previous && JSON.stringify({...previous,lastModified:0}) ===
+          JSON.stringify({...this.levelData,lastModified:0})) {
+        this.levelData.lastModified = previous.lastModified;
+        this.showToast("La etapa ya está guardada","#00e676");
+        return;
+      }
+      this.levelData.lastModified = Date.now();
       localStorage.setItem(customKey,JSON.stringify(this.levelData));
 
       localStorage.removeItem(`stage_snapshots_${this.currentWorld}_${this.currentLevel}_${this.currentStage}`);

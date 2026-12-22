@@ -4,15 +4,23 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.10 — 2026-12-22
+
+- Atmósfera y viñeta del mapa con intensidad ajustada al zoom.
+- Recuperación de música interrumpida y avisos de orientación en móviles y tabletas.
+- Guardado sin escrituras redundantes y comprobaciones de publicación actualizadas.
+- Corrección de efectos en el juego.
+
 ## Beta 2.0.9 — 2026-12-22
 
--Corrección de la música.
+- Continuidad musical entre etapas y recuperación al completar la caché.
+- Actualización de metadatos de etapas guardadas desde el editor.
 
 ## Beta 2.0.8 — 2026-12-22
 
--Corrección  del hud del juego.
--Optimización del juego.
--Mejoras de los efectos del juego.
+- Bomba del HUD alineada con la mecha.
+- Efectos atmosféricos en tres planos y ambientación por mundo.
+- Actualización de metadatos de etapas guardadas desde el editor.
 
 ## Beta 2.0.7 — 2026-12-21
 

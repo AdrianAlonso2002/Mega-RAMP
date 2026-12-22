@@ -118,9 +118,13 @@ export class WorldAtmosphere {
           float fan=abs(uv.x)+.62*uv.y;
           float plume=(1.-smoothstep(.26,.39,length(uv*vec2(.94,1.42))))*
             (1.-smoothstep(-.05,.025,uv.y))*(1.-smoothstep(.12,.22,fan));
-          float fibres=.65+.35*cos(uv.x*64./max(.2,.42-uv.y));
-          float stem=(1.-smoothstep(.012,.04,abs(uv.x)))*(1.-smoothstep(.15,.21,abs(uv.y-.14)));
-          float grain=1.-smoothstep(.055,.105,length((uv-vec2(0.,.30))*vec2(2.,1.)));
+          // Fade fine detail below pixel scale instead of letting it shimmer as it turns.
+          float pixel=max(fwidth(uv.x),fwidth(uv.y));
+          float fibrePhase=uv.x*42./max(.2,.42-uv.y);
+          float detail=1.-smoothstep(.65,2.4,fwidth(fibrePhase));
+          float fibres=.76+.24*detail*cos(fibrePhase);
+          float stem=(1.-smoothstep(.014,.048+pixel*.5,abs(uv.x)))*(1.-smoothstep(.15,.21,abs(uv.y-.14)));
+          float grain=1.-smoothstep(.055,.105+pixel*.5,length((uv-vec2(0.,.30))*vec2(2.,1.)));
           diffuseColor.rgb=mix(vec3(1.,.98,.86),vec3(.55,.29,.08),grain);
           diffuseColor.a=opacity*1.45*max(max(plume*fibres,stem),grain);
         }else if(accent==2.){
@@ -134,8 +138,10 @@ export class WorldAtmosphere {
           float x=abs(uv.x);
           float tip=max(uv.y+.42-x*1.8,uv.y+.29-abs(x-.27)*1.6);
           float edge=min(max(tip,uv.y+.15-x*.3),.24-uv.y-.58*x);
-          float blade=smoothstep(-.025,.018,min(edge,.36-x));
-          float stem=(1.-smoothstep(.01,.033,x))*(1.-smoothstep(.11,.15,abs(uv.y-.26)));
+          float outline=min(edge,.36-x);
+          float pixel=max(.026,.65*fwidth(outline));
+          float blade=smoothstep(-pixel,pixel,outline);
+          float stem=(1.-smoothstep(.01,.043+.35*fwidth(uv.x),x))*(1.-smoothstep(.11,.16,abs(uv.y-.26)));
           vec3 rust=mix(vec3(.31,.065,.018),vec3(.90,.39,.055),particleStyle.z);
           diffuseColor.rgb=rust*(.76+.24*smoothstep(-.015,.015,uv.x))+.12*(1.-smoothstep(.0,.025,x));
           diffuseColor.a=opacity*1.48*max(blade,stem);

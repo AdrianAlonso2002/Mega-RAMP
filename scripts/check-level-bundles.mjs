@@ -1,5 +1,5 @@
 import {init,parse} from 'es-module-lexer';
-import {readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readdirSync,readFileSync,statSync,writeFileSync} from 'node:fs';
 import {join,posix} from 'node:path';
 await init;
 const folder='dist/assets',files=readdirSync(folder).filter(n=>n.endsWith('.js')),graph=new Map();
@@ -25,5 +25,6 @@ for(let world=1;world<=8;world++)for(let level=1;level<=4;level++){
  if(otherLevelChunks.length)throw Error(`${file} descarga otros niveles: ${otherLevelChunks.join(', ')}`);
  levels.push({world,level,file,bytes:statSync(join(folder,file)).size,otherLevelChunks});
 }
+mkdirSync('reports',{recursive:true});
 writeFileSync('reports/editor-saved-bundle-split.json',JSON.stringify({verifiedLevels:levels.length,levels},null,2)+'\n');
 console.log(JSON.stringify({verifiedLevels:levels.length,largestLevelBytes:Math.max(...levels.map(l=>l.bytes)),japan:levels.filter(l=>l.world===7).map(({level,bytes})=>({level,bytes}))}));

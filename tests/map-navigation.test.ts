@@ -22,6 +22,21 @@ function harness(width=400,height=800){
  return {map,viewport,win,touch,wheel,frames,flush};
 }
 describe('map progress and mobile zoom',()=>{
+ it.each([false,true])('updates atmosphere only when its zoom step changes (screen pins: %s)',screenPins=>{
+  const {map}=harness();
+  const setProperty=vi.fn();
+  Object.assign(map,{screenPins,mapAtmosphere:{style:{setProperty}},pins:[],sparklesLayer:{childElementCount:0}});
+  map.zoom=.55;
+  map.applyTransform();
+  map.panX-=15;
+  map.applyTransform();
+  map.zoom=.56;
+  map.applyTransform();
+  map.zoom=.61;
+  map.applyTransform();
+  expect(setProperty.mock.calls).toEqual([['--map-dof','0'],['--map-dof','0.05']]);
+  map.eventCleanup.abort();
+ });
  it('does not rewrite the inherited marker scale at low zoom and only reads the pinch origin once',()=>{
   const {map,viewport,win,touch}=harness(780,360),properties=vi.fn(),bounds=vi.spyOn(viewport,'getBoundingClientRect');
   map.mapSurface.style.setProperty=properties;map.measureViewport();

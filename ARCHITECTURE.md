@@ -1,6 +1,6 @@
 # Arquitectura de Mega RAMP
 
-Beta 2.0.8. La descripción funcional y los comandos están en [README.md](README.md).
+Beta 2.0.10. La descripción funcional y los comandos están en [README.md](README.md).
 
 La presentación general de una etapa obtiene el encuadre de entrada de `Camera.stageEntryPose`. `StageIntroPlan` comprueba la trayectoria de la cámara contra las mallas al preparar la toma. El museo, Big Ben y el recorrido especial de Japón conservan sus planes propios. Durante la partida se mantienen las comprobaciones de obstáculos en tiempo real.
 
@@ -49,7 +49,7 @@ El personaje dentro de la bola es un billboard con recorte alfa (`alphaToCoverag
 
 `SceneQuality` registra altas, bajas y cambios de material sin recorrer todos los materiales en cada fotograma. `StaticInstances` agrupa únicamente decoraciones estáticas compatibles; conserva sus fuentes de raycast y las colisiones. Algunos modelos complejos disponen de índice espacial para raycasts.
 
-Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D se activa en calidad media y alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
+Paletas, niebla y efectos están definidos en `ArtDirection`, `BackdropHaze`, `WorldAtmosphere` y sus módulos asociados. La lluvia 3D usa un presupuesto de gotas distinto en calidad baja, media y alta. Las preferencias de movimiento reducido disminuyen los efectos; no hay una opción independiente de efectos visuales en el menú.
 
 ### Agua y fluidos
 

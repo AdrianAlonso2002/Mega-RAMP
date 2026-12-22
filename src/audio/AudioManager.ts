@@ -206,6 +206,7 @@ export class AudioManager {
   private assignedAudio?: HTMLAudioElement;
   private crossfade?:MusicCrossfade;
   private assignedPlayback?: Promise<void>;
+  private assignedRecovery?: ReturnType<typeof setTimeout>;
   private failedFileTrack?: string;
   private menuPlayPending = false;
   private audioUnlocked = false;
@@ -241,6 +242,10 @@ export class AudioManager {
       else if(this.audioUnlocked){this.resultAudio?.setHidden(false);this.playMenuAudio();this.playAssignedAudio();}
     });
     window.addEventListener("online",()=>{
+      if(this.assignedAudio){
+        void this.playAssignedAudio();
+        return;
+      }
       if(!this.menuRequested)return;
       this.menuRecoveryDelay=MENU_AUDIO_RECOVERY_DELAY;
       this.clearMenuRecoveryTimer();
@@ -830,8 +835,9 @@ export class AudioManager {
           // A complete download can rescue a stream still waiting for its first sample.
           const audio=this.assignedAudio;
           if(audio && musicFileForId(this.currentTrackId)===path &&
-             audio.currentTime===0 && audio.readyState<2 && !audio.src.startsWith('blob:')){
-            this.useCachedStream(audio,source);
+             audio.readyState<2 && !audio.src.startsWith('blob:')){
+            if(audio.currentTime===0)this.useCachedStream(audio,source);
+            else this.scheduleAssignedRecovery(audio,path);
           }
         }).catch(()=>{}).finally(()=>this.musicPrecache.delete(path));
         this.musicPrecache.set(path,pending);
@@ -893,8 +899,13 @@ export class AudioManager {
       const audio=new Audio(cachedSource??assetUrl(file));
       this.assignedAudio=audio;audio.loop=true;audio.preload='auto';this.applyAssignedVolume();
       audio.addEventListener('playing',()=>{
-        if(this.assignedAudio===audio && !this.crossfade)this.applyAssignedVolume();
+        if(this.assignedAudio!==audio)return;
+        clearTimeout(this.assignedRecovery);
+        this.assignedRecovery=undefined;
+        if(!this.crossfade)this.applyAssignedVolume();
       });
+      audio.addEventListener('waiting',()=>this.scheduleAssignedRecovery(audio,file));
+      audio.addEventListener('stalled',()=>this.scheduleAssignedRecovery(audio,file));
       audio.addEventListener('error',()=>{
         if(this.assignedAudio!==audio)return;
         const fallback=this.cachedMusicSources?.get(file);
@@ -928,6 +939,18 @@ export class AudioManager {
     const schedule=()=>{if(ctx.state!=='running')return;if(this.nextNoteTime<ctx.currentTime-.1)this.nextNoteTime=ctx.currentTime+.02;while(this.nextNoteTime<ctx.currentTime+.12){this.tickBGM(this.nextNoteTime);this.nextNoteTime+=stepIntervalMs/1000;}};
     schedule();this.bgmIntervalId=window.setInterval(schedule,25);
   }
+  private scheduleAssignedRecovery(audio:HTMLAudioElement,file:string):void {
+    if(this.assignedAudio!==audio || this.assignedRecovery!==undefined || audio.paused)return;
+    const position=audio.currentTime;
+    this.assignedRecovery=setTimeout(()=>{
+      this.assignedRecovery=undefined;
+      if(this.assignedAudio!==audio || audio.paused || this.isMuted || document.hidden ||
+         audio.seeking || audio.readyState>=3 || Math.abs(audio.currentTime-position)>.15)return;
+      const cached=this.cachedMusicSources?.get(file);
+      if(cached && audio.src!==cached)this.useCachedStream(audio,cached);
+    },3500);
+  }
+
   private playAssignedAudio():Promise<void> {
     const audio=this.assignedAudio;
     this.connectAssignedAudio();
@@ -1059,6 +1082,8 @@ export class AudioManager {
   }
 
   stopBGM(): void {
+    clearTimeout(this.assignedRecovery);
+    this.assignedRecovery=undefined;
     this.crossfade?.cancel();this.crossfade=undefined;
     this.assignedSource?.disconnect();this.assignedGain?.disconnect();this.assignedSource=undefined;this.assignedGain=undefined;
     this.minigameMix=false;

@@ -75,6 +75,18 @@ function editor() {
   };
 }
 describe("Editor storage under browser quota pressure", () => {
+  it("preserves the timestamp and skips writing an unchanged saved stage", () => {
+    const storage=setup();
+    const draft=editor();
+    draft.save();
+    const first=draft.levelData.lastModified;
+    const writes=vi.spyOn(storage,"setItem");
+    try {
+      draft.save();
+      expect(writes).not.toHaveBeenCalled();
+      expect(draft.levelData.lastModified).toBe(first);
+    } finally {writes.mockRestore();}
+  });
   it("roundtrips full stages, Unicode and dictionary resets without losing coordinates", () => {
     const entropy = Array.from(
       { length: 90000 },

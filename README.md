@@ -234,7 +234,7 @@ node reports/qa/check-editor-parity.mjs --all
 node scripts/qa/audit-project.mjs
 ```
 
-La primera requiere `dist/` actualizado; la segunda, el servidor QA. Los informes se escriben en `reports/`. El inventario no cambia niveles, imágenes ni guardados.
+La primera requiere `dist/` actualizado; la segunda, el servidor QA. El guard genera `reports/editor-saved-bundle-split.json` localmente y CI lo conserva como artefacto. Los informes se escriben en `reports/`. El inventario no cambia niveles, imágenes ni guardados.
 
 La [arquitectura](ARCHITECTURE.md) describe la versión actual. La [auditoría del 9 de diciembre](docs/auditoria-2026-12-09.md) y el [registro de pruebas](docs/revision-pruebas.md) recogen revisiones históricas.
 

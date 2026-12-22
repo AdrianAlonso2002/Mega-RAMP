@@ -1,9 +1,12 @@
+function isIosDevice(): boolean {
+  return /iPhone|iPod|iPad/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
 /** Called synchronously from Jugar so the browser still has user activation. */
 export async function enterMobileDisplay(): Promise<void> {
-  const ios = /iPhone|iPod|iPad/i.test(navigator.userAgent) ||
-    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const android = /Android/i.test(navigator.userAgent);
-  if (!android && !ios) return;
+  if (!android && !isIosDevice()) return;
   if (android && document.fullscreenEnabled && !document.fullscreenElement &&
       !window.matchMedia('(display-mode: fullscreen)').matches) {
     try {
@@ -23,14 +26,14 @@ export async function enterMobileDisplay(): Promise<void> {
 }
 
 export function watchPhoneRotation(onChange: (covered: boolean) => void) {
-  if (!/iPhone|iPod/i.test(navigator.userAgent)) return () => {};
+  if (!isIosDevice() && !/Android/i.test(navigator.userAgent)) return () => {};
   const portrait = window.matchMedia('(orientation: portrait)');
   const notice = document.createElement('section');
   notice.className = 'rotate-phone';
   notice.setAttribute('role', 'dialog');
   notice.setAttribute('aria-label', 'Orientación de pantalla');
-  notice.innerHTML = '<strong>Gira el iPhone para jugar</strong>' +
-    '<p>Si la pantalla no gira, desactiva el bloqueo de orientación en el Centro de control.</p>' +
+  notice.innerHTML = '<strong>Gira tu dispositivo para jugar</strong>' +
+    '<p>Mega RAMP se disfruta mejor en horizontal.</p>' +
     '<button type="button">Continuar en vertical</button>';
   document.body.append(notice);
   const show = (visible: boolean) => {

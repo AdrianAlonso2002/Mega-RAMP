@@ -13,3 +13,5 @@ reports/**/*.log
 
 # Level gallery published in README.
 !reports/ui-review/M[1-8]-N[1-4].png
+
+/reports/editor-saved-bundle-split.json

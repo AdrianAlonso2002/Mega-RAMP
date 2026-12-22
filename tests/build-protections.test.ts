@@ -5,6 +5,12 @@ import { join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 
+it('keeps the architecture version aligned with the package', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  expect(readFileSync('ARCHITECTURE.md', 'utf8').split(/\r?\n/)[2])
+    .toContain(`Beta ${version}.`);
+});
+
 it('rejects a stage chunk reachable through static imports from the entry', () => {
   const script = resolve('scripts/check-level-bundles.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'mega-ramp-bundle-'));

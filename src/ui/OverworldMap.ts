@@ -101,6 +101,9 @@ export class OverworldMap {
   private viewportHeight = 0;
   private markerScale?: number;
   private readonly screenPins:boolean;
+  private readonly mapAtmosphere: HTMLElement | null;
+  private atmosphereZoom?: number;
+  private atmosphereStep?: number;
   private readonly pins:{el:HTMLElement;x:number;y:number}[]=[];
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
@@ -153,7 +156,7 @@ export class OverworldMap {
           <canvas class="map-clouds-canvas" id="map-clouds-canvas" width="2064" height="1152" style="width: 4128px; height: 2304px;"></canvas>
         </div>
           <!-- Cinematic vignette covers the scenery and clouds, below the interactive markers. -->
-          <div class="map-video-cinema-overlay" id="map-video-cinema-overlay"></div>
+          <div class="map-video-cinema-overlay" id="map-video-cinema-overlay" aria-hidden="true"></div>
 
         <div class="map-surface" id="map-surface" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
           <!-- Layer 1: World Hub Pins across the continent -->
@@ -207,6 +210,7 @@ export class OverworldMap {
     this.mapCanvasWrapper = this.container.querySelector("#map-viewport")!;
     this.mapSurface = this.container.querySelector("#map-surface")!;
     this.mapScenery = this.container.querySelector("#map-scenery")!;
+    this.mapAtmosphere = this.container.querySelector("#map-video-cinema-overlay");
     this.worldHubsLayer = this.container.querySelector("#map-world-hubs-layer")!;
     this.levelNodesLayer = this.container.querySelector("#map-level-nodes-layer")!;
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
@@ -579,6 +583,16 @@ export class OverworldMap {
   }
 
   private applyTransform(): void {
+    const atmosphere = this.mapAtmosphere;
+    if (atmosphere && this.atmosphereZoom !== this.zoom) {
+      this.atmosphereZoom = this.zoom;
+      const depth = Math.max(0, Math.min(1, (this.zoom - .55) / (MAP_MAX_ZOOM - .55)));
+      const step = Math.round(depth * 20);
+      if (step !== this.atmosphereStep) {
+        this.atmosphereStep = step;
+        atmosphere.style.setProperty("--map-dof", String(step / 20));
+      }
+    }
     const transform = `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.zoom})`;
     if (this.mapScenery && this.mapScenery.style.transform !== transform) this.mapScenery.style.transform = transform;
     const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));

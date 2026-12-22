@@ -66,6 +66,36 @@ describe("Assigned music", () => {
     }
   });
 
+  it.each(['error','waiting'])('resumes cached music from the current position after %s',async(event)=>{
+    const listeners=new Map<string,()=>void>();
+    let active!: TestAudio;
+    class TestAudio {
+      currentTime=0; readyState=1; paused=false; volume=0; loop=false; preload='';
+      play=vi.fn(async()=>{});
+      constructor(public src:string){active=this;}
+      addEventListener(name:string,handler:()=>void){listeners.set(name,handler);}
+    }
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal('Audio',TestAudio);
+      vi.stubGlobal('navigator',{onLine:true});
+      vi.stubGlobal('document',{hidden:false});
+      const sources=new Map<string,string>();
+      const manager=Object.assign(Object.create(AudioManager.prototype),{
+        bgmIntervalId:null,audioUnlocked:true,isMuted:false,bgmVolume:.5,cachedMusicSources:sources,
+      }) as AudioManager;
+      manager.startBGM('level_1_1');
+      await Promise.resolve();
+      active.currentTime=37;
+      sources.set('/audio/levels/example.mp3','blob:ready');
+      listeners.get(event)!();
+      await vi.advanceTimersByTimeAsync(3500);
+      expect(active.src).toBe('blob:ready');
+      expect(active.currentTime).toBe(37);
+      expect(active.play).toHaveBeenCalledTimes(2);
+    } finally {vi.useRealTimers();}
+  });
+
   it('downloads the level and E5 streams into a reusable offline source',async()=>{
     const instances:FakeOfflineAudio[]=[];
     class FakeOfflineAudio {

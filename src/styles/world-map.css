@@ -64,11 +64,11 @@
   pointer-events: none;
   /* Above the cloud blanket (6), below interactive world/level markers (8/10). */
   z-index: 1;
-  /* Cinematic vignette: no scanlines, flicker or full-map blur. */
-  background: radial-gradient(ellipse at 50% 45%, transparent 52%, #0817274d 100%);
+  /* Static colour treatment in viewport space, above the scenery and its clouds. */
+  background: radial-gradient(ellipse at 44% 17%, #ffe2ad16, transparent 56%),
+    radial-gradient(ellipse at 50% 45%, #1232470c 35%, #0b2233a8 100%);
   background-size: 100% 100%;
-  opacity: 1;
-  transition: opacity .3s ease;
+  opacity: calc(.66 + .33 * var(--map-dof, 0));
 }
 .overworld-container { isolation:isolate; touch-action:none; overscroll-behavior:none; }
 .overworld-container .map-viewport { contain:layout paint style; overscroll-behavior:none; }
