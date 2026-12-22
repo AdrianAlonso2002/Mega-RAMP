@@ -25,28 +25,64 @@ export async function enterMobileDisplay(): Promise<void> {
   }
 }
 
-export function watchPhoneRotation(onChange: (covered: boolean) => void) {
-  if (!isIosDevice() && !/Android/i.test(navigator.userAgent)) return () => {};
+export interface PhoneRotationWatcher {
+  /** Re-evaluates the current orientation, screen and dismissal state. */
+  sync(): void;
+  dispose(): void;
+}
+
+/**
+ * Shows the portrait notice only while `shouldCover` allows it. Dismissing it
+ * lasts for the rest of the session, even after rotating the device again.
+ */
+export function watchPhoneRotation(
+  onChange: (covered: boolean) => void,
+  shouldCover: () => boolean = () => true,
+): PhoneRotationWatcher {
+  if (!isIosDevice() && !/Android/i.test(navigator.userAgent)) {
+    return { sync() {}, dispose() {} };
+  }
   const portrait = window.matchMedia('(orientation: portrait)');
   const notice = document.createElement('section');
   notice.className = 'rotate-phone';
+  notice.hidden = true;
   notice.setAttribute('role', 'dialog');
   notice.setAttribute('aria-label', 'Orientación de pantalla');
   notice.innerHTML = '<strong>Gira tu dispositivo para jugar</strong>' +
     '<p>Mega RAMP se disfruta mejor en horizontal.</p>' +
     '<button type="button">Continuar en vertical</button>';
   document.body.append(notice);
-  const show = (visible: boolean) => {
+
+  let dismissed = false;
+  let covered = false;
+  let disposed = false;
+
+  const apply = () => {
+    if (disposed) return;
+    const visible = !dismissed && portrait.matches && shouldCover();
     notice.hidden = !visible;
-    onChange(visible);
+    if (visible === covered) return;
+    covered = visible;
+    onChange(covered);
   };
-  const sync = () => show(portrait.matches);
-  notice.querySelector('button')!.onclick = () => show(false);
-  portrait.addEventListener('change', sync);
-  sync();
-  return () => {
-    portrait.removeEventListener('change', sync);
-    onChange(false);
-    notice.remove();
+  notice.querySelector('button')!.onclick = () => {
+    dismissed = true;
+    apply();
+  };
+  portrait.addEventListener('change', apply);
+  apply();
+
+  return {
+    sync: apply,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      portrait.removeEventListener('change', apply);
+      notice.remove();
+      if (covered) {
+        covered = false;
+        onChange(false);
+      }
+    },
   };
 }

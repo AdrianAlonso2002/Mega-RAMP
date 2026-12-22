@@ -4,6 +4,10 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.11 — 2026-12-22
+
+- Arreglos de la anterior versión.
+
 ## Beta 2.0.10 — 2026-12-22
 
 - Atmósfera y viñeta del mapa con intensidad ajustada al zoom.

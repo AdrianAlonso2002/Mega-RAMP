@@ -4,6 +4,8 @@
   --map-gold: #e6cf9f;
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   color: #f4efe4;
+  /* .ui-root disables pointer events; the map itself must receive gestures. */
+  pointer-events: auto;
 }
 .overworld-container .map-bg-image,
 .overworld-container .map-bg-video {

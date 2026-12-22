@@ -225,4 +225,14 @@ describe('map progress and mobile zoom',()=>{
  it('removes the window gesture handlers when the map is destroyed',()=>{
   const {map,viewport,win,touch}=harness();touch(viewport,'touchstart',[[150,300],[250,300]]);map.eventCleanup.abort();const z=map.zoom;touch(win,'touchmove',[[100,300],[300,300]]);expect(map.zoom).toBe(z);
  });
+ it('restores hit-testing to the overworld map without exposing decorative layers',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const main=readFileSync('src/styles/main.css','utf8');
+  const map=readFileSync('src/styles/world-map.css','utf8');
+  expect(/\.ui-root\s*\{[^}]*\}/s.exec(main)?.[0]).toMatch(/pointer-events:\s*none/);
+  expect(/\.overworld-container\s*\{[^}]*\}/s.exec(map)?.[0]).toMatch(/pointer-events:\s*auto/);
+  expect(map).toMatch(/\.map-video-cinema-overlay\s*\{[^}]*pointer-events:\s*none/s);
+  expect(map).toMatch(/\.map-scenery\s*\{[^}]*pointer-events:\s*none/s);
+  expect(map).toMatch(/\.map-distant-birds\s*\{[^}]*pointer-events:\s*none/s);
+ });
 });

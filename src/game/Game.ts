@@ -1,4 +1,4 @@
-import {watchPhoneRotation} from '../core/MobileDisplay';
+import {watchPhoneRotation, type PhoneRotationWatcher} from '../core/MobileDisplay';
 import {getCharacterById} from '../player/Characters';
 import {FramePacer} from "../core/FramePacer";
 import {FrameRateMeter} from '../core/FrameRateMeter';
@@ -215,16 +215,18 @@ export class Game {
     }
   }
   private rotationCovered = false;
-  private stopRotation?: () => void;
+  private phoneRotation?: PhoneRotationWatcher;
+  private rotationScreen?: GameState["screen"];
 
   private initialize(): void {
-    this.stopRotation = watchPhoneRotation(covered => {
+    this.phoneRotation = watchPhoneRotation(covered => {
       this.ui.setRotationCovered(covered);
       this.rotationCovered = covered;
       this.input.reset();
       this.touchControls.reset();
       this.previousTime = performance.now();
-    });
+    }, () => this.state.screen !== "title");
+    this.rotationScreen = this.state.screen;
     window.addEventListener("keydown", this.onGameplayKeyDown);
     this.stopMotionPreference=watchReducedMotion(this.onEffectsChanged);
     this.root.addEventListener('mega-ramp-context-lost',this.onContextLost);
@@ -737,6 +739,10 @@ export class Game {
       return;
     }
 
+    if (this.rotationScreen !== this.state.screen) {
+      this.rotationScreen = this.state.screen;
+      this.phoneRotation?.sync();
+    }
     if (this.rotationCovered && this.state.screen === "gameplay" && !this.stageLoading) {
       this.animationFrame = requestAnimationFrame(this.loop);
       return;
@@ -833,7 +839,8 @@ export class Game {
     this.cancelPrefetch?.();
     this.root.removeEventListener('click',this.warmGameplay,true);
     document.removeEventListener("visibilitychange", this.backgroundPause);
-    this.stopRotation?.();
+    this.phoneRotation?.dispose();
+    this.phoneRotation = undefined;
     window.removeEventListener("blur", this.backgroundPause);
     window.removeEventListener('pagehide', this.onPageHide);
     window.removeEventListener('pageshow', this.onPageShow);

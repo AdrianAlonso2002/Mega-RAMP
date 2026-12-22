@@ -132,6 +132,44 @@ it('keeps three visible depth bands across a zoom without replacing the particle
   atmosphere.dispose();
 });
 
+it('bakes mipmapped accent sprites and fades them by projected CSS size without new programs',()=>{
+  const atmosphere=new WorldAtmosphere();
+  const particles=atmosphere.group.children[0] as THREE.Points<THREE.BufferGeometry,THREE.PointsMaterial>;
+  const material=particles.material;
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.points.vertexShader,fragmentShader:THREE.ShaderLib.points.fragmentShader} as Parameters<THREE.Material['onBeforeCompile']>[0];
+  material.onBeforeCompile(shader,{} as THREE.WebGLRenderer);
+  const seed=shader.uniforms.particleSeedTexture.value as THREE.DataTexture;
+  const leaf=shader.uniforms.particleLeafTexture.value as THREE.DataTexture;
+  expect(seed).not.toBe(leaf);
+  for(const texture of [seed,leaf]){
+    expect(texture).toBeInstanceOf(THREE.DataTexture);
+    expect(texture.generateMipmaps).toBe(true);
+    expect(texture.minFilter).toBe(THREE.LinearMipmapLinearFilter);
+    expect(texture.magFilter).toBe(THREE.LinearFilter);
+    const data=texture.image.data as Uint8Array;
+    let opaque=false,transparent=false;
+    for(let i=3;i<data.length;i+=4){opaque ||= data[i]>240;transparent ||= data[i]===0;}
+    expect(opaque).toBe(true);expect(transparent).toBe(true);
+  }
+  expect(shader.fragmentShader).toContain('texture2D(particleSeedTexture,uv)');
+  expect(shader.fragmentShader).toContain('texture2D(particleLeafTexture,uv+.5)');
+  expect(shader.fragmentShader).not.toContain('fibrePhase');
+  expect(shader.vertexShader).toContain('particlePixelRatio');
+  expect(shader.vertexShader).toContain('accentFade=smoothstep(3.25,7.,cssSize)');
+  expect(shader.vertexShader).not.toContain('windTime*(.75+seed)');
+  expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v7');
+  for(const [world,level] of [[1,1],[4,1],[7,1]]){
+    atmosphere.configure(artDirection(world,level),world);
+    expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v7');
+  }
+  const pixelRatio=shader.uniforms.particlePixelRatio as {value:number};
+  atmosphere.update(.016,new THREE.Vector3(),null,new THREE.PerspectiveCamera(),2.5);
+  expect(pixelRatio.value).toBe(2.5);
+  atmosphere.update(.016,new THREE.Vector3());
+  expect(pixelRatio.value).toBe(1);
+  atmosphere.dispose();
+});
+
 it('keeps visible flakes anchored during a small camera translation at every quality',()=>{
   const atmosphere=new WorldAtmosphere();
   const camera=new THREE.PerspectiveCamera(60,2,.1,500);

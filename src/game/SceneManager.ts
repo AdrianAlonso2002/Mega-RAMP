@@ -575,7 +575,7 @@ export class SceneManager {
     this.visualFocus.copy((preview ? this.scene.userData.artPreviewRoot?.userData.orbitTarget : undefined) ?? this.player?.getPosition() ?? this.context.camera.object.position);
     if(this.context.state.screen!=="gameplay")this.speedTrail.reset();
     this.backdropEffects.update(delta);
-    this.atmosphere.update(delta,this.visualFocus,this.currentLevel?.goal,this.context.camera.object);
+    this.atmosphere.update(delta,this.visualFocus,this.currentLevel?.goal,this.context.camera.object,this.context.renderer.getPixelRatio());
     this.contactShadows.update(delta,this.player&&!this.player.isInVehicle() ? this.player.getPosition():undefined,!this.isPitchBlackMode&&art?.dark!==true);
   }
 
