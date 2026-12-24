@@ -271,3 +271,10 @@
 
 .map-screen-pins :is(.map-world-hubs-layer,.map-level-nodes-layer) {pointer-events:none;}
 .map-screen-pins :is(.map-world-hub,.map-node) {pointer-events:auto;}
+
+/* Keep vignette, haze and grain opacity steady on touch devices to avoid zoom flicker. */
+@media (pointer: coarse) {
+  .overworld-container .map-video-cinema-overlay::after { opacity: .48; }
+  .overworld-container .map-video-cinema-overlay::before { opacity: .60; }
+  .overworld-container .map-atlas-grain { opacity: .18; }
+}
