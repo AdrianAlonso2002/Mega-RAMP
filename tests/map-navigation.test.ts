@@ -268,23 +268,24 @@ describe('map progress and mobile zoom',()=>{
  });
  it('writes only changed screen-pin transforms and hides offscreen pins once',()=>{
   const {map}=harness();const writes:{pin:number;property:string;value:string}[]=[];
-  const makePin=(pin:number,x:number,y:number)=>{let translate='',scale='';return {x,y,el:{style:{
-    get translate(){return translate;},set translate(next:string){translate=next;writes.push({pin,property:'translate',value:next});},
-    get scale(){return scale;},set scale(next:string){scale=next;writes.push({pin,property:'scale',value:next});},
+  const makePin=(pin:number,x:number,y:number)=>{let transform='';return {x,y,el:{style:{
+    get transform(){return transform;},set transform(next:string){transform=next;writes.push({pin,property:'transform',value:next});},
   }}};};
   const sparkles={childElementCount:1,style:{transform:''}};
   Object.assign(map,{screenPins:true,viewportWidth:400,viewportHeight:800,zoom:.8,panX:100,panY:100,
     pins:[makePin(0,0,0),makePin(1,5000,3000)],sparklesLayer:sparkles});
   map.applyTransform();
   expect(writes).toEqual([
-    {pin:0,property:'translate',value:'100px 100px'},{pin:0,property:'scale',value:'0.9'},
-    {pin:1,property:'translate',value:'-500px -500px'},
+    {pin:0,property:'transform',value:'translate(100px, 100px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
+    {pin:1,property:'transform',value:'translate(-500px, -500px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
   ]);
   expect(sparkles.style.transform).toBe('translate(100px, 100px) scale(0.8)');
   const afterFirst=writes.length;
   map.applyTransform();expect(writes).toHaveLength(afterFirst);
   map.panX=101;map.applyTransform();
-  expect(writes.slice(afterFirst)).toEqual([{pin:0,property:'translate',value:'101px 100px'}]);
+  expect(writes.slice(afterFirst)).toEqual([
+    {pin:0,property:'transform',value:'translate(101px, 100px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
+  ]);
   map.eventCleanup.abort();
  });
  it('does not repaint the cloud blanket while its state key is unchanged',()=>{

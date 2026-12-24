@@ -157,10 +157,10 @@ it('bakes mipmapped accent sprites and fades them by projected CSS size without 
   expect(shader.vertexShader).toContain('particlePixelRatio');
   expect(shader.vertexShader).toContain('accentFade=smoothstep(3.25,7.,cssSize)');
   expect(shader.vertexShader).not.toContain('windTime*(.75+seed)');
-  expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v7');
+  expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v8');
   for(const [world,level] of [[1,1],[4,1],[7,1]]){
     atmosphere.configure(artDirection(world,level),world);
-    expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v7');
+    expect(material.customProgramCacheKey()).toBe('mega-ramp-weather-sectors-v8');
   }
   const pixelRatio=shader.uniforms.particlePixelRatio as {value:number};
   atmosphere.update(.016,new THREE.Vector3(),null,new THREE.PerspectiveCamera(),2.5);
