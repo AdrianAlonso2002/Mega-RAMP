@@ -200,15 +200,15 @@ varying vec3 particleStyle;
         .replace('gl_PointSize = size;', 'gl_PointSize = size * (.76 + .43 * particleStyle.z);')
         .replace('#include <logdepthbuf_vertex>', `
           float particleDpr=max(particlePixelRatio,.25);
-          if(accent==1.){
+          if(accent>.5 && accent<1.5){
             // Accent sizes are measured in CSS pixels; tiny or huge sprites fade instead of clamping visibly.
             float cssSize=gl_PointSize/particleDpr*2.7;
             accentFade=smoothstep(3.25,7.,cssSize)*(1.-smoothstep(20.,28.,cssSize));
             gl_PointSize=clamp(cssSize,7.,28.)*particleDpr;
             if(accentFade<=.001) gl_Position=vec4(2.,2.,2.,1.);
-          }else if(accent==2.){
+          }else if(accent>1.5 && accent<2.5){
             gl_PointSize=clamp(gl_PointSize*.86,3.2,6.);
-          }else if(accent==4.){
+          }else if(accent>3.5 && accent<4.5){
             float cssSize=gl_PointSize/particleDpr*3.1;
             accentFade=smoothstep(3.75,8.,cssSize)*(1.-smoothstep(24.,34.,cssSize));
             gl_PointSize=clamp(cssSize,8.,34.)*particleDpr;
@@ -225,16 +225,16 @@ varying float pointFade;
 varying vec3 particleStyle;
 `+shader.fragmentShader.replace('#include <map_particle_fragment>', `#include <map_particle_fragment>
         vec2 centered=gl_PointCoord-.5;
-        if(accent==1.){
+        if(accent>.5 && accent<1.5){
           vec2 uv=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered+.5;
           vec4 sprite=texture2D(particleSeedTexture,uv);
           diffuseColor.rgb=sprite.rgb;
           diffuseColor.a=opacity*1.45*sprite.a*accentFade;
-        }else if(accent==2.){
+        }else if(accent>1.5 && accent<2.5){
           float grain=1.-smoothstep(.11,.40,length(centered*vec2(.88,1.34)));
           diffuseColor.rgb=mix(vec3(.44,.22,.055),vec3(1.,.85,.54),particleStyle.z);
           diffuseColor.a=opacity*1.22*grain;
-        }else if(accent==4.){
+        }else if(accent>3.5 && accent<4.5){
           vec2 uv=mat2(particleStyle.x,particleStyle.y,-particleStyle.y,particleStyle.x)*centered;
           uv.x*=1.+.42*abs(particleStyle.y);
           vec4 sprite=texture2D(particleLeafTexture,uv+.5);
@@ -279,7 +279,7 @@ varying vec3 particleStyle;
         }
         diffuseColor.a*=pointFade;`);
     };
-    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-sectors-v7';
+    this.particles.material.customProgramCacheKey=()=> 'mega-ramp-weather-sectors-v8';
     const goalGeometry=new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(this.goalPositions,3).setUsage(THREE.DynamicDrawUsage));
     this.goalParticles=new THREE.Points(goalGeometry,new THREE.PointsMaterial({map:this.glowTexture,color:0xffd790,size:.11,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.goalParticles.frustumCulled=false;
     this.halo=new THREE.Sprite(new THREE.SpriteMaterial({map:this.glowTexture,color:0xa8dbed,transparent:true,opacity:.11,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));this.halo.scale.set(6,6,1);this.halo.renderOrder=6;

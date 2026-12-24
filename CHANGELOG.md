@@ -4,6 +4,12 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.13 — 2026-12-24
+
+- Corrección error gráfico de los efectos en pc.
+- Optimización de las capas del mapa.
+- Corrección del error de parpadeo en el mapa.
+
 ## Beta 2.0.12 — 2026-12-23
 
 - Mapa dividido en capas explícitas (`media`, `depth`, `markers`, `hud`), con reconciliación DOM por `id` y repintado de nubes solo al cambiar su estado.

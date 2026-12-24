@@ -666,7 +666,7 @@ export class OverworldMap {
         const y=Math.round((this.panY+pin.y*this.zoom)*ratio)/ratio;
         const outside=x < -200||y < -140||x>this.viewportWidth+200||y>this.viewportHeight+140;
         pin.nextHidden=outside;
-        pin.nextTranslate=outside?'-500px -500px':`${x}px ${y}px`;
+        pin.nextTranslate=outside?'-500px, -500px':`${x}px, ${y}px`;
         pin.nextScale=pinSizeText;
       }
     }
@@ -686,13 +686,10 @@ export class OverworldMap {
       }
       for(const pin of this.pins??[]){
         const style=pin.el.style;
-        if(pin.lastTranslate!==pin.nextTranslate){
+        if(pin.lastTranslate!==pin.nextTranslate || (!pin.nextHidden && pin.lastScale!==pin.nextScale)){
           pin.lastTranslate=pin.nextTranslate;
-          style.translate=pin.nextTranslate!;
-        }
-        if(!pin.nextHidden && pin.lastScale!==pin.nextScale){
-          pin.lastScale=pin.nextScale;
-          style.scale=pin.nextScale!;
+          if(!pin.nextHidden) pin.lastScale=pin.nextScale;
+          style.transform=`translate(${pin.nextTranslate!}) scale(calc(${pin.lastScale??pin.nextScale!} * var(--pin-hover, 1))) translate(-50%, -50%)`;
         }
         pin.hidden=pin.nextHidden;
       }
