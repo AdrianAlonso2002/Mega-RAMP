@@ -121,7 +121,6 @@
     radial-gradient(ellipse at center, #ffe6ad66 0%, #ffd58d3d 20%, #ffc97a24 42%, #ffc97a0a 60%, #ffcb8000 78%);
   opacity: calc(.50 + .36 * var(--map-dof, 0));
   transform-origin: 50% 50%;
-  will-change: transform;
 }
 .overworld-container { isolation:isolate; touch-action:none; overscroll-behavior:none; }
 .overworld-container .map-viewport { contain:layout paint style; overscroll-behavior:none; }
@@ -130,7 +129,7 @@
 .overworld-container .map-surface { z-index:2; }
 .overworld-container :is(.map-scenery,.map-surface:not(.map-screen-pins)) { will-change:transform; }
 /* Layer 4: fixed screen-space HUD, isolated from map transforms. */
-.overworld-container .map-fixed-hud { position:absolute; inset:0; z-index:20; pointer-events:none; transform:translateZ(0); }
+.overworld-container .map-fixed-hud { position:absolute; inset:0; z-index:20; pointer-events:none; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .hud-metrics.is-map-metrics { isolation:isolate; }
 .hud-metrics.is-map-metrics .hud-fps-badge { backdrop-filter:none; -webkit-backdrop-filter:none; background:#081728ed; }
@@ -259,12 +258,11 @@
 
 /* Touch devices project pins onto the viewport independently of the large map. */
 .overworld-container .map-surface.map-screen-pins {
-  will-change:auto; contain:layout style; overflow:hidden; transform:translateZ(0);
+  will-change:auto; contain:layout style; overflow:hidden;
 }
 .map-screen-pins #map-sparkles-layer { transform-origin:0 0; }
 .overworld-container .map-screen-pins :is(.map-world-hub,.map-node) {
   left:0!important; top:0!important; transform-origin:0 0;
-  backface-visibility:hidden; -webkit-backface-visibility:hidden;
   --pin-hover:1;
 }
 .overworld-container .map-screen-pins :is(.map-world-hub,.map-node):is(:hover,.active-hub,.selected) {
