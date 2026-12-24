@@ -170,6 +170,43 @@ it('bakes mipmapped accent sprites and fades them by projected CSS size without 
   atmosphere.dispose();
 });
 
+it('keeps Villamanta seeds and Carabanchel leaves stable, player-independent and banded across zoom',()=>{
+  const atmosphere=new WorldAtmosphere();
+  const camera=new THREE.PerspectiveCamera(60,2,.1,500);
+  const points=atmosphere.group.children[0] as THREE.Points;
+  const position=points.geometry.getAttribute('position');
+  const fade=points.geometry.getAttribute('weatherFade');
+  for(const world of [1,4] as const){
+    atmosphere.configure(artDirection(world,1),world);
+    atmosphere.setQuality('high');
+    const focusA=new THREE.Vector3(0,0,0);
+    const focusB=new THREE.Vector3(120,0,-80);
+    camera.position.set(0,18,24);
+    camera.lookAt(focusA);
+    camera.updateMatrixWorld();
+    atmosphere.update(.016,focusA,null,camera);
+    const posA=position.clone();
+    const fadeA=fade.clone();
+    // Moving player focus while keeping camera fixed preserves near-band coordinates.
+    atmosphere.update(0,focusB,null,camera);
+    const nearMatched=[];
+    for(let i=0;i<points.geometry.drawRange.count;i++){
+      if(((i*.279509+.23)%1)<.18&&fadeA.getX(i)>.2){
+        nearMatched.push(Math.hypot(position.getX(i)-posA.getX(i),position.getY(i)-posA.getY(i),position.getZ(i)-posA.getZ(i)));
+      }
+    }
+    expect(nearMatched.length).toBeGreaterThan(0);
+    expect(nearMatched.every(distance=>distance<1e-5)).toBe(true);
+    // Boundary fade stays continuous in [0, 1] and never flips to negative/NaN.
+    for(let i=0;i<points.geometry.drawRange.count;i++){
+      const alpha=fade.getX(i);
+      expect(alpha).toBeGreaterThanOrEqual(0);
+      expect(alpha).toBeLessThanOrEqual(1);
+    }
+  }
+  atmosphere.dispose();
+});
+
 it('keeps visible flakes anchored during a small camera translation at every quality',()=>{
   const atmosphere=new WorldAtmosphere();
   const camera=new THREE.PerspectiveCamera(60,2,.1,500);

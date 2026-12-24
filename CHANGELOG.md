@@ -4,6 +4,15 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## Beta 2.0.12 — 2026-12-23
+
+- Mapa dividido en capas explícitas (`media`, `depth`, `markers`, `hud`), con reconciliación DOM por `id` y repintado de nubes solo al cambiar su estado.
+- Deriva suave de las nubes restaurada como una única animación del compositor (mismo vaivén de 10 s que 2.0.11, un poco más amplio, con escala suave para cubrir los bordes y sin repintado), pausada al ocultar la pestaña y desactivada en calidad baja, mapa estático y movimiento reducido.
+- Acabado de «atlas grabado» en la capa de profundidad: grano fino de papel y tinta (textura estática 256×256, sin animación, filtros ni mezcla) más halación cálida y viñeta de tinta moduladas por `--map-dof`; queda sobre mapa y nubes y debajo de los marcadores, que siguen nítidos.
+- Cámara del mapa unificada en un único `requestAnimationFrame`, escrituras CSS mínimas, foco cálido desplazable y atmósfera por zoom sin desenfoque global sobre el vídeo.
+- Benchmark reproducible antes/después; mejoras en FPS, p95 y coste de estilo en las seis combinaciones de GPU, dispositivo y calidad.
+- Corregido el tratamiento de color del vídeo para conservar el rendimiento en GPU integrada.
+
 ## Beta 2.0.11 — 2026-12-22
 
 - Arreglos de la anterior versión.

@@ -222,7 +222,10 @@ QA de navegador, en una terminal separada:
 npm run qa:serve
 npm run qa:runtime
 npm run qa:ui
+node scripts/qa/benchmark-map.mjs --label=after
 ```
+
+`benchmark-map.mjs` mide el mapa real en Chrome con dos GPU, móvil táctil emulado y escritorio, calidades baja/media/alta y escrituras de capas/estilo; admite `--gpus`, `--qualities`, `--scenarios`, `--reps` y `--duration` para pasadas rápidas. Las capturas y JSON quedan en `reports/qa/`.
 
 El servidor QA utiliza `127.0.0.1:5178` y una caché separada de Vite. Los scripts actuales de captura automatizada esperan Chrome instalado en la ruta habitual de Windows; no constituyen una matriz automática de Safari/Android reales.
 

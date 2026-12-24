@@ -2,24 +2,43 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 import {pendingMapLevel} from '../src/ui/MapProgress';
 import {OverworldMap} from '../src/ui/OverworldMap';
 import {ProgressionManager} from '../src/progression/ProgressionManager';
+import {WORLDS} from '../src/levels/WorldDefinitions';
 afterEach(()=>{vi.unstubAllGlobals();vi.useRealTimers();});
 function harness(width=400,height=800){
  const viewport=Object.assign(new EventTarget(),{style:{cursor:''},clientWidth:width,clientHeight:height,getBoundingClientRect:()=>({left:10,top:20})}),win=Object.assign(new EventTarget(),{innerWidth:width,innerHeight:height});
  vi.stubGlobal('window',win);vi.stubGlobal('document',new EventTarget());
- let now=0,nextId=1;const frames=new Map<number,FrameRequestCallback>();
- vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{const id=nextId++;frames.set(id,f);return id;});
+ let now=0,nextId=1,rafRequests=0;const frames=new Map<number,FrameRequestCallback>();
+ vi.stubGlobal('requestAnimationFrame',(f:FrameRequestCallback)=>{const id=nextId++;rafRequests++;frames.set(id,f);return id;});
  vi.stubGlobal('cancelAnimationFrame',(id:number)=>{frames.delete(id);});
  const flush=(count=1,stepMs=16.67)=>{for(let i=0;i<count;i++){now+=stepMs;const pending=[...frames.values()];frames.clear();for(const f of pending)f(now);}};
  const map=Object.assign(Object.create(OverworldMap.prototype),{
-  mapCanvasWrapper:viewport,mapSurface:{style:{transform:'',setProperty(){}}},container:Object.assign(new EventTarget(),{querySelector:()=>null}),eventCleanup:new AbortController(),
+  mapCanvasWrapper:viewport,mapSurface:{style:{transform:'',setProperty(){}}},mapScenery:{style:{transform:''}},container:Object.assign(new EventTarget(),{querySelector:()=>null}),eventCleanup:new AbortController(),
   MAP_WIDTH:4128,MAP_HEIGHT:2304,zoom:.8,panX:-1000,panY:-500,targetZoom:.8,targetPanX:-1000,targetPanY:-500,
-  glideRafId:null,glideLastTime:0,glideTau:68,cameraRafId:null,panRafId:null,rafPending:false,
+  panRafId:null,frameMode:'none',glideActive:false,glideLastTime:0,glideTau:68,animStartTime:null,animFromX:0,animFromY:0,animFromZoom:.8,animDuration:500,
+  lastSceneryTransform:'',lastSurfaceTransform:'',lastSparklesTransform:'',lastFocusTransform:'',viewportRect:null,pins:[],
   isDragging:false,touchMode:'none',suppressMapTapUntil:0,isOverview:false,isDestroyed:false,
  });
  map.syncAmbientPlayback=()=>{};map.onWindowResize=()=>map.resizeMap();map.setupEvents();
  const touch=(target:EventTarget,type:string,points:number[][])=>{const event=new Event(type,{cancelable:true});Object.defineProperty(event,'touches',{value:points.map(([clientX,clientY])=>({clientX,clientY}))});target.dispatchEvent(event);return event;};
  const wheel=(target:EventTarget,deltaY:number,options:{deltaMode?:number;clientX?:number;clientY?:number;ctrlKey?:boolean}={})=>{const event=new Event('wheel',{cancelable:true});Object.defineProperties(event,{deltaY:{value:deltaY},deltaMode:{value:options.deltaMode??0},clientX:{value:options.clientX??210},clientY:{value:options.clientY??320},ctrlKey:{value:options.ctrlKey??false}});target.dispatchEvent(event);return event;};
- return {map,viewport,win,touch,wheel,frames,flush};
+ return {map,viewport,win,touch,wheel,frames,flush,rafRequests:()=>rafRequests};
+}
+function fakeMapDom(){
+ class FakeElement extends EventTarget{
+  id='';className='';tabIndex=-1;dataset:Record<string,string>={};children:FakeElement[]=[];parent:null|FakeElement=null;
+  style:Record<string,unknown>={setProperty(){}};
+  constructor(public readonly tag='div'){super();}
+  set innerHTML(_value:string){}
+  setAttribute(){}
+  querySelector(){return null;}
+  appendChild(child:FakeElement){child.remove();child.parent=this;this.children.push(child);return child;}
+  prepend(child:FakeElement){child.remove();child.parent=this;this.children.unshift(child);}
+  insertBefore(child:FakeElement,before:FakeElement|null){child.remove();child.parent=this;const at=before?this.children.indexOf(before):-1;if(at<0)this.children.push(child);else this.children.splice(at,0,child);return child;}
+  remove(){if(this.parent){this.parent.children=this.parent.children.filter(child=>child!==this);this.parent=null;}}
+ }
+ vi.stubGlobal('HTMLElement',FakeElement);
+ vi.stubGlobal('document',{createElement:()=>new FakeElement()});
+ return {FakeElement,layer:new FakeElement()};
 }
 describe('map progress and mobile zoom',()=>{
  it.each([false,true])('updates atmosphere only when its zoom step changes (screen pins: %s)',screenPins=>{
@@ -225,14 +244,113 @@ describe('map progress and mobile zoom',()=>{
  it('removes the window gesture handlers when the map is destroyed',()=>{
   const {map,viewport,win,touch}=harness();touch(viewport,'touchstart',[[150,300],[250,300]]);map.eventCleanup.abort();const z=map.zoom;touch(win,'touchmove',[[100,300],[300,300]]);expect(map.zoom).toBe(z);
  });
+ it('coalesces rapid wheel bursts into one pending camera frame with the latest target',()=>{
+  const {map,viewport,wheel,frames,flush,rafRequests}=harness();
+  for(let i=0;i<12;i++)wheel(viewport,-25);
+  expect(rafRequests()).toBe(1);expect(frames.size).toBe(1);
+  expect(map.targetZoom).toBeCloseTo(.8*Math.exp(12*25*.0012),8);
+  flush(1);expect(rafRequests()).toBe(2);
+  flush(80);expect(map.zoom).toBeCloseTo(map.targetZoom,6);expect(frames.size).toBe(0);
+  map.eventCleanup.abort();
+ });
+ it('writes the focus light only when the camera or selected world changes',()=>{
+  const {map}=harness();let writes=0,value='';
+  Object.assign(map,{zoom:.8,panX:-1000,panY:-500,focusMapX:50,focusMapY:50,
+    focusLight:{style:{get transform(){return value;},set transform(next:string){writes++;value=next;}}}});
+  map.applyTransform();
+  expect(writes).toBe(1);expect(value).toBe('translate(651px, 422px) scale(0.96)');
+  map.applyTransform();expect(writes).toBe(1);
+  map.setFocusTarget(60,40);
+  expect(writes).toBe(2);expect(value).toBe('translate(981px, 237px) scale(0.96)');
+  map.setFocusTarget(60,40);expect(writes).toBe(2);
+  map.applyTransform();expect(writes).toBe(2);
+  map.eventCleanup.abort();
+ });
+ it('writes only changed screen-pin transforms and hides offscreen pins once',()=>{
+  const {map}=harness();const writes:{pin:number;property:string;value:string}[]=[];
+  const makePin=(pin:number,x:number,y:number)=>{let translate='',scale='';return {x,y,el:{style:{
+    get translate(){return translate;},set translate(next:string){translate=next;writes.push({pin,property:'translate',value:next});},
+    get scale(){return scale;},set scale(next:string){scale=next;writes.push({pin,property:'scale',value:next});},
+  }}};};
+  const sparkles={childElementCount:1,style:{transform:''}};
+  Object.assign(map,{screenPins:true,viewportWidth:400,viewportHeight:800,zoom:.8,panX:100,panY:100,
+    pins:[makePin(0,0,0),makePin(1,5000,3000)],sparklesLayer:sparkles});
+  map.applyTransform();
+  expect(writes).toEqual([
+    {pin:0,property:'translate',value:'100px 100px'},{pin:0,property:'scale',value:'0.9'},
+    {pin:1,property:'translate',value:'-500px -500px'},
+  ]);
+  expect(sparkles.style.transform).toBe('translate(100px, 100px) scale(0.8)');
+  const afterFirst=writes.length;
+  map.applyTransform();expect(writes).toHaveLength(afterFirst);
+  map.panX=101;map.applyTransform();
+  expect(writes.slice(afterFirst)).toEqual([{pin:0,property:'translate',value:'101px 100px'}]);
+  map.eventCleanup.abort();
+ });
+ it('does not repaint the cloud blanket while its state key is unchanged',()=>{
+  const clearRect=vi.fn(),add=vi.fn();
+  const map=Object.assign(Object.create(OverworldMap.prototype),{
+    MAP_WIDTH:4128,MAP_HEIGHT:2304,cloudRenderKey:'',cloudsCtx:{clearRect},cloudsCanvas:{classList:{add}},
+    progression:{isAllUnlocked:()=>true},
+  });
+  map.renderClouds();map.renderClouds();map.renderClouds();
+  expect(add).toHaveBeenCalledTimes(3);
+  expect(clearRect).toHaveBeenCalledTimes(1);expect(clearRect).toHaveBeenCalledWith(0,0,2064,1152);
+ });
+ it('reconciles hubs and levels in place instead of rebuilding their DOM',()=>{
+  const {FakeElement,layer}=fakeMapDom();void layer;
+  const hubLayer=new FakeElement(),levelLayer=new FakeElement();
+  let completed=false,levelCompleted=false;
+  const map=Object.assign(Object.create(OverworldMap.prototype),{
+    worldHubsLayer:hubLayer,levelNodesLayer:levelLayer,activeWorldId:1,screenPins:false,
+    progression:{isAllUnlocked:()=>true,getSeenNodes:()=>[],isWorldUnlocked:()=>true,isWorldCompleted:()=>completed,
+      isLevelUnlocked:()=>true,isLevelCompleted:()=>levelCompleted},
+    syncScreenPins:vi.fn(),applyTransform:vi.fn(),renderClouds:vi.fn(),
+  });
+  map.renderWorldHubs();
+  const hubs=[...hubLayer.children];
+  expect(hubs).toHaveLength(WORLDS.length);expect(hubs[0].className).not.toContain('completed');
+  completed=true;map.renderWorldHubs();
+  expect(hubLayer.children).toHaveLength(WORLDS.length);expect(hubLayer.children[0]).toBe(hubs[0]);
+  expect(hubs[0].className).toContain('completed');
+  map.renderWorldLevels();
+  const levels=[...levelLayer.children];expect(levels.length).toBeGreaterThan(0);
+  expect(levels[0].className).not.toContain('completed');
+  const before=levels.length;levelCompleted=true;map.renderWorldLevels();
+  expect(levelLayer.children).toHaveLength(before);expect(levelLayer.children[0]).toBe(levels[0]);
+  expect(levels[0].className).toContain('completed');expect(map.renderClouds).toHaveBeenCalledTimes(2);
+ });
  it('restores hit-testing to the overworld map without exposing decorative layers',async()=>{
   const {readFileSync}=await import('node:fs');
   const main=readFileSync('src/styles/main.css','utf8');
   const map=readFileSync('src/styles/world-map.css','utf8');
+  const mapSource=readFileSync('src/ui/OverworldMap.ts','utf8');
   expect(/\.ui-root\s*\{[^}]*\}/s.exec(main)?.[0]).toMatch(/pointer-events:\s*none/);
   expect(/\.overworld-container\s*\{[^}]*\}/s.exec(map)?.[0]).toMatch(/pointer-events:\s*auto/);
   expect(map).toMatch(/\.map-video-cinema-overlay\s*\{[^}]*pointer-events:\s*none/s);
   expect(map).toMatch(/\.map-scenery\s*\{[^}]*pointer-events:\s*none/s);
   expect(map).toMatch(/\.map-distant-birds\s*\{[^}]*pointer-events:\s*none/s);
+  expect(map).toMatch(/\.map-fixed-hud\s*\{[^}]*pointer-events:\s*none/s);
+  expect(map).toMatch(/\.map-bg-video\s*\{[^}]*filter:\s*saturate/s);
+  expect(map).not.toMatch(/backdrop-filter:\s*blur|map-clouds-breathe|crown-bounce|hub-pulse-anim|translate3d/);
+  expect(map).toMatch(/\.map-clouds-canvas\s*\{[^}]*animation:\s*map-clouds-drift\s+10s\s+ease-in-out\s+infinite;/s);
+  expect(map).toMatch(/@keyframes map-clouds-drift\s*\{\s*0%, 100% \{ transform: translate\(-10px, 4px\) scale\(1\.016\); \}\s*50% \{ transform: translate\(10px, -4px\) scale\(1\.032\); \}\s*\}/);
+  expect(map).toMatch(/\.map-ambient-paused \.map-clouds-canvas\s*\{\s*animation-play-state:\s*paused;\s*\}/);
+  expect(map).toMatch(/\.map-ambient-static \.map-clouds-canvas\s*\{\s*animation:\s*none;\s*transform:\s*none;\s*\}/);
+  expect(/@keyframes map-clouds-drift\s*\{[\s\S]*?\n\}/.exec(map)?.[0]).not.toMatch(/filter|opacity/);
+  const mapBase=main.slice(main.indexOf('INTERACTIVE OVERWORLD MAP'),main.indexOf('Editor dialogs stay'));
+  expect(mapBase).not.toMatch(/backdrop-filter\s*:|filter\s*:|will-change\s*:|translate3d|translateZ|drop-shadow|\binfinite\b/);
+  expect(mapSource).toContain('data-map-layer="media"');
+  expect(mapSource).toContain('data-map-layer="depth"');
+  expect(mapSource).toContain('data-map-layer="markers"');
+  expect(mapSource).toContain('data-map-layer="hud"');
+  expect(mapSource).toContain('class="map-atlas-grain"');
+  const grain=/\.map-atlas-grain\s*\{([^}]*)\}/s.exec(map)?.[1]??'';
+  expect(grain).toMatch(/background:\s*url\("\/assets\/maps\/atlas-engraving-grain\.webp"\)\s+0 0\s*\/\s*256px 256px repeat/);
+  expect(grain).toMatch(/opacity:\s*calc\(\.12 \+ \.14 \* var\(--map-dof, 0\)\)/);
+  expect(grain).not.toMatch(/animation|filter|mix-blend-mode/);
+  expect(map).not.toMatch(/mix-blend-mode/);
+  expect(map).toMatch(/\.map-focus-light\s*\{[^}]*radial-gradient\(circle at center/s);
+  expect(map).toMatch(/\.map-video-cinema-overlay::after\s*\{[^}]*opacity:\s*calc\(\.30 \+ \.44 \* var\(--map-dof, 0\)\)/s);
  });
 });

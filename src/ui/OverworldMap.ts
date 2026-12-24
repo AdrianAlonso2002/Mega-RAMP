@@ -71,10 +71,22 @@ export class OverworldMap {
   private activeAnimCutout: { x: number; y: number; r: number } | null = null;
   private isDestroyed = false;
 
-  private rafPending = false;
+  // Camera renders through one rAF: input events only update the latest target
+  // or direct pan state; DOM writes happen once per frame.
   private panRafId: number | null = null;
-  private cameraRafId: number | null = null;
+  private frameMode: "none" | "drag" | "glide" | "animate" = "none";
+  private glideActive = false;
+  private animStartTime: number | null = null;
+  private animFromX = 0;
+  private animFromY = 0;
+  private animFromZoom = 0;
+  private animDuration = 500;
   private unlockAnimRafId: number | null = null;
+  private viewportRect: { left: number; top: number } | null = null;
+  private lastSceneryTransform = "";
+  private lastSurfaceTransform = "";
+  private lastSparklesTransform = "";
+  private lastFocusTransform = "";
 
   private activeWorldId = 1;
   private selectedLevelNode: MapLevelNode | null = null;
@@ -94,7 +106,6 @@ export class OverworldMap {
   private targetPanX = 0;
   private targetPanY = 0;
   private targetZoom = 0.55;
-  private glideRafId: number | null = null;
   private glideLastTime = 0;
   private glideTau = WHEEL_GLIDE_TAU_MS;
   private viewportWidth = 0;
@@ -102,9 +113,13 @@ export class OverworldMap {
   private markerScale?: number;
   private readonly screenPins:boolean;
   private readonly mapAtmosphere: HTMLElement | null;
+  private readonly focusLight: HTMLElement | null;
+  private focusMapX = 50;
+  private focusMapY = 50;
   private atmosphereZoom?: number;
   private atmosphereStep?: number;
-  private readonly pins:{el:HTMLElement;x:number;y:number}[]=[];
+  private cloudRenderKey = "";
+  private readonly pins:{el:HTMLElement;x:number;y:number;lastTranslate?:string;lastScale?:string;hidden?:boolean;nextTranslate?:string;nextScale?:string;nextHidden?:boolean}[]=[];
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
   private suppressMapTapUntil = 0;
@@ -122,13 +137,16 @@ export class OverworldMap {
   ) {
     const pending = pendingMapLevel(this.progression);
     this.activeWorldId = pending?.world ?? (this.state.selectedWorld || 1);
+    this.focusMapX = 50;
+    this.focusMapY = 50;
 
     this.container = document.createElement("div");
     this.container.className = "overworld-container";
 
     this.container.innerHTML = `
       <div class="map-viewport" id="map-viewport">
-        <div class="map-scenery" id="map-scenery" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
+        <!-- Layer 1: original map media and ambient decor. -->
+        <div class="map-scenery" id="map-scenery" data-map-layer="media" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
           <!-- Static Background Image (displayed when animated video loop is toggled off) -->
           <img
             id="map-bg-image"
@@ -155,44 +173,52 @@ export class OverworldMap {
           
           <canvas class="map-clouds-canvas" id="map-clouds-canvas" width="2064" height="1152" style="width: 4128px; height: 2304px;"></canvas>
         </div>
-          <!-- Cinematic vignette covers the scenery and clouds, below the interactive markers. -->
-          <div class="map-video-cinema-overlay" id="map-video-cinema-overlay" aria-hidden="true"></div>
 
-        <div class="map-surface" id="map-surface" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
-          <!-- Layer 1: World Hub Pins across the continent -->
+        <!-- Layer 2: precomputed depth, focus lighting and atmospheric colour grade. -->
+        <div class="map-video-cinema-overlay" id="map-video-cinema-overlay" data-map-layer="depth" aria-hidden="true">
+          <div class="map-atlas-grain" aria-hidden="true"></div>
+          <div class="map-focus-light" id="map-focus-light" aria-hidden="true"></div>
+        </div>
+
+        <!-- Layer 3: worlds, levels and temporary sparkles, always above the grade and never blurred. -->
+        <div class="map-surface" id="map-surface" data-map-layer="markers" style="width: ${this.MAP_WIDTH}px; height: ${this.MAP_HEIGHT}px;">
+          <!-- World Hub Pins across the continent -->
           <div class="map-world-hubs-layer" id="map-world-hubs-layer"></div>
 
-          <!-- Layer 2: 4 Landmark Levels of the active expanded World -->
+          <!-- 4 Landmark Levels of the active expanded World -->
           <div class="map-level-nodes-layer" id="map-level-nodes-layer"></div>
 
-          <!-- Layer 4: Particle sparkles celebration layer -->
+          <!-- Particle sparkles celebration layer -->
           <div class="map-sparkles-layer" id="map-sparkles-layer"></div>
         </div>
       </div>
 
-      <!-- Floating Controls Top Left -->
-      <div class="map-controls-hud">
-        <button class="btn-map-hud" id="btn-map-back" title="Volver al Menú Principal">
-          ${mapIcon("back")}<span>Menú</span>
-        </button>
-      </div>
-
-      <!-- Floating World Breadcrumb Top Center -->
-      <div class="map-breadcrumb-badge" id="map-breadcrumb-badge" aria-hidden="true">
-        <span class="breadcrumb-icon" id="breadcrumb-icon">🏘️</span>
-        <div class="breadcrumb-text">
-          <span class="breadcrumb-title" id="breadcrumb-title">Villamanta</span>
-          <span class="breadcrumb-sub" id="breadcrumb-sub">Selecciona uno de los 4 niveles</span>
+      <!-- Layer 4: fixed screen-space HUD, isolated from map transforms. -->
+      <div class="map-fixed-hud" data-map-layer="hud">
+        <!-- Floating Controls Top Left -->
+        <div class="map-controls-hud">
+          <button class="btn-map-hud" id="btn-map-back" title="Volver al Menú Principal">
+            ${mapIcon("back")}<span>Menú</span>
+          </button>
         </div>
-      </div>
 
-      <!-- Right Detail Sidebar Panel -->
-      <aside class="map-detail-sidebar" id="map-detail-sidebar">
-        <button class="btn-close-sidebar" id="btn-close-sidebar" title="Cerrar panel">✕</button>
-        <div class="sidebar-content" id="sidebar-content">
-          <!-- Populated dynamically upon selecting a level -->
+        <!-- Floating World Breadcrumb Top Center -->
+        <div class="map-breadcrumb-badge" id="map-breadcrumb-badge" aria-hidden="true">
+          <span class="breadcrumb-icon" id="breadcrumb-icon">🏘️</span>
+          <div class="breadcrumb-text">
+            <span class="breadcrumb-title" id="breadcrumb-title">Villamanta</span>
+            <span class="breadcrumb-sub" id="breadcrumb-sub">Selecciona uno de los 4 niveles</span>
+          </div>
         </div>
-      </aside>
+
+        <!-- Right Detail Sidebar Panel -->
+        <aside class="map-detail-sidebar" id="map-detail-sidebar">
+          <button class="btn-close-sidebar" id="btn-close-sidebar" title="Cerrar panel">✕</button>
+          <div class="sidebar-content" id="sidebar-content">
+            <!-- Populated dynamically upon selecting a level -->
+          </div>
+        </aside>
+      </div>
     `;
 
     this.root.appendChild(this.container);
@@ -211,6 +237,7 @@ export class OverworldMap {
     this.mapSurface = this.container.querySelector("#map-surface")!;
     this.mapScenery = this.container.querySelector("#map-scenery")!;
     this.mapAtmosphere = this.container.querySelector("#map-video-cinema-overlay");
+    this.focusLight = this.container.querySelector("#map-focus-light");
     this.worldHubsLayer = this.container.querySelector("#map-world-hubs-layer")!;
     this.levelNodesLayer = this.container.querySelector("#map-level-nodes-layer")!;
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
@@ -304,6 +331,7 @@ export class OverworldMap {
       const previousMode=this.touchMode;
       if(touches.length>=2){
         const rect=this.mapCanvasWrapper.getBoundingClientRect();touchLeft=rect.left;touchTop=rect.top;
+        this.viewportRect={left:rect.left,top:rect.top};
         const a=touches[0],b=touches[1];lastX=(a.clientX+b.clientX)/2;lastY=(a.clientY+b.clientY)/2;
         lastDistance=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));this.touchMode='pinch';
         this.suppressMapTapUntil=performance.now()+400;
@@ -350,25 +378,27 @@ export class OverworldMap {
       if(this.touchMode==='pinch')this.suppressMapTapUntil=performance.now()+400;
       rebaseTouch(e.touches);
       if(e.touches.length===0){
-        if(this.glideRafId===null){this.clampPan();this.syncCameraTargets();}
+        if(!this.glideActive){this.clampPan();this.syncCameraTargets();this.applyTransform();}
         else this.clampCameraTarget();
       }
     },{signal:this.eventCleanup.signal});
     window.addEventListener('touchcancel',()=>{
       this.touchMode='none';this.isDragging=false;this.suppressMapTapUntil=performance.now()+400;
-      this.stopCameraGlide();
+      this.stopCameraAnimation();
       this.clampPan();
       this.syncCameraTargets();
+      this.applyTransform();
     },{signal:this.eventCleanup.signal});
     window.addEventListener('blur',()=>{
-      const hadGesture=this.isDragging||this.touchMode!=='none'||this.glideRafId!==null;
+      const hadGesture=this.isDragging||this.touchMode!=='none'||this.glideActive;
       const wasDragging=this.isDragging;
       this.touchMode='none';this.isDragging=false;
       if(wasDragging)this.mapCanvasWrapper.style.cursor='grab';
       if(hadGesture){
-        this.stopCameraGlide();
+        this.stopCameraAnimation();
         this.clampPan();
         this.syncCameraTargets();
+        this.applyTransform();
       }
     },{signal:this.eventCleanup.signal});
 
@@ -381,12 +411,11 @@ export class OverworldMap {
         const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? (this.viewportHeight || window.innerHeight) : 1;
         const rawDelta = e.deltaY * unit;
         if (!Number.isFinite(rawDelta) || rawDelta === 0) return;
-        const flightActive = this.cameraRafId !== null;
-        const glideActive = this.glideRafId !== null;
-        if (flightActive) {
+        const mode=this.frameMode ?? "none";
+        if (mode === "animate" || mode === "drag") {
           this.stopCameraAnimation();
           this.syncCameraTargets();
-        } else if (!glideActive) {
+        } else if (!this.glideActive) {
           this.syncCameraTargets();
         }
         const maxStep = e.ctrlKey ? 80 : 300;
@@ -396,9 +425,10 @@ export class OverworldMap {
         const previousZoom = this.targetZoom;
         const newZoom = Math.max(minZ, Math.min(MAP_MAX_ZOOM, previousZoom * Math.exp(-delta * sensitivity)));
         if (newZoom === previousZoom) return;
-        const rect = this.mapCanvasWrapper.getBoundingClientRect();
-        const mouseX = e.clientX - rect.left;
-        const mouseY = e.clientY - rect.top;
+        // Viewport origin is cached until resize: no layout read in the gesture loop.
+        const origin = this.viewportOrigin();
+        const mouseX = e.clientX - origin.left;
+        const mouseY = e.clientY - origin.top;
         const factor = newZoom / previousZoom;
         this.targetPanX = mouseX - (mouseX - this.targetPanX) * factor;
         this.targetPanY = mouseY - (mouseY - this.targetPanY) * factor;
@@ -475,17 +505,58 @@ export class OverworldMap {
     this.syncCameraTargets();
   }
 
+  /** Queues one camera frame; repeated input in the same frame only updates state. */
   private requestPanUpdate(): void {
-    if (this.rafPending) return;
-    this.rafPending = true;
-    this.panRafId = requestAnimationFrame(() => {
-      this.panRafId = null;
-      if(this.isDestroyed)return;
-      this.clampPan();
-      this.applyTransform();
-      this.rafPending = false;
-    });
-  };
+    this.scheduleCameraFrame("drag");
+  }
+
+  private scheduleCameraFrame(mode: "drag" | "glide" | "animate"): void {
+    const current = this.frameMode ?? "none";
+    if (mode === "animate" || (mode === "glide" && current !== "animate")) this.frameMode = mode;
+    else if (current === "none") this.frameMode = mode;
+    if (this.panRafId != null) return;
+    this.panRafId = requestAnimationFrame(timestamp => this.stepCameraFrame(timestamp));
+  }
+
+  private stepCameraFrame(timestamp: number): void {
+    this.panRafId = null;
+    if (this.isDestroyed) {
+      this.frameMode = "none";
+      this.glideActive = false;
+      return;
+    }
+    const mode = this.frameMode ?? "none";
+    if (mode === "animate") {
+      this.stepCameraAnimation(Number.isFinite(timestamp) ? timestamp : (typeof performance !== 'undefined' ? performance.now() : 0));
+      return;
+    }
+    if (mode === "glide" || this.glideActive) {
+      this.stepCameraGlide(Number.isFinite(timestamp) ? timestamp : (typeof performance !== 'undefined' ? performance.now() : 0));
+      return;
+    }
+    this.frameMode = "none";
+    this.clampPan();
+    this.applyTransform();
+  }
+
+  private stepCameraGlide(now: number): void {
+    const dt = this.glideLastTime > 0 ? Math.min(64, Math.max(1, now - this.glideLastTime)) : 16.67;
+    this.glideLastTime = now;
+    const alpha = 1 - Math.exp(-dt / this.glideTau);
+    this.zoom += (this.targetZoom - this.zoom) * alpha;
+    this.panX += (this.targetPanX - this.panX) * alpha;
+    this.panY += (this.targetPanY - this.panY) * alpha;
+    this.clampPan();
+    const settled = Math.abs(this.targetZoom - this.zoom) < 0.0005
+      && Math.abs(this.targetPanX - this.panX) < 0.05
+      && Math.abs(this.targetPanY - this.panY) < 0.05;
+    if (settled) {
+      this.settleCameraTarget();
+      return;
+    }
+    this.applyTransform();
+    this.scheduleCameraFrame("glide");
+  }
 
   private getMinZoom(): number {
     const vpW = this.viewportWidth || this.mapCanvasWrapper?.clientWidth || window.innerWidth;
@@ -536,37 +607,20 @@ export class OverworldMap {
       this.settleCameraTarget();
       return;
     }
-    if (this.glideRafId !== null) return;
+    const alreadyGliding = this.glideActive && this.panRafId != null;
+    this.glideActive = true;
+    if (alreadyGliding) {
+      if ((this.frameMode ?? "none") !== "animate") this.frameMode = "glide";
+      return;
+    }
     this.glideLastTime = 0;
-    const step = (timestamp: number) => {
-      this.glideRafId = null;
-      if (this.isDestroyed) return;
-      const now = Number.isFinite(timestamp)
-        ? timestamp
-        : (typeof performance !== 'undefined' ? performance.now() : 0);
-      const dt = this.glideLastTime > 0 ? Math.min(64, Math.max(1, now - this.glideLastTime)) : 16.67;
-      this.glideLastTime = now;
-      const alpha = 1 - Math.exp(-dt / this.glideTau);
-      this.zoom += (this.targetZoom - this.zoom) * alpha;
-      this.panX += (this.targetPanX - this.panX) * alpha;
-      this.panY += (this.targetPanY - this.panY) * alpha;
-      this.clampPan();
-      this.applyTransform();
-      const settled = Math.abs(this.targetZoom - this.zoom) < 0.0005
-        && Math.abs(this.targetPanX - this.panX) < 0.05
-        && Math.abs(this.targetPanY - this.panY) < 0.05;
-      if (settled) {
-        this.settleCameraTarget();
-        return;
-      }
-      this.glideRafId = requestAnimationFrame(step);
-    };
-    this.glideRafId = requestAnimationFrame(step);
+    this.frameMode = "glide";
+    this.scheduleCameraFrame("glide");
   }
 
   /** Commits the current target immediately (reduced motion, gesture hand-off). */
   private settleCameraTarget(): void {
-    this.stopCameraGlide();
+    this.stopCameraAnimation();
     this.clampCameraTarget();
     this.zoom = this.targetZoom;
     this.panX = this.targetPanX;
@@ -576,10 +630,13 @@ export class OverworldMap {
     this.syncCameraTargets();
   }
 
-  private stopCameraGlide(): void {
-    if (this.glideRafId !== null) cancelAnimationFrame(this.glideRafId);
-    this.glideRafId = null;
+  private stopCameraAnimation(): void {
+    if (this.panRafId != null) cancelAnimationFrame(this.panRafId);
+    this.panRafId = null;
+    this.frameMode = "none";
+    this.glideActive = false;
     this.glideLastTime = 0;
+    this.animStartTime = null;
   }
 
   private applyTransform(): void {
@@ -593,44 +650,126 @@ export class OverworldMap {
         atmosphere.style.setProperty("--map-dof", String(step / 20));
       }
     }
-    const transform = `translate3d(${this.panX}px, ${this.panY}px, 0) scale(${this.zoom})`;
-    if (this.mapScenery && this.mapScenery.style.transform !== transform) this.mapScenery.style.transform = transform;
+
+    // Calculate every value before touching DOM styles: no interleaved reads.
+    const transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
     const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));
-    if(this.screenPins){
-      // Keep the interactive layer viewport-sized. Positions are calculated
-      // from the same camera as the scenery, without any DOM measurements.
-      if(this.sparklesLayer.childElementCount)this.sparklesLayer.style.transform=transform;
+    const focusTransform = this.computeFocusTransform();
+    const markerScale = !this.screenPins && scale !== this.markerScale ? scale : null;
+    let pinSizeText = "";
+    if (this.screenPins) {
       const ratio=window.devicePixelRatio||1;
       const size=Math.round(scale*this.zoom*10000)/10000;
-      for(const pin of this.pins){
+      pinSizeText=String(size);
+      for(const pin of this.pins??[]){
         const x=Math.round((this.panX+pin.x*this.zoom)*ratio)/ratio;
         const y=Math.round((this.panY+pin.y*this.zoom)*ratio)/ratio;
-        const style=pin.el.style;
         const outside=x < -200||y < -140||x>this.viewportWidth+200||y>this.viewportHeight+140;
-        if(outside){
-          if(style.translate!=='-500px -500px')style.translate='-500px -500px';
-          continue;
+        pin.nextHidden=outside;
+        pin.nextTranslate=outside?'-500px -500px':`${x}px ${y}px`;
+        pin.nextScale=pinSizeText;
+      }
+    }
+
+    // Commit once per frame, writing only declarations whose value changed.
+    this.writeFocusLight(focusTransform);
+    if (this.mapScenery && this.lastSceneryTransform !== transform) {
+      this.lastSceneryTransform = transform;
+      this.mapScenery.style.transform = transform;
+    }
+    if(this.screenPins){
+      // Keep the interactive layer viewport-sized. Positions come from the
+      // same camera as the scenery, without DOM measurements.
+      if(this.sparklesLayer?.childElementCount && this.lastSparklesTransform !== transform){
+        this.lastSparklesTransform = transform;
+        this.sparklesLayer.style.transform=transform;
+      }
+      for(const pin of this.pins??[]){
+        const style=pin.el.style;
+        if(pin.lastTranslate!==pin.nextTranslate){
+          pin.lastTranslate=pin.nextTranslate;
+          style.translate=pin.nextTranslate!;
         }
-        style.translate=`${x}px ${y}px`;
-        if(style.scale!==String(size))style.scale=String(size);
+        if(!pin.nextHidden && pin.lastScale!==pin.nextScale){
+          pin.lastScale=pin.nextScale;
+          style.scale=pin.nextScale!;
+        }
+        pin.hidden=pin.nextHidden;
       }
       return;
     }
-    if (this.mapSurface.style.transform !== transform) this.mapSurface.style.transform = transform;
+    if (this.mapSurface && this.lastSurfaceTransform !== transform) {
+      this.lastSurfaceTransform = transform;
+      this.mapSurface.style.transform = transform;
+    }
     // At low zoom this stays capped: do not invalidate every descendant each frame.
-    if(scale!==this.markerScale){this.markerScale=scale;this.mapSurface.style.setProperty("--map-marker-scale",String(scale));}
-
+    if(markerScale!==null && this.mapSurface){this.markerScale=markerScale;this.mapSurface.style.setProperty("--map-marker-scale",String(markerScale));}
   }
+
+  /** Moves the warm protagonist light with the selected world, never the sharp markers. */
+  private updateFocusLight(): void {
+    this.writeFocusLight(this.computeFocusTransform());
+  }
+
+  private computeFocusTransform(): string | null {
+    if(!this.focusLight)return null;
+    const x=Math.round(this.panX + (this.focusMapX / 100) * this.MAP_WIDTH * this.zoom);
+    const y=Math.round(this.panY + (this.focusMapY / 100) * this.MAP_HEIGHT * this.zoom);
+    const depth=Math.max(0,Math.min(1,(this.zoom-.55)/(MAP_MAX_ZOOM-.55)));
+    const lightScale=(0.92+0.18*depth).toFixed(2);
+    return `translate(${x}px, ${y}px) scale(${lightScale})`;
+  }
+
+  private writeFocusLight(transform: string | null): void {
+    if(!this.focusLight||!transform||this.lastFocusTransform===transform)return;
+    this.lastFocusTransform=transform;
+    this.focusLight.style.transform=transform;
+  }
+
+  private setFocusTarget(mapX: number, mapY: number): void {
+    if(this.focusMapX===mapX&&this.focusMapY===mapY)return;
+    this.focusMapX=mapX;
+    this.focusMapY=mapY;
+    this.updateFocusLight();
+  }
+
+  private syncScreenPins(): void {
+    if(!this.screenPins)return;
+    this.pins.length=0;
+    for(const el of this.mapSurface.querySelectorAll<HTMLElement>('.map-world-hub,.map-node')){
+      const x=Number(el.dataset.mapX),y=Number(el.dataset.mapY);
+      if(Number.isFinite(x)&&Number.isFinite(y)){
+        this.pins.push({el,x:x*this.MAP_WIDTH/100,y:y*this.MAP_HEIGHT/100});
+      }
+    }
+    this.applyTransform();
+  }
+
+  /** Viewport origin is cached until resize, avoiding layout reads during wheel input. */
+  private viewportOrigin(): { left: number; top: number } {
+    if (!this.viewportRect) {
+      const rect = this.mapCanvasWrapper.getBoundingClientRect();
+      this.viewportRect = {left: rect.left, top: rect.top};
+    }
+    return this.viewportRect;
+  }
+
   private measureViewport():void {
     this.viewportWidth=this.mapCanvasWrapper.clientWidth||window.innerWidth;
     this.viewportHeight=this.mapCanvasWrapper.clientHeight||window.innerHeight;
+    this.viewportRect=null;
   }
 
   // --- World Hubs Rendering ---
   private renderWorldHubs(): void {
-    this.worldHubsLayer.innerHTML = "";
     const isAllUnlocked = this.progression.isAllUnlocked();
     const seenNodes = this.progression.getSeenNodes();
+    const existing = new Map<string, HTMLElement>();
+    for(const child of Array.from(this.worldHubsLayer.children)){
+      if(child instanceof HTMLElement && child.id) existing.set(child.id, child);
+    }
+    const keep = new Set<string>();
+    let pinsDirty = false;
 
     WORLDS.forEach(wDef => {
       const isUnlocked = isAllUnlocked || this.progression.isWorldUnlocked(wDef.id);
@@ -642,65 +781,89 @@ export class OverworldMap {
       const isCompleted = this.progression.isWorldCompleted(wDef.id);
       const isCurrentActive = wDef.id === this.activeWorldId;
       const isSeen = isAllUnlocked || seenNodes.includes(`w${wDef.id}`);
+      const id = `hub-w${wDef.id}`;
+      keep.add(id);
 
-      const el = document.createElement("div");
-      el.className = `map-world-hub unlocked ${isCompleted ? "completed" : ""} ${isCurrentActive ? "active-hub" : ""}`;
-      el.id = `hub-w${wDef.id}`;
-      el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
-      el.setAttribute("role", "button");
-      el.tabIndex = isSeen ? 0 : -1;
-      el.setAttribute("aria-label", `Explorar ${wDef.name}`);
-      el.addEventListener("keydown", e => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          AudioManager.getInstance().playCollect();
-          this.expandWorld(wDef.id, true);
-        }
-      });
-      el.style.left = `${wDef.mapX ?? 50}%`;
-      el.style.top = `${wDef.mapY ?? 50}%`;
-      if (!isSeen) {
-        el.style.opacity = "0";
-        el.style.pointerEvents = "none";
+      let el = existing.get(id);
+      if (!el) {
+        el = document.createElement("div");
+        el.id = id;
+        el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
+        el.setAttribute("role", "button");
+        el.dataset.mapX = String(wDef.mapX ?? 50);
+        el.dataset.mapY = String(wDef.mapY ?? 50);
+        el.style.left = `${wDef.mapX ?? 50}%`;
+        el.style.top = `${wDef.mapY ?? 50}%`;
+        el.innerHTML = `
+          <div class="hub-pin-pulse"></div>
+          <div class="hub-pin-emblem" style="--map-world-color: ${worldMapColor(wDef.id)};">
+            <span class="hub-icon">${worldMapIcon(wDef.id)}</span>
+          </div>
+          <div class="hub-label">
+            <span class="hub-label-text">${wDef.name}</span>
+          </div>
+        `;
+
+        let downX = 0;
+        let downY = 0;
+        let isPointerDown = false;
+
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            AudioManager.getInstance().playCollect();
+            this.expandWorld(wDef.id, true);
+          }
+        });
+        el.addEventListener("pointerdown", e => {
+          downX = e.clientX;
+          downY = e.clientY;
+          isPointerDown = true;
+        });
+        el.addEventListener("pointerup", e => {
+          if (!isPointerDown) return;
+          isPointerDown = false;
+          const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+          if (dist < 12 && performance.now() >= this.suppressMapTapUntil) {
+            AudioManager.getInstance().playCollect();
+            this.expandWorld(wDef.id, true);
+          }
+        });
+        el.addEventListener("click", e => {
+          e.stopPropagation();
+        });
+
+        this.worldHubsLayer.appendChild(el);
+        pinsDirty = true;
       }
 
-      el.innerHTML = `
-        <div class="hub-pin-pulse"></div>
-        <div class="hub-pin-emblem" style="--map-world-color: ${worldMapColor(wDef.id)};">
-          ${isCompleted ? `<span class="hub-crown">${mapIcon("crown")}</span>` : ""}
-          <span class="hub-icon">${worldMapIcon(wDef.id)}</span>
-        </div>
-        <div class="hub-label">
-          <span class="hub-label-text">${wDef.name}</span>
-        </div>
-      `;
-
-      let downX = 0;
-      let downY = 0;
-      let isPointerDown = false;
-
-      el.addEventListener("pointerdown", e => {
-        downX = e.clientX;
-        downY = e.clientY;
-        isPointerDown = true;
-      });
-
-      el.addEventListener("pointerup", e => {
-        if (!isPointerDown) return;
-        isPointerDown = false;
-        const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-        if (dist < 12 && performance.now() >= this.suppressMapTapUntil) {
-          AudioManager.getInstance().playCollect();
-          this.expandWorld(wDef.id, true);
+      const stateKey = `${isCompleted ? 1 : 0}|${isCurrentActive ? 1 : 0}|${isSeen ? 1 : 0}`;
+      if(el.dataset.hubState !== stateKey){
+        el.dataset.hubState = stateKey;
+        el.className = ["map-world-hub", "unlocked", isCompleted ? "completed" : "", isCurrentActive ? "active-hub" : ""].filter(Boolean).join(" ");
+        el.tabIndex = isSeen ? 0 : -1;
+        el.setAttribute("aria-label", `Explorar ${wDef.name}`);
+        el.style.opacity = isSeen ? "" : "0";
+        el.style.pointerEvents = isSeen ? "" : "none";
+        const emblem = el.querySelector(".hub-pin-emblem");
+        const crown = emblem?.querySelector(".hub-crown") ?? null;
+        if(isCompleted && emblem && !crown){
+          const badge = document.createElement("span");
+          badge.className = "hub-crown";
+          badge.innerHTML = mapIcon("crown");
+          emblem.prepend(badge);
+        } else if(!isCompleted && crown){
+          crown.remove();
         }
-      });
-
-      el.addEventListener("click", e => {
-        e.stopPropagation();
-      });
-
-      this.worldHubsLayer.appendChild(el);
+      }
     });
+
+    existing.forEach((el, id) => {
+      if(keep.has(id)) return;
+      el.remove();
+      pinsDirty = true;
+    });
+    if(pinsDirty) this.syncScreenPins();
   }
 
   // --- Expand World: Reveals its 4 Levels on the map ---
@@ -710,13 +873,14 @@ export class OverworldMap {
     this.state.selectedWorld = worldId;
 
     // Highlight active world hub
-    this.worldHubsLayer.querySelectorAll(".map-world-hub").forEach(el => el.classList.remove("active-hub"));
+    this.worldHubsLayer.querySelector(".active-hub")?.classList.remove("active-hub");
     const hubEl = this.worldHubsLayer.querySelector(`#hub-w${worldId}`);
     if (hubEl) {
       hubEl.classList.add("active-hub");
     }
 
     const worldDef = getWorldById(worldId);
+    this.setFocusTarget(worldDef.mapX ?? 50, worldDef.mapY ?? 50);
 
     // Update Top Breadcrumb
     const bcIcon = this.container.querySelector("#breadcrumb-icon");
@@ -765,10 +929,15 @@ export class OverworldMap {
   }
 
   private renderWorldLevels(): void {
-    this.levelNodesLayer.innerHTML = "";
     const pending = pendingMapLevel(this.progression);
     const isAllUnlocked = this.progression.isAllUnlocked();
     const seenNodes = this.progression.getSeenNodes();
+    const existing = new Map<string, HTMLElement>();
+    for(const child of Array.from(this.levelNodesLayer.children)){
+      if(child instanceof HTMLElement && child.id) existing.set(child.id, child);
+    }
+    const keep = new Set<string>();
+    let pinsDirty = false;
 
     WORLDS.forEach(wDef => {
       const isWorldUnlocked = isAllUnlocked || this.progression.isWorldUnlocked(wDef.id);
@@ -784,76 +953,96 @@ export class OverworldMap {
         const isCompleted = this.progression.isLevelCompleted(wDef.id, lvl.level);
         // Active world levels are always seen and clickable
         const isSeen = isAllUnlocked || seenNodes.includes(lvl.id) || wDef.id === this.activeWorldId;
+        const isNext = pending?.world === wDef.id && pending.level === lvl.level;
+        const id = `node-${lvl.id}`;
+        keep.add(id);
 
-        const el = document.createElement("div");
-        el.className = `map-node level-pin unlocked ${isCompleted ? "completed" : ""}`;
-        el.classList.toggle('is-next-level', pending?.world === wDef.id && pending.level === lvl.level);
-        el.id = `node-${lvl.id}`;
-        el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
-        el.setAttribute("role", "button");
-        el.tabIndex = isSeen ? 0 : -1;
-        el.setAttribute("aria-label", `${wDef.name}, nivel ${lvl.level}: ${lvl.name}`);
-        el.addEventListener("keydown", e => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            AudioManager.getInstance().playCollect();
-            this.selectLevelNode(lvl, true, true);
-          }
-        });
-        el.style.left = `${lvl.mapX}%`;
-        el.style.top = `${lvl.mapY}%`;
-        if (!isSeen) {
-          el.style.opacity = "0";
-          el.style.pointerEvents = "none";
+        let el = existing.get(id);
+        if (!el) {
+          el = document.createElement("div");
+          el.id = id;
+          el.style.setProperty('--map-world-color', worldMapColor(wDef.id));
+          el.setAttribute("role", "button");
+          el.dataset.mapX = String(lvl.mapX);
+          el.dataset.mapY = String(lvl.mapY);
+          el.style.left = `${lvl.mapX}%`;
+          el.style.top = `${lvl.mapY}%`;
+          el.innerHTML = `
+            <div class="node-pin-pulse"></div>
+            <div class="node-pin-body">
+              <img class="level-art-icon" src="${lvl.image}" alt="" width="48" height="48" decoding="async" draggable="false" />
+              <span class="node-badge-text">${lvl.level}</span>
+            </div>
+            <div class="node-label">
+              <span class="node-label-num">M${wDef.id}·N${lvl.level}</span>
+              <span class="node-label-title">${lvl.name}</span>
+            </div>
+          `;
+
+          let downX = 0;
+          let downY = 0;
+          let isPointerDown = false;
+          el.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              AudioManager.getInstance().playCollect();
+              this.selectLevelNode(lvl, true, true);
+            }
+          });
+          el.addEventListener("pointerdown", e => {
+            downX = e.clientX;
+            downY = e.clientY;
+            isPointerDown = true;
+          });
+          el.addEventListener("pointerup", e => {
+            if (!isPointerDown) return;
+            isPointerDown = false;
+            const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+            if (dist < 12 && performance.now() >= this.suppressMapTapUntil) {
+              AudioManager.getInstance().playCollect();
+              this.selectLevelNode(lvl, true, true);
+            }
+          });
+          el.addEventListener("click", e => {
+            e.stopPropagation();
+          });
+
+          this.levelNodesLayer.appendChild(el);
+          pinsDirty = true;
         }
 
-        el.innerHTML = `
-          <div class="node-pin-pulse"></div>
-          <div class="node-pin-body">
-            <img class="level-art-icon" src="${lvl.image}" alt="" width="48" height="48" decoding="async" draggable="false" />
-            ${isCompleted ? `<span class="node-crown">${mapIcon("crown")}</span>` : ""}
-            <span class="node-badge-text">${lvl.level}</span>
-          </div>
-          <div class="node-label">
-            <span class="node-label-num">M${wDef.id}·N${lvl.level}</span>
-            <span class="node-label-title">${lvl.name}</span>
-          </div>
-        `;
-
-        let downX = 0;
-        let downY = 0;
-        let isPointerDown = false;
-
-        el.addEventListener("pointerdown", e => {
-          downX = e.clientX;
-          downY = e.clientY;
-          isPointerDown = true;
-        });
-
-        el.addEventListener("pointerup", e => {
-          if (!isPointerDown) return;
-          isPointerDown = false;
-          const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-          if (dist < 12 && performance.now() >= this.suppressMapTapUntil) {
-            AudioManager.getInstance().playCollect();
-            this.selectLevelNode(lvl, true, true);
+        const stateKey = `${isCompleted ? 1 : 0}|${isSeen ? 1 : 0}|${isNext ? 1 : 0}`;
+        if(el.dataset.levelState !== stateKey){
+          el.dataset.levelState = stateKey;
+          el.className = ["map-node", "level-pin", "unlocked", isCompleted ? "completed" : "", isNext ? "is-next-level" : ""].filter(Boolean).join(" ");
+          if(this.selectedLevelNode?.id === lvl.id) el.classList.add("selected");
+          el.tabIndex = isSeen ? 0 : -1;
+          el.setAttribute("aria-label", `${wDef.name}, nivel ${lvl.level}: ${lvl.name}`);
+          el.style.opacity = isSeen ? "" : "0";
+          el.style.pointerEvents = isSeen ? "" : "none";
+          const body = el.querySelector(".node-pin-body");
+          const crown = body?.querySelector(".node-crown") ?? null;
+          if(isCompleted && body && !crown){
+            const badge = document.createElement("span");
+            badge.className = "node-crown";
+            badge.innerHTML = mapIcon("crown");
+            body.insertBefore(badge, body.querySelector(".node-badge-text"));
+          } else if(!isCompleted && crown){
+            crown.remove();
           }
-        });
-
-        el.addEventListener("click", e => {
-          e.stopPropagation();
-        });
-
-        this.levelNodesLayer.appendChild(el);
+        }
       });
     });
 
+    existing.forEach((el, id) => {
+      if(keep.has(id)) return;
+      el.remove();
+      pinsDirty = true;
+    });
+
     if(this.screenPins){
-      this.pins.length=0;
-      for(const el of this.mapSurface.querySelectorAll<HTMLElement>('.map-world-hub,.map-node')){
-        this.pins.push({el,x:parseFloat(el.style.left)*this.MAP_WIDTH/100,y:parseFloat(el.style.top)*this.MAP_HEIGHT/100});
-      }
-      this.applyTransform();
+      if(pinsDirty) this.syncScreenPins();
+      else this.applyTransform();
     }
     // Re-render clouds so locked levels in this world also get covered
     this.renderClouds();
@@ -869,9 +1058,10 @@ export class OverworldMap {
     this.state.selectedWorld = node.world;
     this.state.selectedLevel = node.level;
     this.activeWorldId = node.world;
+    this.setFocusTarget(node.mapX, node.mapY);
 
     // Highlight active world hub
-    this.worldHubsLayer.querySelectorAll(".map-world-hub").forEach(el => el.classList.remove("active-hub"));
+    this.worldHubsLayer.querySelector(".active-hub")?.classList.remove("active-hub");
     const hubEl = this.worldHubsLayer.querySelector(`#hub-w${node.world}`);
     if (hubEl) {
       hubEl.classList.add("active-hub");
@@ -887,7 +1077,7 @@ export class OverworldMap {
     if (bcSub) bcSub.textContent = `${worldDef.subtitle ?? "4 Niveles"} • Nivel ${node.level}`;
 
     // Highlight node
-    this.levelNodesLayer.querySelectorAll(".map-node").forEach(el => el.classList.remove("selected"));
+    this.levelNodesLayer.querySelector(".map-node.selected")?.classList.remove("selected");
     const activeEl = this.levelNodesLayer.querySelector(`#node-${node.id}`);
     if (activeEl) {
       activeEl.classList.add("selected");
@@ -1016,13 +1206,7 @@ export class OverworldMap {
 
   // --- High-Performance Cloud Blanket Rendering ---
   private startCloudAnimation(): void {
-    if (this.progression.isAllUnlocked()) {
-      this.cloudsCanvas.classList.add("map-clouds-empty");
-      this.cloudsCtx.clearRect(0, 0, 2064, 1152);
-      return;
-    }
-
-    // Render clouds cleanly on start
+    // Render clouds cleanly on start; repeated calls reuse the cached paint.
     this.renderClouds();
   }
 
@@ -1033,24 +1217,20 @@ export class OverworldMap {
     const ctx = this.cloudsCtx;
 
     const isAllUnlocked = this.progression.isAllUnlocked();
-    this.cloudsCanvas.classList.toggle("map-clouds-empty", isAllUnlocked);
 
     // Las nubes al completarlo todo desaparecen del todo
     if (isAllUnlocked) {
-      ctx.clearRect(0, 0, 2064, 1152);
+      this.cloudsCanvas.classList.add("map-clouds-empty");
+      if(this.cloudRenderKey !== "all"){
+        this.cloudRenderKey = "all";
+        ctx.clearRect(0, 0, 2064, 1152);
+      }
       return;
     }
+    this.cloudsCanvas.classList.remove("map-clouds-empty");
 
-    if (!this.baseCloudCanvas || !this.puffCumulusCanvas) this.initCloudAssets();
-    ctx.save();
-    ctx.scale(0.5, 0.5);
-    ctx.clearRect(0, 0, CW, CH);
-
-    // 1. Paint dense continuous cloud blanket covering literally everything
-    ctx.globalCompositeOperation = "source-over";
-    ctx.drawImage(this.baseCloudCanvas!, 0, 0, CW, CH);
-
-    // Collect all cleared windows:
+    // Collect all cleared windows before touching the canvas so unchanged
+    // world/level states never repaint the 2064x1152 blanket.
     interface HoleCutout { x: number; y: number; r: number }
     const cutouts: HoleCutout[] = [];
     const seenNodes = this.progression.getSeenNodes();
@@ -1091,8 +1271,23 @@ export class OverworldMap {
       }
     });
 
+    const renderKey = cutouts.length === 0
+      ? "blanket"
+      : `${this.cloudSimTime}|${cutouts.map(c => `${c.x.toFixed(2)},${c.y.toFixed(2)},${c.r.toFixed(2)}`).join(";")}`;
+    if(this.cloudRenderKey === renderKey) return;
+
+    if (!this.baseCloudCanvas || !this.puffCumulusCanvas) this.initCloudAssets();
+    ctx.save();
+    ctx.scale(0.5, 0.5);
+    ctx.clearRect(0, 0, CW, CH);
+
+    // 1. Paint dense continuous cloud blanket covering literally everything
+    ctx.globalCompositeOperation = "source-over";
+    ctx.drawImage(this.baseCloudCanvas!, 0, 0, CW, CH);
+
     if (cutouts.length === 0) {
       ctx.restore();
+      this.cloudRenderKey = renderKey;
       return;
     }
 
@@ -1166,6 +1361,7 @@ export class OverworldMap {
     });
 
     ctx.restore();
+    this.cloudRenderKey = renderKey;
   }
 
   // --- Right-Hand Detail Sidebar (Requested by User) ---
@@ -1301,7 +1497,7 @@ export class OverworldMap {
       if (slot && itemId) {
         slot.innerHTML = "";
         const cvs = SpriteTextures.getCollectibleCanvas(itemId, 18);
-        cvs.style.cssText = "display: block; width: 18px; height: 18px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));";
+        cvs.style.cssText = "display: block; width: 18px; height: 18px;";
         slot.appendChild(cvs);
       }
     });
@@ -1360,8 +1556,8 @@ export class OverworldMap {
   }
 
   private centerOnCoordinates(pctX: number, pctY: number, targetZoom: number, smooth = true, reserveSidebar = true): void {
-    const vpW = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientWidth : 0) || window.innerWidth;
-    const vpH = (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientHeight : 0) || window.innerHeight;
+    const vpW = this.viewportWidth || (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientWidth : 0) || window.innerWidth;
+    const vpH = this.viewportHeight || (this.mapCanvasWrapper ? this.mapCanvasWrapper.clientHeight : 0) || window.innerHeight;
     const sidebarOffset = reserveSidebar && vpW > 860 ? 120 : 0;
 
     const minZ = this.getMinZoom();
@@ -1407,40 +1603,47 @@ export class OverworldMap {
     this.targetPanX = targetX;
     this.targetPanY = targetY;
     this.targetZoom = targetZoom;
-    const startX = this.panX;
-    const startY = this.panY;
-    const startZ = this.zoom;
-    let startTime: number | null = null;
-    const duration = this.prefersReducedMotion() ? 0 : 500;
-
-    const step = (now: number) => {
-      this.cameraRafId = null;
-      if (this.isDestroyed) return;
-      startTime ??= now;
-      const elapsed = now - startTime;
-      const progress = duration === 0 ? 1 : Math.max(0, Math.min(1.0, elapsed / duration));
-      // Ease out cubic
-      const ease = 1 - Math.pow(1 - progress, 3);
-
-      this.panX = startX + (targetX - startX) * ease;
-      this.panY = startY + (targetY - startY) * ease;
-      this.zoom = startZ + (targetZoom - startZ) * ease;
-
-      this.clampPan();
-      this.applyTransform();
-
-      if (progress < 1.0) {
-        this.cameraRafId = requestAnimationFrame(step);
-      }
-    };
-
-    this.cameraRafId = requestAnimationFrame(step);
+    this.animFromX = this.panX;
+    this.animFromY = this.panY;
+    this.animFromZoom = this.zoom;
+    this.animStartTime = null;
+    this.animDuration = this.prefersReducedMotion() ? 0 : 500;
+    if (this.animDuration === 0) {
+      this.settleCameraTarget();
+      return;
+    }
+    this.frameMode = "animate";
+    this.scheduleCameraFrame("animate");
   }
 
-  private stopCameraAnimation(): void {
-    if (this.cameraRafId !== null) cancelAnimationFrame(this.cameraRafId);
-    this.cameraRafId = null;
-    this.stopCameraGlide();
+  private stepCameraAnimation(now: number): void {
+    if (this.isDestroyed) {
+      this.frameMode = "none";
+      this.animStartTime = null;
+      return;
+    }
+    if (this.animStartTime === null) this.animStartTime = now;
+    const elapsed = now - this.animStartTime;
+    const progress = this.animDuration <= 0 ? 1 : Math.max(0, Math.min(1, elapsed / this.animDuration));
+    const ease = 1 - Math.pow(1 - progress, 3);
+    this.panX = this.animFromX + (this.targetPanX - this.animFromX) * ease;
+    this.panY = this.animFromY + (this.targetPanY - this.animFromY) * ease;
+    this.zoom = this.animFromZoom + (this.targetZoom - this.animFromZoom) * ease;
+    this.clampPan();
+    if (progress >= 1) {
+      // Snap to the exact settled coordinates once, then leave no pending frame.
+      this.frameMode = "none";
+      this.animStartTime = null;
+      this.zoom = this.targetZoom;
+      [this.panX, this.panY] = this.clampPanAt(this.zoom, this.targetPanX, this.targetPanY);
+      this.targetPanX = this.panX;
+      this.targetPanY = this.panY;
+      this.targetZoom = this.zoom;
+      this.applyTransform();
+      return;
+    }
+    this.applyTransform();
+    this.scheduleCameraFrame("animate");
   }
 
 
@@ -1585,7 +1788,10 @@ export class OverworldMap {
       sparkle.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
       sparkle.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
       sparkle.style.animationDelay = `${Math.random() * 0.3}s`;
-      if(this.screenPins&&!this.sparklesLayer.childElementCount)this.sparklesLayer.style.transform=this.mapScenery.style.transform;
+      if(this.screenPins&&!this.sparklesLayer.childElementCount&&this.lastSceneryTransform){
+        this.lastSparklesTransform=this.lastSceneryTransform;
+        this.sparklesLayer.style.transform=this.lastSceneryTransform;
+      }
       this.sparklesLayer.appendChild(sparkle);
 
       setTimeout(() => sparkle.remove(), 1900);
@@ -1616,6 +1822,7 @@ export class OverworldMap {
     this.baseCloudCanvas = null;
     this.puffCumulusCanvas = null;
     this.puffCarveCanvas = null;
+    this.cloudRenderKey = "";
     this.container.remove();
   }
 }

@@ -14,6 +14,8 @@
   width: 100%;
   height: 100%;
   image-rendering: auto;
+  /* Original source grade; also keeps Chrome on its filtered video
+     compositing path, which is markedly faster on integrated GPUs. */
   filter: saturate(1.06) contrast(1.04);
 }
 .overworld-container .map-bg-image { z-index: 0; }
@@ -39,6 +41,7 @@
 .overworld-container .map-bird-flap.is-soaring { animation-name: map-bird-soar; }
 .overworld-container.map-ambient-paused .map-bird-orbit,
 .overworld-container.map-ambient-paused .map-bird-flap { animation-play-state: paused; }
+.overworld-container.map-ambient-static .map-bird-orbit { animation: none; transform: rotate(0deg) translateX(var(--bird-radius)); }
 .overworld-container.map-ambient-static .map-bird-flap { animation: none; transform: none; }
 @keyframes map-bird-circle {
   from { transform: rotate(0deg) translateX(var(--bird-radius)); }
@@ -58,37 +61,88 @@
   80% { transform: translateY(calc(var(--bird-size, 12px) * -.05)) scaleY(var(--bird-flap-min, .7)); }
   88% { transform: translateY(0) scaleY(1); }
 }
+/* Layer 2: precomputed depth, focus light and colour grade in viewport space.
+   No backdrop-filter on the live video; markers above remain fully sharp. */
 .overworld-container .map-video-cinema-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-  /* Above the cloud blanket (6), below interactive world/level markers (8/10). */
+  /* Layer 2 between media and interactive markers; markers stay sharp. */
   z-index: 1;
-  /* Static colour treatment in viewport space, above the scenery and its clouds. */
-  background: radial-gradient(ellipse at 44% 17%, #ffe2ad16, transparent 56%),
-    radial-gradient(ellipse at 50% 45%, #1232470c 35%, #0b2233a8 100%);
-  background-size: 100% 100%;
-  opacity: calc(.66 + .33 * var(--map-dof, 0));
+  overflow: hidden;
+  contain: layout paint style;
+  background:
+    linear-gradient(150deg, #ffe4b512 0%, #ffe4b500 34%, #0c27401f 68%, #071a2b42 100%),
+    radial-gradient(ellipse 82% 74% at 46% 38%, #fff0c81a 0%, #fff0c800 58%);
+}
+/* Static engraved-paper grain over map and clouds; markers stay sharp above. */
+.overworld-container .map-atlas-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("/assets/maps/atlas-engraving-grain.webp") 0 0 / 256px 256px repeat;
+  opacity: calc(.12 + .14 * var(--map-dof, 0));
+  contain: layout paint style;
+}
+/* Bluish peripheral haze: soft at overview, moderate when zoomed in. */
+.overworld-container .map-video-cinema-overlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 79% 77% at 50% 48%, #1d4a6b00 41%, #1b456726 64%, #0a2237b8 100%),
+    linear-gradient(180deg, #b4d4ea12 0%, #b4d4ea00 30%, #06172636 100%);
+  opacity: calc(.42 + .46 * var(--map-dof, 0));
+}
+/* Light overview vignette -> medium at close range. */
+.overworld-container .map-video-cinema-overlay::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background: radial-gradient(ellipse 76% 74% at 50% 50%, #06131f00 48%, #07131f80 100%);
+  opacity: calc(.30 + .44 * var(--map-dof, 0));
+}
+/* Warm protagonist key light; JS moves it toward the selected world. */
+.overworld-container .map-focus-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1200px;
+  height: 1000px;
+  margin: -500px 0 0 -600px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at center, #ffdf9c24 0%, #ffcf7a12 34%, #ffc46a00 62%),
+    radial-gradient(ellipse at center, #ffe6ad66 0%, #ffd58d3d 20%, #ffc97a24 42%, #ffc97a0a 60%, #ffcb8000 78%);
+  opacity: calc(.50 + .36 * var(--map-dof, 0));
+  transform-origin: 50% 50%;
+  will-change: transform;
 }
 .overworld-container { isolation:isolate; touch-action:none; overscroll-behavior:none; }
 .overworld-container .map-viewport { contain:layout paint style; overscroll-behavior:none; }
+/* Layer 1 (media) and Layer 3 (markers) share the camera; HUD never transforms. */
 .overworld-container .map-scenery { position:absolute; top:0; left:0; transform-origin:0 0; z-index:0; pointer-events:none; }
 .overworld-container .map-surface { z-index:2; }
-/* Cache the two moving layers; keep the vignette and HUD fixed in screen space. */
-.overworld-container :is(.map-surface,.map-scenery) { will-change:transform; backface-visibility:hidden; }
+.overworld-container :is(.map-scenery,.map-surface:not(.map-screen-pins)) { will-change:transform; }
+/* Layer 4: fixed screen-space HUD, isolated from map transforms. */
+.overworld-container .map-fixed-hud { position:absolute; inset:0; z-index:20; pointer-events:none; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
 .hud-metrics.is-map-metrics { isolation:isolate; }
 .hud-metrics.is-map-metrics .hud-fps-badge { backdrop-filter:none; -webkit-backdrop-filter:none; background:#081728ed; }
 .overworld-container .map-clouds-canvas {
   transform-origin: 50% 50%;
-  /* Reuse the painted texture: no canvas redraw, animated filter or JS loop. */
-  animation: map-clouds-breathe 10s ease-in-out infinite;
+  /* Single compositor-only drift for the painted clouds: the same 10 s sway as
+     2.0.11, slightly wider, with a gentle scale that keeps the map edges covered. */
+  animation: map-clouds-drift 10s ease-in-out infinite;
 }
-@keyframes map-clouds-breathe {
-  0%, 100% { transform: translate(-7px, 3px) scale(1.012, 1.008); }
-  50% { transform: translate(7px, -3px) scale(1.026, 1.02); }
+@keyframes map-clouds-drift {
+  0%, 100% { transform: translate(-10px, 4px) scale(1.016); }
+  50% { transform: translate(10px, -4px) scale(1.032); }
 }
 .overworld-container.map-ambient-paused .map-clouds-canvas { animation-play-state: paused; }
 .overworld-container.map-ambient-static .map-clouds-canvas { animation: none; transform: none; }
@@ -141,7 +195,7 @@
 .overworld-container .map-world-hub:hover,
 .overworld-container .map-world-hub.active-hub { transform: translate(-50%, -50%) scale(calc(var(--map-marker-scale, 1) * 1.08)); }
 .overworld-container .hub-crown,
-.overworld-container .node-crown { color: #ffe2a0; background: #233b49; border-radius: 50%; width: 22px; height: 22px; padding: 3px; font-size: 0; filter: none; }
+.overworld-container .node-crown { color: #ffe2a0; background: #233b49; border-radius: 50%; width: 22px; height: 22px; padding: 3px; font-size: 0; filter: none; animation: none; }
 .overworld-container .hub-crown svg,
 .overworld-container .node-crown svg { width: 100%; height: 100%; }
 .overworld-container .map-detail-sidebar { background: linear-gradient(155deg, #213b49fa, #122936fa); border: 1px solid #e4d8b84d; box-shadow: 0 12px 40px #07172155; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 25px; transition: transform .28s ease, opacity .24s ease; scrollbar-width: thin; scrollbar-color: #82969a #142a37; }
@@ -151,7 +205,7 @@
 .overworld-container .sidebar-badge .world-art-icon { width: 30px; height: 30px; }
 .overworld-container .sidebar-subtitle { color: #d8c7a0; font-size: .85rem; font-weight: 500; line-height: 1.5; }
 .overworld-container .sidebar-preview-box { border: 1px solid #e4d8b84d; box-shadow: 0 6px 18px #07172140; margin-top: 4px; aspect-ratio: 16 / 10; background: #07131c; }
-.overworld-container .sidebar-preview-img { image-rendering: auto; filter: saturate(1.1) contrast(1.06) brightness(.99) sepia(.06); }
+.overworld-container .sidebar-preview-img { image-rendering: auto; filter: none; }
 .overworld-container .sidebar-preview-cinema-overlay {
   position: absolute;
   inset: 0;
@@ -205,7 +259,7 @@
 
 /* Touch devices project pins onto the viewport independently of the large map. */
 .overworld-container .map-surface.map-screen-pins {
-  will-change:auto; backface-visibility:visible; contain:layout paint; overflow:hidden;
+  will-change:auto; contain:layout paint; overflow:hidden;
 }
 .map-screen-pins #map-sparkles-layer { transform-origin:0 0; }
 .overworld-container .map-screen-pins :is(.map-world-hub,.map-node) {
