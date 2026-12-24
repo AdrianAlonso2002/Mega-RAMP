@@ -112,6 +112,9 @@ export class OverworldMap {
   private viewportHeight = 0;
   private markerScale?: number;
   private readonly screenPins:boolean;
+  private readonly isTouchDevice:boolean;
+  private readonly pinBlobUrls = new Map<string, string>();
+  private readonly pinDownsamplePending = new Map<string, HTMLImageElement[]>();
   private readonly mapAtmosphere: HTMLElement | null;
   private readonly focusLight: HTMLElement | null;
   private focusMapX = 50;
@@ -140,6 +143,12 @@ export class OverworldMap {
     this.focusMapX = 50;
     this.focusMapY = 50;
 
+    this.isTouchDevice = typeof window !== 'undefined'
+      && window.matchMedia?.('(pointer: coarse)').matches === true;
+    const mapBgSrc = assetUrl(this.isTouchDevice
+      ? '/assets/maps/overworld_master_mobile.jpg'
+      : '/assets/maps/overworld_master.jpg');
+
     this.container = document.createElement("div");
     this.container.className = "overworld-container";
 
@@ -151,7 +160,7 @@ export class OverworldMap {
           <img
             id="map-bg-image"
             class="map-bg-image"
-            src="${assetUrl('/assets/maps/overworld_master.jpg')}"
+            src="${mapBgSrc}"
             alt="Continente Mega RAMP"
             draggable="false"
           />
@@ -164,7 +173,7 @@ export class OverworldMap {
             muted
             playsinline
             preload="none"
-            poster="${assetUrl('/assets/maps/overworld_master.jpg')}"
+            poster="${mapBgSrc}"
             draggable="false"
           >
           </video>
@@ -832,6 +841,7 @@ export class OverworldMap {
         });
 
         this.worldHubsLayer.appendChild(el);
+        this.downsamplePinImage(el.querySelector("img.world-art-icon"));
         pinsDirty = true;
       }
 
@@ -1006,6 +1016,7 @@ export class OverworldMap {
           });
 
           this.levelNodesLayer.appendChild(el);
+          this.downsamplePinImage(el.querySelector("img.level-art-icon"));
           pinsDirty = true;
         }
 
@@ -1803,12 +1814,78 @@ export class OverworldMap {
     }).join('');
   }
 
+  /**
+   * Pin artwork files are 1200x896 / 1376x768 (~4.3 MB decoded each). Having all 40
+   * visible at once at overview zoom costs ~170 MB of GPU bitmap cache on mobile.
+   * Downsample them once to <=204px on touch devices without altering desktop/sidebar art.
+   */
+  private downsamplePinImage(img: HTMLImageElement | null): void {
+    if (!this.isTouchDevice || !img || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
+    const origSrc = img.getAttribute('src');
+    if (!origSrc || origSrc.startsWith('blob:') || origSrc.startsWith('data:')) return;
+    const cached = this.pinBlobUrls.get(origSrc);
+    if (cached) {
+      img.src = cached;
+      return;
+    }
+    const queue = this.pinDownsamplePending.get(origSrc);
+    if (queue) {
+      queue.push(img);
+      return;
+    }
+    const run = () => {
+      if (this.isDestroyed || img.naturalWidth <= 256 || img.naturalWidth === 0) return;
+      const existing = this.pinBlobUrls.get(origSrc);
+      if (existing) {
+        img.src = existing;
+        return;
+      }
+      if (this.pinDownsamplePending.has(origSrc)) {
+        this.pinDownsamplePending.get(origSrc)!.push(img);
+        return;
+      }
+      const targets: HTMLImageElement[] = [img];
+      this.pinDownsamplePending.set(origSrc, targets);
+      try {
+        const targetW = 204;
+        const targetH = Math.max(1, Math.round(img.naturalHeight * (targetW / img.naturalWidth)));
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || typeof canvas.toBlob !== 'function') {
+          this.pinDownsamplePending.delete(origSrc);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+        canvas.toBlob(blob => {
+          this.pinDownsamplePending.delete(origSrc);
+          if (!blob || this.isDestroyed) return;
+          const url = URL.createObjectURL(blob);
+          this.pinBlobUrls.set(origSrc, url);
+          for (const target of targets) {
+            if (target.isConnected) target.src = url;
+          }
+        }, 'image/jpeg', 0.88);
+      } catch {
+        this.pinDownsamplePending.delete(origSrc);
+      }
+    };
+    if (img.complete && img.naturalWidth > 0) run();
+    else img.addEventListener('load', run, { once: true, signal: this.eventCleanup.signal });
+  }
+
   destroy(): void {
     if (this.isDestroyed) return;
     this.isDestroyed = true;
     this.medalTotals.parentElement?.classList.remove("is-map-metrics");
     this.medalTotals.remove();
     this.eventCleanup.abort();
+    this.pinDownsamplePending.clear();
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      for (const url of this.pinBlobUrls.values()) URL.revokeObjectURL(url);
+    }
+    this.pinBlobUrls.clear();
     this.stopCameraAnimation();
     if (this.panRafId !== null) cancelAnimationFrame(this.panRafId);
     this.backdrop?.destroy();
