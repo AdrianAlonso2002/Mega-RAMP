@@ -274,6 +274,10 @@
 
 /* Keep vignette, haze, focus light and grain opacity steady on touch devices to avoid zoom flicker. */
 @media (pointer: coarse) {
+  .overworld-container .map-video-cinema-overlay {
+    contain: layout style;
+    transform: translateZ(0);
+  }
   .overworld-container .map-video-cinema-overlay::after { opacity: .48; }
   .overworld-container .map-video-cinema-overlay::before { opacity: .60; }
   .overworld-container .map-atlas-grain { opacity: .18; }
