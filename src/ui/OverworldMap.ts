@@ -243,8 +243,9 @@ export class OverworldMap {
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
     this.cloudsCtx = this.cloudsCanvas.getContext("2d")!;
     this.sparklesLayer = this.container.querySelector("#map-sparkles-layer")!;
-    this.screenPins=(navigator.maxTouchPoints>0||window.matchMedia?.('(pointer: coarse)').matches===true)
-      && 'translate' in this.mapSurface.style && 'scale' in this.mapSurface.style;
+    // Use the single-container .map-surface transform on both desktop and touch devices:
+    // projecting dozens of individual pins per frame tanks mobile GPU/compositor FPS during overview zooms.
+    this.screenPins=false;
     if(this.screenPins){
       this.mapSurface.classList.add('map-screen-pins');
       this.mapSurface.style.width=this.mapSurface.style.height='100%';
