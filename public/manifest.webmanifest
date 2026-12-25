@@ -1,7 +1,7 @@
 {
   "name": "Mega RAMP",
   "short_name": "Mega RAMP",
-  "description": "Juego Mega RAMP.",
+  "description": "Juego de plataformas 3D para navegador: 8 mundos, 32 niveles y 320 etapas.",
   "start_url": "./",
   "scope": "./",
   "id": "./",

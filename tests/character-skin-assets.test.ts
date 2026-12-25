@@ -2,13 +2,15 @@ import {describe,expect,it} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
 import sharp from 'sharp';
 import {createHash} from 'node:crypto';
-const approved=JSON.parse(readFileSync('art/character-skins/current-art.json','utf8'));
+type ApprovedFrame = {published: string; source: string; sha256: string; sourceSha256: string; headWidth: number; headTop: number; walkingHeadThrough: number};
+type ApprovedSet = {width: number; height: number; walkingHeadThrough: number; headWidth: number; headTop: number; frames: Record<string, ApprovedFrame>};
+const approved = JSON.parse(readFileSync('art/character-skins/current-art.json','utf8')) as Record<string, ApprovedSet>;
 import {CHARACTERS} from '../src/player/Characters';
 import {getCharacterSkins,characterSpritePath} from '../src/player/CharacterSkins';
 describe('Production character skin assets',()=>{
   it('preserves locked scared artwork for original sets and registers approved revised frames',async()=>{
-    const manifest=JSON.parse(readFileSync('art/character-skins/generation-v4.json','utf8'));
-    async function pixels(file) { return sharp(file).ensureAlpha().raw().toBuffer(); }
+    const manifest=JSON.parse(readFileSync('art/character-skins/generation-v4.json','utf8')) as {assets: {key: string; lockThrough: number}[]};
+    async function pixels(file: string) { return sharp(file).ensureAlpha().raw().toBuffer(); }
     for(const {key,lockThrough} of manifest.assets) {
       if(approved[key])continue; // Revised sets have their own seven-frame contract below.
       const a=await pixels(`public/assets/characters/${key}_scary1.png`),b=await pixels(`public/assets/characters/${key}_scary2.png`);
@@ -25,15 +27,17 @@ describe('Production character skin assets',()=>{
   it('ships all 48 nonempty, distinct, padded RGBA animations and valid portrait crops',async()=>{
     const states=['normal','move1','move2','scary1','scary2','happy'];
     for(const c of CHARACTERS)for(const skin of getCharacterSkins(c.id)) {
-      expect(skin.avatar[2]).toBeLessThan(.38);
+      const avatar = skin.avatar!;
+      const eyes = skin.eyes!;
+      expect(avatar[2]).toBeLessThan(.38);
       const files=states.map(state=>`public${characterSpritePath(c.id,skin.id,state).split('?')[0]}`);
       files.forEach(file=>expect(existsSync(file),file).toBe(true));
       if(skin.id==='normal')continue;
       expect(new Set(files.map(file=>readFileSync(file).toString('base64'))).size).toBe(6);
-      for(const rect of [skin.avatar,skin.eyes]) {
-        expect(rect.every(n=>n>=0&&n<=1)).toBe(true);expect(rect[0]+rect[2]).toBeLessThanOrEqual(1);expect(rect[1]+rect[rect.length===3?2:3]).toBeLessThanOrEqual(1);
+      for(const rect of [avatar,eyes]) {
+        expect(rect.every(n=>n>=0&&n<=1)).toBe(true);expect(rect[0]+rect[2]).toBeLessThanOrEqual(1);expect(rect[1]+rect[rect.length===3?2:3]!).toBeLessThanOrEqual(1);
       }
-      const heads=[];
+      const heads: {x: number; y: number}[]=[];
       for(const file of files) {
         const {data:raw,info}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true});
         const expected=approved[skin.spriteBase]?.width??512;
@@ -57,7 +61,7 @@ describe('Production character skin assets',()=>{
     }
   });
   it('validates every approved SSJ expression, current source, registered head and exact walking face',async()=>{
-    const set=approved.adri_ssj,heads=new Map();
+    const set=approved.adri_ssj,heads=new Map<string, Buffer>();
     expect(Object.keys(set.frames).sort()).toEqual(['normal','move1','move2','scary1','scary2','happy','sleep'].sort());
     for(const [state,frame]of Object.entries(set.frames)){
       expect(createHash('sha256').update(readFileSync(frame.published)).digest('hex')).toBe(frame.sha256);
@@ -82,7 +86,7 @@ describe('Production character skin assets',()=>{
       if(state!=='sleep')expect(blue,state+' blue eyes').toBeGreaterThan(100);
       heads.set(state,data.subarray(0,set.width*set.walkingHeadThrough*4));
     }
-    expect(heads.get('move1').equals(heads.get('normal'))).toBe(true);
-    expect(heads.get('move2').equals(heads.get('normal'))).toBe(true);
+    expect(heads.get('move1')!.equals(heads.get('normal')!)).toBe(true);
+    expect(heads.get('move2')!.equals(heads.get('normal')!)).toBe(true);
   },30000);
 });

@@ -5,10 +5,19 @@ import { join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 
-it('keeps the architecture version aligned with the package', () => {
+it('keeps the version aligned across package, lockfile, architecture and changelog', () => {
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
-  expect(readFileSync('ARCHITECTURE.md', 'utf8').split(/\r?\n/)[2])
-    .toContain(`Beta ${version}.`);
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  const architecture = readFileSync('ARCHITECTURE.md', 'utf8');
+  const changelog = readFileSync('CHANGELOG.md', 'utf8');
+  const menu = readFileSync('src/ui/UIManager.ts', 'utf8');
+  expect(lock.version).toBe(version);
+  expect(lock.packages?.[''].version).toBe(version);
+  expect(architecture.split(/\r?\n/)[2]).toContain(version);
+  expect(changelog).toContain('## ' + version + ' \u2014');
+  expect(changelog).not.toMatch(new RegExp('^## Beta ' + version.split('.')[0]));
+  expect(menu).toContain('<span>MEGA RAMP</span><span>v${APP_VERSION}</span>');
+  expect(menu).not.toContain('Beta');
 });
 
 it('rejects a stage chunk reachable through static imports from the entry', () => {

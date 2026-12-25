@@ -79,11 +79,12 @@ it('does nothing on desktop user agents',()=>{
 
 it('keeps the title screen uncovered and syncs the notice when the game screen changes',async()=>{
   const {readFileSync}=await import('node:fs');
-  const game=readFileSync('src/game/Game.ts','utf8');
-  expect(game).toContain('() => this.state.screen !== "title"');
-  expect(game).toContain('this.phoneRotation?.sync()');
-  expect(game).toContain('this.phoneRotation?.dispose()');
-  expect(game).toContain('this.rotationScreen !== this.state.screen');
+  const game=readFileSync('src/game/Game.ts','utf8').replace(/\s+/g,'');
+  const has=(snippet:string)=>game.includes(snippet.replace(/\s+/g,''));
+  expect(has('() => this.state.screen !== "title"')).toBe(true);
+  expect(has('this.phoneRotation?.sync()')).toBe(true);
+  expect(has('this.phoneRotation?.dispose()')).toBe(true);
+  expect(has('this.rotationScreen !== this.state.screen')).toBe(true);
 });
 
 it('continues when Android rejects fullscreen and orientation lock',async()=>{

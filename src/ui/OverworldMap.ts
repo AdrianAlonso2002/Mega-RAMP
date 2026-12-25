@@ -85,7 +85,6 @@ export class OverworldMap {
   private viewportRect: { left: number; top: number } | null = null;
   private lastSceneryTransform = "";
   private lastSurfaceTransform = "";
-  private lastSparklesTransform = "";
   private lastFocusTransform = "";
 
   private activeWorldId = 1;
@@ -111,7 +110,6 @@ export class OverworldMap {
   private viewportWidth = 0;
   private viewportHeight = 0;
   private markerScale?: number;
-  private readonly screenPins:boolean;
   private readonly isTouchDevice:boolean;
   private readonly pinBlobUrls = new Map<string, string>();
   private readonly pinDownsamplePending = new Map<string, HTMLImageElement[]>();
@@ -122,7 +120,6 @@ export class OverworldMap {
   private atmosphereZoom?: number;
   private atmosphereStep?: number;
   private cloudRenderKey = "";
-  private readonly pins:{el:HTMLElement;x:number;y:number;lastTranslate?:string;lastScale?:string;hidden?:boolean;nextTranslate?:string;nextScale?:string;nextHidden?:boolean}[]=[];
   private isDragging = false;
   private touchMode: "none" | "drag" | "pinch" = "none";
   private suppressMapTapUntil = 0;
@@ -252,15 +249,6 @@ export class OverworldMap {
     this.cloudsCanvas = this.container.querySelector("#map-clouds-canvas")!;
     this.cloudsCtx = this.cloudsCanvas.getContext("2d")!;
     this.sparklesLayer = this.container.querySelector("#map-sparkles-layer")!;
-    // Use the single-container .map-surface transform on both desktop and touch devices:
-    // projecting dozens of individual pins per frame tanks mobile GPU/compositor FPS during overview zooms.
-    this.screenPins=false;
-    if(this.screenPins){
-      this.mapSurface.classList.add('map-screen-pins');
-      this.mapSurface.style.width=this.mapSurface.style.height='100%';
-      this.sparklesLayer.style.width=this.MAP_WIDTH+'px';
-      this.sparklesLayer.style.height=this.MAP_HEIGHT+'px';
-    }
     this.sidebarEl = this.container.querySelector("#map-detail-sidebar")!;
     const mapVideoEl = this.container.querySelector<HTMLVideoElement>("#map-bg-video");
     this.backdrop = mapVideoEl ? new MapBackdrop(mapVideoEl) : null;
@@ -665,45 +653,13 @@ export class OverworldMap {
     const transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
     const scale=Math.max(.62,Math.min(1.4,.9/this.zoom));
     const focusTransform = this.computeFocusTransform();
-    const markerScale = !this.screenPins && scale !== this.markerScale ? scale : null;
-    let pinSizeText = "";
-    if (this.screenPins) {
-      const ratio=window.devicePixelRatio||1;
-      const size=Math.round(scale*this.zoom*10000)/10000;
-      pinSizeText=String(size);
-      for(const pin of this.pins??[]){
-        const x=Math.round((this.panX+pin.x*this.zoom)*ratio)/ratio;
-        const y=Math.round((this.panY+pin.y*this.zoom)*ratio)/ratio;
-        const outside=x < -200||y < -140||x>this.viewportWidth+200||y>this.viewportHeight+140;
-        pin.nextHidden=outside;
-        pin.nextTranslate=outside?'-500px, -500px':`${x}px, ${y}px`;
-        pin.nextScale=pinSizeText;
-      }
-    }
+    const markerScale = scale !== this.markerScale ? scale : null;
 
     // Commit once per frame, writing only declarations whose value changed.
     this.writeFocusLight(focusTransform);
     if (this.mapScenery && this.lastSceneryTransform !== transform) {
       this.lastSceneryTransform = transform;
       this.mapScenery.style.transform = transform;
-    }
-    if(this.screenPins){
-      // Keep the interactive layer viewport-sized. Positions come from the
-      // same camera as the scenery, without DOM measurements.
-      if(this.sparklesLayer?.childElementCount && this.lastSparklesTransform !== transform){
-        this.lastSparklesTransform = transform;
-        this.sparklesLayer.style.transform=transform;
-      }
-      for(const pin of this.pins??[]){
-        const style=pin.el.style;
-        if(pin.lastTranslate!==pin.nextTranslate || (!pin.nextHidden && pin.lastScale!==pin.nextScale)){
-          pin.lastTranslate=pin.nextTranslate;
-          if(!pin.nextHidden) pin.lastScale=pin.nextScale;
-          style.transform=`translate(${pin.nextTranslate!}) scale(calc(${pin.lastScale??pin.nextScale!} * var(--pin-hover, 1))) translate(-50%, -50%)`;
-        }
-        pin.hidden=pin.nextHidden;
-      }
-      return;
     }
     if (this.mapSurface && this.lastSurfaceTransform !== transform) {
       this.lastSurfaceTransform = transform;
@@ -740,18 +696,6 @@ export class OverworldMap {
     this.updateFocusLight();
   }
 
-  private syncScreenPins(): void {
-    if(!this.screenPins)return;
-    this.pins.length=0;
-    for(const el of this.mapSurface.querySelectorAll<HTMLElement>('.map-world-hub,.map-node')){
-      const x=Number(el.dataset.mapX),y=Number(el.dataset.mapY);
-      if(Number.isFinite(x)&&Number.isFinite(y)){
-        this.pins.push({el,x:x*this.MAP_WIDTH/100,y:y*this.MAP_HEIGHT/100});
-      }
-    }
-    this.applyTransform();
-  }
-
   /** Viewport origin is cached until resize, avoiding layout reads during wheel input. */
   private viewportOrigin(): { left: number; top: number } {
     if (!this.viewportRect) {
@@ -776,8 +720,6 @@ export class OverworldMap {
       if(child instanceof HTMLElement && child.id) existing.set(child.id, child);
     }
     const keep = new Set<string>();
-    let pinsDirty = false;
-
     WORLDS.forEach(wDef => {
       const isUnlocked = isAllUnlocked || this.progression.isWorldUnlocked(wDef.id);
       // Locked worlds are completely hidden under the clouds - no button displayed!
@@ -842,7 +784,6 @@ export class OverworldMap {
 
         this.worldHubsLayer.appendChild(el);
         this.downsamplePinImage(el.querySelector("img.world-art-icon"));
-        pinsDirty = true;
       }
 
       const stateKey = `${isCompleted ? 1 : 0}|${isCurrentActive ? 1 : 0}|${isSeen ? 1 : 0}`;
@@ -869,9 +810,7 @@ export class OverworldMap {
     existing.forEach((el, id) => {
       if(keep.has(id)) return;
       el.remove();
-      pinsDirty = true;
     });
-    if(pinsDirty) this.syncScreenPins();
   }
 
   // --- Expand World: Reveals its 4 Levels on the map ---
@@ -945,8 +884,6 @@ export class OverworldMap {
       if(child instanceof HTMLElement && child.id) existing.set(child.id, child);
     }
     const keep = new Set<string>();
-    let pinsDirty = false;
-
     WORLDS.forEach(wDef => {
       const isWorldUnlocked = isAllUnlocked || this.progression.isWorldUnlocked(wDef.id);
       if (!isWorldUnlocked) return;
@@ -1017,7 +954,6 @@ export class OverworldMap {
 
           this.levelNodesLayer.appendChild(el);
           this.downsamplePinImage(el.querySelector("img.level-art-icon"));
-          pinsDirty = true;
         }
 
         const stateKey = `${isCompleted ? 1 : 0}|${isSeen ? 1 : 0}|${isNext ? 1 : 0}`;
@@ -1046,13 +982,9 @@ export class OverworldMap {
     existing.forEach((el, id) => {
       if(keep.has(id)) return;
       el.remove();
-      pinsDirty = true;
     });
 
-    if(this.screenPins){
-      if(pinsDirty) this.syncScreenPins();
-      else this.applyTransform();
-    }
+
     // Re-render clouds so locked levels in this world also get covered
     this.renderClouds();
   }
@@ -1797,10 +1729,6 @@ export class OverworldMap {
       sparkle.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
       sparkle.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
       sparkle.style.animationDelay = `${Math.random() * 0.3}s`;
-      if(this.screenPins&&!this.sparklesLayer.childElementCount&&this.lastSceneryTransform){
-        this.lastSparklesTransform=this.lastSceneryTransform;
-        this.sparklesLayer.style.transform=this.lastSceneryTransform;
-      }
       this.sparklesLayer.appendChild(sparkle);
 
       setTimeout(() => sparkle.remove(), 1900);

@@ -492,26 +492,3 @@ export const WORLDS: WorldDefinition[] = [
 export function getWorldById(id: number): WorldDefinition {
   return WORLDS.find(w => w.id === id) ?? WORLDS[0];
 }
-
-export function getWorldBGMTrack(worldId: number): string {
-  switch (worldId) {
-    case 1:
-      return "jungle_groove"; // Villamanta
-    case 2:
-      return "sky_waltz";     // San Juan (Playa)
-    case 3:
-      return "jungle_groove"; // Mesegal (Monte)
-    case 4:
-      return "arcade_rush";   // Carabanchel (Ciudad)
-    case 5:
-      return "sky_waltz";     // Asturias (Naturaleza)
-    case 6:
-      return "arcade_rush";   // Londres (Navidad)
-    case 7:
-      return "cyber_wave";    // Japón (Anime/Cerezos)
-    case 8:
-      return "cyber_wave";    // Noruega (Auroras Boreales)
-    default:
-      return "jungle_groove";
-  }
-}

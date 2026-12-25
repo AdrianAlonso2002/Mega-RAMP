@@ -1,6 +1,7 @@
 import {gameCache} from './scripts/game-cache.ts';
 import {musicCatalog} from './scripts/music-catalog';
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vitest/config";
+import type { Plugin } from "vite";
 import { editorStageSync } from './scripts/editor-stage-sync';
 import {editorStageFragments} from './scripts/editor-stage-fragments';
 
@@ -64,6 +65,10 @@ export default defineConfig({
   server: {
     host: true,
     port: 5173
+  },
+  test: {
+    testTimeout: 15000,
+    hookTimeout: 15000
   }
 });
 

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+art/
+public/
+reports/
+src/levels/editor-saved/
+package-lock.json

@@ -43,26 +43,30 @@ describe("minigame detail chase", () => {
   });
 
   it("stays CSS-only, glued to the border tangent and hidden with reduced motion", () => {
-    const css = readFileSync("src/features/minigames/minigames.css", "utf8");
-    expect(css).toContain("offset-path: var(--chase-path)");
-    expect(css).toContain("offset-rotate: auto;");
-    expect(css).not.toContain("scaleX(-1)");
-    expect(css).toContain("@keyframes mini-chase-run");
-    expect(css).toContain("@keyframes mini-chase-stride");
-    expect(css).toContain("@keyframes mini-chase-swing");
+    const compact = (value: string) => value.replace(/\s+/g, "");
+    const css = compact(
+      readFileSync("src/features/minigames/minigames.css", "utf8"),
+    );
+    expect(css).toContain(compact("offset-path: var(--chase-path)"));
+    expect(css).toContain(compact("offset-rotate: auto;"));
+    expect(css).not.toContain(compact("scaleX(-1)"));
+    expect(css).toContain(compact("@keyframes mini-chase-run"));
+    expect(css).toContain(compact("@keyframes mini-chase-stride"));
+    expect(css).toContain(compact("@keyframes mini-chase-swing"));
     // The SVG limbs use .chase-limb/.chase-arm/.chase-tail: selectors must match them.
-    expect(css).toContain(".mini-chase .chase-limb {");
-    expect(css).toContain(".mini-chase .chase-arm {");
-    expect(css).toContain(".mini-chase .chase-tail {");
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\.mini-chase \{ display: none; \}/,
+    expect(css).toContain(compact(".mini-chase .chase-limb {"));
+    expect(css).toContain(compact(".mini-chase .chase-arm {"));
+    expect(css).toContain(compact(".mini-chase .chase-tail {"));
+    expect(css).toContain(
+      compact(
+        "@media (prefers-reduced-motion: reduce) { .mini-chase { display: none; }",
+      ),
     );
-    const hub = readFileSync(
-      "src/features/minigames/MinigameHub.ts",
-      "utf8",
+    const hub = compact(
+      readFileSync("src/features/minigames/MinigameHub.ts", "utf8"),
     );
-    expect(hub).toContain("chaseMarkup()");
-    expect(hub).toContain("new ResizeObserver(paint)");
-    expect(hub).toContain("chaseResize?.disconnect()");
+    expect(hub).toContain(compact("chaseMarkup()"));
+    expect(hub).toContain(compact("new ResizeObserver(paint)"));
+    expect(hub).toContain(compact("chaseResize?.disconnect()"));
   });
 });

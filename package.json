@@ -1,6 +1,6 @@
 {
   "name": "mega-ramp",
-  "version": "2.0.13",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "check:level-bundles": "node scripts/check-level-bundles.mjs",
     "lint": "eslint src scripts tests vite.config.ts",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit",
     "qa:serve": "vite --config scripts/qa/vite.config.ts",
     "qa:ui": "node scripts/qa/check-responsive.mjs",
     "qa:runtime": "node scripts/qa/check-runtime.mjs",
@@ -30,7 +31,6 @@
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@types/node": "^22.20.5",
     "@types/three": "^0.180.0",
-    "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
     "es-module-lexer": "^1.7.0",
     "eslint": "^9.0.0",

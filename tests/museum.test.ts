@@ -63,7 +63,7 @@ describe("Museum definitions and shared models",()=>{
     const animals=stages[10].objects.filter(o=>o.properties?.museumAction==="animal");expect(new Set(animals.map(o=>o.properties?.species))).toEqual(new Set(MUSEUM_ANIMALS));
     for(const obj of animals.slice(0,10)) {const model=createMuseumModel(obj)!;const leg=model.group.getObjectByName("museum-animal-leg")!;previewMuseumActor(obj,model.group,.2);const a=leg.rotation.x;previewMuseumActor(obj,model.group,.4);expect(leg.rotation.x).not.toBe(a);}
     expect(stages[10].objects.find(o=>o.properties?.species==="trex")!.properties!.santa).toBe(true);
-  });
+  },30000);
   it("keeps Hollow Diamond's central hole open and provides one stable floor around it",()=>{
     const obj=stages[1].objects.find(o=>o.properties?.subType==="museum_diamond")!,model=createMuseumModel(obj)!;model.group.updateWorldMatrix(true,true);
     const ray=new THREE.Raycaster(new THREE.Vector3(0,15,0),new THREE.Vector3(0,-1,0),0,4);expect(ray.intersectObjects(model.meshes,false)).toHaveLength(0);

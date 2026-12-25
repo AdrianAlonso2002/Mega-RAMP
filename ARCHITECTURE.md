@@ -1,6 +1,6 @@
 # Arquitectura de Mega RAMP
 
-Beta 2.0.13. La descripción funcional y los comandos están en [README.md](README.md).
+1.0.0. La descripción funcional y los comandos están en [README.md](README.md).
 
 La presentación general de una etapa obtiene el encuadre de entrada de `Camera.stageEntryPose`. `StageIntroPlan` comprueba la trayectoria de la cámara contra las mallas al preparar la toma. El museo, Big Ben y el recorrido especial de Japón conservan sus planes propios. Durante la partida se mantienen las comprobaciones de obstáculos en tiempo real.
 
@@ -21,7 +21,7 @@ Los modelos de decoraciones quedan en la carga diferida de `LevelBuilder`, fuera
 
 ## Mapa de selección
 
-`OverworldMap` separa cuatro capas: `media` (imagen o vídeo original y nubes), `depth` (atmósfera precalculada y luz focal), `markers` (hubs, niveles y destellos) y `hud` (controles y panel fijos). Los gestos táctiles y la rueda solo actualizan el estado objetivo; un único `requestAnimationFrame` aplica el último estado y escribe únicamente las propiedades CSS que cambian. En dispositivos táctiles los pines se proyectan en el viewport (`screenPins`) sin medir el layout en cada fotograma. Hubs y niveles se reconcilian por `id` y el lienzo de nubes solo se repinta cuando cambia su estado; su deriva es una única animación CSS de transformación sobre el compositor (mismo vaivén de 10 s que 2.0.11, un poco más amplio, con traslación y escala suave), sin filtros ni trabajo por fotograma, pausada al ocultar la pestaña y desactivada con calidad baja, mapa estático o movimiento reducido.
+`OverworldMap` separa cuatro capas: `media` (imagen o vídeo original y nubes), `depth` (atmósfera precalculada y luz focal), `markers` (hubs, niveles y destellos) y `hud` (controles y panel fijos). Los gestos táctiles y la rueda solo actualizan el estado objetivo; un único `requestAnimationFrame` aplica el último estado y escribe únicamente las propiedades CSS que cambian. Hubs y niveles se reconcilian por `id` y el lienzo de nubes solo se repinta cuando cambia su estado; su deriva es una única animación CSS de transformación sobre el compositor (mismo vaivén de 10 s que 2.0.11, un poco más amplio, con traslación y escala suave), sin filtros ni trabajo por fotograma, pausada al ocultar la pestaña y desactivada con calidad baja, mapa estático o movimiento reducido.
 
 La atmósfera es una capa de gradientes precalculados con bruma azulada, viñeta y una luz cálida que sigue al mundo seleccionado; su intensidad depende de `--map-dof`, calculado por zoom. Sobre el mapa y las nubes (y siempre bajo los marcadores) aplica también un grano estático de papel y tinta con una textura 256×256 repetida, sin animación, filtros ni modos de mezcla, que gana presencia al acercar para disimular la ampliación del vídeo y unificar el acabado como un atlas grabado. No se aplica `backdrop-filter` ni desenfoque global sobre el vídeo: los marcadores y sus textos quedan siempre nítidos. El tratamiento de color original de imagen y vídeo se conserva porque mantiene la ruta de composición filtrada de Chrome, claramente más rápida en GPU integrada.
 

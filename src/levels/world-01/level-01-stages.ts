@@ -6450,9 +6450,6 @@ export const WORLD_01_LEVEL_01_STAGES: Record<number, LevelData> = {
 },
 };
 
-export function getWorld01Level01Stage(stageNum: number): LevelData {
-  return WORLD_01_LEVEL_01_STAGES[stageNum] || WORLD_01_LEVEL_01_STAGES[1];
-}
 
 // Saved editor designs are the published source of truth.
 for (const [key, saved] of Object.entries(publishedEditorStages)) {

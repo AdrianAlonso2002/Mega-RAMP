@@ -1,7 +1,6 @@
 import type { LevelData, LevelObjectData, Vector3Data } from "../LevelTypes";
 
 export const SCRAPER_DESCENT_LAYOUT = "right-turn-descent-v2";
-export const SCRAPER_PLATFORM_COUNT = 6;
 export const SCRAPER_TOWER_WIDTHS = [10, 8.5, 7, 5.5, 4, 2.4] as const;
 export const SCRAPER_LEDGE_WIDTHS = [5, 4, 3.1, 2.4, 1.8] as const;
 export const SCRAPER_LEDGE_Y = -9;

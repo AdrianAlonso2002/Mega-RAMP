@@ -21,9 +21,11 @@ describe('progressive mattress launch', () => {
     expect(mattressBounceAllowed(0.1, -10)).toBe(true);
     expect(mattressBounceAllowed(0, 20)).toBe(false);
 
-    const builder = readFileSync('src/levels/LevelBuilder.ts', 'utf8');
-    expect(builder).toContain('polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2');
-    expect(builder).toContain('Closed, inset end caps');
+    const builder = readFileSync('src/levels/LevelBuilder.ts', 'utf8').replace(/\s+/g, '');
+    expect(builder).toContain('polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2');
+    // Inset end caps close the rotating bed without coplanar cyan edges.
+    expect(builder).toContain('constendThick=0.14;');
+    expect(builder).toContain('newTHREE.BoxGeometry(headW-railThick*1.2,railH,endThick)');
   });
 
   it('accounts for launch height and gravity without launching above a lower ceiling', () => {

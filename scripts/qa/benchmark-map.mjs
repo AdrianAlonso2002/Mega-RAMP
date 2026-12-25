@@ -138,7 +138,8 @@ async function runSession(config) {
     if (captureScreenshots) {
       const image = await call('Page.captureScreenshot', {format: 'png', captureBeyondViewport: false});
       mkdirSync(screenshotDir, {recursive: true});
-      screenshot = join(screenshotDir, `beta-2.0.12-map-${label}-${config.id}.png`);
+      const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+      screenshot = join(screenshotDir, `${version}-map-${label}-${config.id}.png`);
       writeFileSync(screenshot, Buffer.from(image.data, 'base64'));
     }
 
@@ -146,7 +147,7 @@ async function runSession(config) {
     return {
       id: config.id, gpuMode: config.gpu, gpu: info.renderer, quality: config.quality,
       viewport: [config.width, config.height], dpr: config.dpr, touch: config.touch, mode: config.mode,
-      stateMode, screenPins: info.screenPins, animated: info.animated, minZoom: info.minZoom,
+      stateMode, animated: info.animated, minZoom: info.minZoom,
       markersBefore: baselineMarkers, markersAfter,
       summary: {
         fps: Number(aggregate('fps', values => values.reduce((a, b) => a + b, 0) / values.length).toFixed(2)),

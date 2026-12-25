@@ -27,7 +27,8 @@ describe("World 2 Level 2: Alicante - Stages Validation", () => {
     }
   });
 
-  it("should have valid spawn, goal, and exactly 10 collectibles per stage", () => {
+  it("should have valid spawn, goal, and 100 collectibles distributed across the ten stages", () => {
+    let totalCollectibles = 0;
     for (let stageNum = 1; stageNum <= 10; stageNum++) {
       const stage = WORLD_02_LEVEL_02_STAGES[stageNum];
       
@@ -41,13 +42,16 @@ describe("World 2 Level 2: Alicante - Stages Validation", () => {
       const goals = stage.objects.filter((obj) => obj.type === "goal");
       expect(goals.length, `Stage ${stageNum} (${stage.name}) should have exactly 1 goal`).toBe(1);
 
-      // Collectibles verification
+      // Collectibles verification: each stage contributes its share of the level's 100 collectibles.
       const collectibles = stage.objects.filter((obj) => obj.type === "collectible");
+      const expected = [8,8,10,8,20,8,8,10,10,10][stageNum-1];
       expect(
         collectibles.length,
-        `Stage ${stageNum} (${stage.name}) should have exactly 10 collectibles for complete banana score`
-      ).toBe([8,8,10,8,20,8,8,10,10,10][stageNum-1]);
+        `Stage ${stageNum} (${stage.name}) should have ${expected} collectibles as its share of the level's 100`
+      ).toBe(expected);
+      totalCollectibles += collectibles.length;
     }
+    expect(totalCollectibles).toBe(100);
   });
 
   it("should be properly registered in BAKED_STAGES and getBakedStage", () => {

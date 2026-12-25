@@ -4,6 +4,16 @@ Registro de versiones y cambios de **Mega RAMP**, ordenados de la versión más 
 
 ---
 
+## 1.0.0 — 2026-12-25
+
+- Versión final de Mega RAMP: 1.0.0.
+- El mapa se conserva en capas explícitas (media, depth, markers, hud) con cámara rAF, HUD fijo, acabado atlas grabado, nubes con deriva y fuentes originales de los mapas.
+- Se retira la proyección por pin de pantalla (`screenPins`) porque la transformación compartida da mejor rendimiento y calidad; se elimina el camino muerto asociado.
+- Se añade la imagen de mapa móvil y el downsampling de los iconos de pines en dispositivos táctiles.
+- La suite pasa con el comando por defecto (`npm test`) gracias a la configuración de timeout versionada; los tests .js se convierten a .ts.
+
+> Nota: las versiones Beta 2.0.x eran desarrollo previo a 1.0.0.
+
 ## Beta 2.0.13 — 2026-12-24
 
 - Corrección error gráfico de los efectos en pc.

@@ -4,6 +4,12 @@ import {getRegisteredStage as getBakedStage,loadLevelStages,stageMetadata} from 
 import {applyCollectibleBalance} from './CollectibleBalance';
 import {preferPublishedStage} from './PublishedStageVersion';
 
+const levelMaxCollectiblesCache = new Map<string, number>();
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('mega-ramp:stage-saved', () => levelMaxCollectiblesCache.clear());
+  window.addEventListener('storage', (event) => { if (event.key?.startsWith('custom_stage_')) levelMaxCollectiblesCache.clear(); });
+}
+
 export class LevelLoader {
   /**
    * Loads a stage either by fetching local JSON, baked stages, or generating it deterministically.
@@ -200,10 +206,14 @@ export class LevelLoader {
    * Retrieves the total sum of collectible items across all 10 stages of a level.
    */
   static getLevelMaxCollectibles(world: number, level: number): number {
+    const cacheKey = `${world}-${level}`;
+    const cached = levelMaxCollectiblesCache.get(cacheKey);
+    if (cached !== undefined) return cached;
     let total = 0;
     for (let s = 1; s <= 10; s++) {
       total += LevelLoader.getStageCollectiblesCount(world, level, s);
     }
+    levelMaxCollectiblesCache.set(cacheKey, total);
     return total;
   }
 }

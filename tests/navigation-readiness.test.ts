@@ -1,6 +1,12 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
+import {readFileSync} from 'node:fs';
 import {UIManager} from '../src/ui/UIManager';
 import {optionalReadiness} from '../src/ui/OptionalReadiness';
+
+const compact=(value:string)=>value.replace(/\s+/g,'');
+// Compare code by tokens, not by formatting or line breaks.
+const hasCode=(source:string,snippet:string)=>compact(source).includes(compact(snippet));
+const lacksCode=(source:string,snippet:string)=>!hasCode(source,snippet);
 
 beforeEach(()=>vi.useFakeTimers());
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
@@ -38,116 +44,104 @@ it('blocks character, world and minigame sections after clouds cover the old scr
   expect(ui.renderScreen).not.toHaveBeenCalled();
 });
 
-it('returns offline level loading to the title and cancels the online retry',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('returns offline level loading to the title and cancels the online retry',()=>{
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
   const game=readFileSync('src/game/Game.ts','utf8');
-  expect(ui).toContain('cancel?.();this.returnToTitleFromLoading()');
-  expect(ui).toContain("showLoadingError(retry??");
-  expect(game).toContain('this.offlineLevelRetry=undefined');
-  expect(game).toContain('window.removeEventListener(\'online\',this.offlineLevelRetry)');
+  expect(hasCode(ui,'cancel?.();this.returnToTitleFromLoading()')).toBe(true);
+  expect(hasCode(ui,'showLoadingError(retry??')).toBe(true);
+  expect(hasCode(game,'this.offlineLevelRetry=undefined')).toBe(true);
+  expect(hasCode(game,"window.removeEventListener('online',this.offlineLevelRetry)")).toBe(true);
 });
 
-it('preloads E5 and level music and skips next-level prefetch offline',async()=>{
-
-  const {readFileSync}=await import('node:fs');
+it('preloads E5 and level music and skips next-level prefetch offline',()=>{
   const audio=readFileSync('src/audio/AudioManager.ts','utf8');
   const game=readFileSync('src/game/Game.ts','utf8');
-  expect(audio).toContain('precacheLevelMusic');
-  expect(audio).toContain("musicFileForId('stage_collectibles')");
-  expect(game).toMatch(/if\s*\(nextWorld <= 8 && navigator\.onLine && worker\)\s*\{\s*const cancelIdle = scheduleIdleWork/);
-  expect(game).toContain("worker.postMessage({ type: 'prefetch-level'");
-  expect(game).toContain("worker.postMessage({ type: 'cancel-level-prefetch'");
+  expect(hasCode(audio,'precacheLevelMusic')).toBe(true);
+  expect(hasCode(audio,"musicFileForId('stage_collectibles')")).toBe(true);
+  expect(game).toMatch(/if\s*\(\s*nextWorld\s*<=\s*8\s*&&\s*navigator\.onLine\s*&&\s*worker\s*\)\s*\{\s*const\s+cancelIdle\s*=\s*scheduleIdleWork/);
+  expect(hasCode(game,"worker.postMessage({ type: 'prefetch-level'")).toBe(true);
+  expect(hasCode(game,"worker.postMessage({ type: 'cancel-level-prefetch'")).toBe(true);
 });
 
-it('uses the short level-complete action and gives mobile stats full width without rewards',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('uses the short level-complete action and gives mobile stats full width without rewards',()=>{
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
   const css=readFileSync('src/styles/rewards.css','utf8');
-  expect(ui).not.toContain('Siguiente Nivel Desbloqueado');
-  expect(ui).toContain('Volver a Selección de Niveles');
-  expect(css).toContain('grid-column:1/-1;width:100%;box-sizing:border-box');
+  expect(lacksCode(ui,'Siguiente Nivel Desbloqueado')).toBe(true);
+  expect(hasCode(ui,'Volver a Selección de Niveles')).toBe(true);
+  expect(hasCode(css,'grid-column:1/-1;width:100%;box-sizing:border-box')).toBe(true);
 });
 
-it('keeps world and level sidebar images in the DOM offline',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('keeps world and level sidebar images in the DOM offline',()=>{
   const map=readFileSync('src/ui/OverworldMap.ts','utf8');
-  expect(map).toContain('<img class="level-art-icon"');
-  expect(map).toContain('<img src="${node.image}"');
-  expect(map).not.toContain("navigator.onLine!==false?`<img");
+  expect(hasCode(map,'<img class="level-art-icon"')).toBe(true);
+  expect(hasCode(map,'<img src="${node.image}"')).toBe(true);
+  expect(lacksCode(map,"navigator.onLine!==false?`<img")).toBe(true);
 });
 
-it('preloads all world and level map art before revealing worlds',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('preloads all world and level map art before revealing worlds',()=>{
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
-  expect(ui).toContain("assetUrl('/assets/maps/overworld_master.jpg')");
-  expect(ui).toContain('world${world}.jpg');
-  expect(ui).toContain('world${world}level${level}.jpg');
+  expect(hasCode(ui,"assetUrl('/assets/maps/overworld_master.jpg')")).toBe(true);
+  expect(hasCode(ui,'world${world}.jpg')).toBe(true);
+  expect(hasCode(ui,'world${world}level${level}.jpg')).toBe(true);
 });
 
-it('keeps a completed offline stage saved locally and reuses the loaded builder',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('keeps a completed offline stage saved locally and reuses the loaded builder',()=>{
   const scene=readFileSync('src/game/SceneManager.ts','utf8');
   const game=readFileSync('src/game/Game.ts','utf8');
   const progression=readFileSync('src/progression/ProgressionManager.ts','utf8');
-  expect(scene).toContain('if(this.levelBuilder&&this.builderClass)return Promise.resolve();');
-  expect(game).toContain('continuation&&(typeof navigator');
-  expect(progression).toContain('completeStage');
-  expect(progression).toContain('this.save();');
+  expect(hasCode(scene,'if(this.levelBuilder&&this.builderClass)return Promise.resolve();')).toBe(true);
+  expect(hasCode(game,'continuation&&(typeof navigator')).toBe(true);
+  expect(hasCode(progression,'completeStage')).toBe(true);
+  expect(hasCode(progression,'this.save();')).toBe(true);
 });
 
-it('continues stage-to-stage offline without cloud menu transitions',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('continues stage-to-stage offline without cloud menu transitions',()=>{
   const game=readFileSync('src/game/Game.ts','utf8');
-  expect(game).toContain('continuation&&(typeof navigator');
-  expect(game).not.toContain("if(typeof navigator!=='undefined'&&navigator.onLine===false&&stage===1)");
-  expect(game).toContain('window.removeEventListener(\'online\',retry)');
+  expect(hasCode(game,'continuation&&(typeof navigator')).toBe(true);
+  expect(lacksCode(game,"if(typeof navigator!=='undefined'&&navigator.onLine===false&&stage===1)")).toBe(true);
+  expect(hasCode(game,"window.removeEventListener('online',retry)")).toBe(true);
 });
 
-it('uses the normal level loading screen instead of cloud curtains offline',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('uses the normal level loading screen instead of cloud curtains offline',()=>{
   const game=readFileSync('src/game/Game.ts','utf8');
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
-  expect(game).toContain("window.addEventListener('online',retry");
-  expect(game).not.toContain('offlineTransition');
-  expect(ui).toContain('showLoadingError(retry??(()=>window.location.reload())');
-  expect(ui).toContain('showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void):void');
+  expect(hasCode(game,"window.addEventListener('online',retry")).toBe(true);
+  expect(lacksCode(game,'offlineTransition')).toBe(true);
+  expect(hasCode(ui,'showLoadingError(retry??(()=>window.location.reload())')).toBe(true);
+  expect(hasCode(ui,'showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void):void')).toBe(true);
 });
 
-it('registers the offline level retry in Game instead of cloud curtains',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('registers the offline level retry in Game instead of cloud curtains',()=>{
   const game=readFileSync('src/game/Game.ts','utf8');
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
-  expect(game).toContain("window.addEventListener('online',retry");
-  expect(game).toContain('this.startStage(world,level,stage,continuation)');
-  expect(ui).toContain("showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void)");
+  expect(hasCode(game,"window.addEventListener('online',retry")).toBe(true);
+  expect(hasCode(game,'this.startStage(world,level,stage,continuation)')).toBe(true);
+  expect(hasCode(ui,'showOfflineLevelNotice(world=1,level=1,stage=1,retry?:()=>void,cancel?:()=>void)')).toBe(true);
 });
 
-it('keeps the original minigame preparation as the retry callback',async()=>{
-  const source=await import('node:fs').then(({readFileSync})=>readFileSync('src/ui/UIManager.ts','utf8'));
-  expect(source).toContain('const retry=()=>{');
-  expect(source).toContain('await prepare();');
-  expect(source).not.toContain("this.clouds?.showRetry(()=>{void this.showScreen('minigames')");
-  expect(source).toContain("this.displayedScreen!=='minigames'");
+it('keeps the original minigame preparation as the retry callback',()=>{
+  const ui=readFileSync('src/ui/UIManager.ts','utf8');
+  expect(hasCode(ui,'const retry=()=>{')).toBe(true);
+  expect(hasCode(ui,'await prepare();')).toBe(true);
+  expect(lacksCode(ui,"this.clouds?.showRetry(()=>{void this.showScreen('minigames')")).toBe(true);
+  expect(hasCode(ui,"this.displayedScreen!=='minigames'")).toBe(true);
 });
 
-it('retries through MinigameHub instead of returning to the hub menu',async()=>{
-  const {readFileSync}=await import('node:fs');
+it('retries through MinigameHub instead of returning to the hub menu',()=>{
   const hub=readFileSync('src/features/minigames/MinigameHub.ts','utf8');
   const ui=readFileSync('src/ui/UIManager.ts','utf8');
-  expect(hub).toContain('retryOfflineStart(): void');
-  expect(hub).toContain('retryOfflineExit(): void');
-  expect(hub).toContain("void this.navigate('forward'");
-  expect(ui).toContain('this.minigameHub?.retryOfflineStart();');
-  expect(ui).not.toContain('showScreen(\'minigames\')});');
+  expect(hasCode(hub,'retryOfflineStart(): void')).toBe(true);
+  expect(hasCode(hub,'retryOfflineExit(): void')).toBe(true);
+  expect(hasCode(hub,"void this.navigate('forward'")).toBe(true);
+  expect(hasCode(ui,'this.minigameHub?.retryOfflineStart();')).toBe(true);
+  expect(lacksCode(ui,"showScreen('minigames')});")).toBe(true);
 });
 
-it('re-enables the selected minigame button and resets starting state after an offline refusal',async()=>{
-  const {readFileSync}=await import('node:fs');
-  const source=readFileSync('src/features/minigames/MinigameHub.ts','utf8');
-  expect(source).toContain('button.disabled=false;');
-  expect(source).toContain('this.starting=false;');
-  expect(source).toContain("throw new Error('Minijuego no disponible sin conexión.')");
+it('re-enables the selected minigame button and resets starting state after an offline refusal',()=>{
+  const hub=readFileSync('src/features/minigames/MinigameHub.ts','utf8');
+  expect(hasCode(hub,'button.disabled=false;')).toBe(true);
+  expect(hasCode(hub,'this.starting=false;')).toBe(true);
+  expect(hasCode(hub,"throw new Error('Minijuego no disponible sin conexión.')")).toBe(true);
 });
 
 it('does not leave optional font decoding waiting forever on an installed mobile app',async()=>{

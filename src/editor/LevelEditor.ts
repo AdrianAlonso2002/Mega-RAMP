@@ -58,6 +58,7 @@ import {previewOxfordActor,createOxfordSkyGoal} from "../levels/world-06/OxfordM
 import {LONDON_DECORATIONS,CHRISTMAS_DECORATIONS} from "../levels/world-06/LondonCatalog";
 import {buildRiverFrames,sampleSellaRiver,type RiverFrame} from "../levels/world-05/SellaRiver";
 import { AudioManager } from "../audio/AudioManager";
+import { escapeHtml } from "../core/EscapeHtml";
 
 export interface EditorCallbacks {
   onPlaytest: (levelData: LevelData) => void;
@@ -3348,7 +3349,7 @@ export class LevelEditor {
       stageSel.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1)
         .map(stg => {
           const name = this.getStageDisplayName(w, l, stg);
-          return `<option value="${stg}" ${stg === curStage ? "selected" : ""}>Etapa ${stg}: ${name}</option>`;
+          return `<option value="${stg}" ${stg === curStage ? "selected" : ""}>Etapa ${stg}: ${escapeHtml(name)}</option>`;
         })
         .join("");
     };

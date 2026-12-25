@@ -15,7 +15,7 @@ function harness(width=400,height=800){
   mapCanvasWrapper:viewport,mapSurface:{style:{transform:'',setProperty(){}}},mapScenery:{style:{transform:''}},container:Object.assign(new EventTarget(),{querySelector:()=>null}),eventCleanup:new AbortController(),
   MAP_WIDTH:4128,MAP_HEIGHT:2304,zoom:.8,panX:-1000,panY:-500,targetZoom:.8,targetPanX:-1000,targetPanY:-500,
   panRafId:null,frameMode:'none',glideActive:false,glideLastTime:0,glideTau:68,animStartTime:null,animFromX:0,animFromY:0,animFromZoom:.8,animDuration:500,
-  lastSceneryTransform:'',lastSurfaceTransform:'',lastSparklesTransform:'',lastFocusTransform:'',viewportRect:null,pins:[],
+  lastSceneryTransform:'',lastSurfaceTransform:'',lastFocusTransform:'',viewportRect:null,
   isDragging:false,touchMode:'none',suppressMapTapUntil:0,isOverview:false,isDestroyed:false,
  });
  map.syncAmbientPlayback=()=>{};map.onWindowResize=()=>map.resizeMap();map.setupEvents();
@@ -41,10 +41,10 @@ function fakeMapDom(){
  return {FakeElement,layer:new FakeElement()};
 }
 describe('map progress and mobile zoom',()=>{
- it.each([false,true])('updates atmosphere only when its zoom step changes (screen pins: %s)',screenPins=>{
+ it('updates atmosphere only when its zoom step changes',()=>{
   const {map}=harness();
   const setProperty=vi.fn();
-  Object.assign(map,{screenPins,mapAtmosphere:{style:{setProperty}},pins:[],sparklesLayer:{childElementCount:0}});
+  Object.assign(map,{mapAtmosphere:{style:{setProperty}}});
   map.zoom=.55;
   map.applyTransform();
   map.panX-=15;
@@ -266,28 +266,6 @@ describe('map progress and mobile zoom',()=>{
   map.applyTransform();expect(writes).toBe(2);
   map.eventCleanup.abort();
  });
- it('writes only changed screen-pin transforms and hides offscreen pins once',()=>{
-  const {map}=harness();const writes:{pin:number;property:string;value:string}[]=[];
-  const makePin=(pin:number,x:number,y:number)=>{let transform='';return {x,y,el:{style:{
-    get transform(){return transform;},set transform(next:string){transform=next;writes.push({pin,property:'transform',value:next});},
-  }}};};
-  const sparkles={childElementCount:1,style:{transform:''}};
-  Object.assign(map,{screenPins:true,viewportWidth:400,viewportHeight:800,zoom:.8,panX:100,panY:100,
-    pins:[makePin(0,0,0),makePin(1,5000,3000)],sparklesLayer:sparkles});
-  map.applyTransform();
-  expect(writes).toEqual([
-    {pin:0,property:'transform',value:'translate(100px, 100px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
-    {pin:1,property:'transform',value:'translate(-500px, -500px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
-  ]);
-  expect(sparkles.style.transform).toBe('translate(100px, 100px) scale(0.8)');
-  const afterFirst=writes.length;
-  map.applyTransform();expect(writes).toHaveLength(afterFirst);
-  map.panX=101;map.applyTransform();
-  expect(writes.slice(afterFirst)).toEqual([
-    {pin:0,property:'transform',value:'translate(101px, 100px) scale(calc(0.9 * var(--pin-hover, 1))) translate(-50%, -50%)'},
-  ]);
-  map.eventCleanup.abort();
- });
  it('does not repaint the cloud blanket while its state key is unchanged',()=>{
   const clearRect=vi.fn(),add=vi.fn();
   const map=Object.assign(Object.create(OverworldMap.prototype),{
@@ -303,10 +281,10 @@ describe('map progress and mobile zoom',()=>{
   const hubLayer=new FakeElement(),levelLayer=new FakeElement();
   let completed=false,levelCompleted=false;
   const map=Object.assign(Object.create(OverworldMap.prototype),{
-    worldHubsLayer:hubLayer,levelNodesLayer:levelLayer,activeWorldId:1,screenPins:false,
+    worldHubsLayer:hubLayer,levelNodesLayer:levelLayer,activeWorldId:1,
     progression:{isAllUnlocked:()=>true,getSeenNodes:()=>[],isWorldUnlocked:()=>true,isWorldCompleted:()=>completed,
       isLevelUnlocked:()=>true,isLevelCompleted:()=>levelCompleted},
-    syncScreenPins:vi.fn(),applyTransform:vi.fn(),renderClouds:vi.fn(),
+    renderClouds:vi.fn(),
   });
   map.renderWorldHubs();
   const hubs=[...hubLayer.children];
@@ -326,32 +304,36 @@ describe('map progress and mobile zoom',()=>{
   const main=readFileSync('src/styles/main.css','utf8');
   const map=readFileSync('src/styles/world-map.css','utf8');
   const mapSource=readFileSync('src/ui/OverworldMap.ts','utf8');
-  expect(/\.ui-root\s*\{[^}]*\}/s.exec(main)?.[0]).toMatch(/pointer-events:\s*none/);
-  expect(/\.overworld-container\s*\{[^}]*\}/s.exec(map)?.[0]).toMatch(/pointer-events:\s*auto/);
-  expect(map).toMatch(/\.map-video-cinema-overlay\s*\{[^}]*pointer-events:\s*none/s);
-  expect(map).toMatch(/\.map-scenery\s*\{[^}]*pointer-events:\s*none/s);
-  expect(map).toMatch(/\.map-distant-birds\s*\{[^}]*pointer-events:\s*none/s);
-  expect(map).toMatch(/\.map-fixed-hud\s*\{[^}]*pointer-events:\s*none/s);
-  expect(map).toMatch(/\.map-bg-video\s*\{[^}]*filter:\s*saturate/s);
-  expect(map).not.toMatch(/backdrop-filter:\s*blur|map-clouds-breathe|crown-bounce|hub-pulse-anim|translate3d/);
-  expect(map).toMatch(/\.map-clouds-canvas\s*\{[^}]*animation:\s*map-clouds-drift\s+10s\s+ease-in-out\s+infinite;/s);
-  expect(map).toMatch(/@keyframes map-clouds-drift\s*\{\s*0%, 100% \{ transform: translate\(-10px, 4px\) scale\(1\.016\); \}\s*50% \{ transform: translate\(10px, -4px\) scale\(1\.032\); \}\s*\}/);
-  expect(map).toMatch(/\.map-ambient-paused \.map-clouds-canvas\s*\{\s*animation-play-state:\s*paused;\s*\}/);
-  expect(map).toMatch(/\.map-ambient-static \.map-clouds-canvas\s*\{\s*animation:\s*none;\s*transform:\s*none;\s*\}/);
-  expect(/@keyframes map-clouds-drift\s*\{[\s\S]*?\n\}/.exec(map)?.[0]).not.toMatch(/filter|opacity/);
-  const mapBase=main.slice(main.indexOf('INTERACTIVE OVERWORLD MAP'),main.indexOf('Editor dialogs stay'));
-  expect(mapBase).not.toMatch(/backdrop-filter\s*:|filter\s*:|will-change\s*:|translate3d|translateZ|drop-shadow|\binfinite\b/);
-  expect(mapSource).toContain('data-map-layer="media"');
-  expect(mapSource).toContain('data-map-layer="depth"');
-  expect(mapSource).toContain('data-map-layer="markers"');
-  expect(mapSource).toContain('data-map-layer="hud"');
-  expect(mapSource).toContain('class="map-atlas-grain"');
-  const grain=/\.map-atlas-grain\s*\{([^}]*)\}/s.exec(map)?.[1]??'';
-  expect(grain).toMatch(/background:\s*url\("\/assets\/maps\/atlas-engraving-grain\.webp"\)\s+0 0\s*\/\s*256px 256px repeat/);
-  expect(grain).toMatch(/opacity:\s*calc\(\.12 \+ \.14 \* var\(--map-dof, 0\)\)/);
+  const compact=(value:string)=>value.replace(/\s+/g,'');
+  const css=compact(map),mainCss=compact(main),source=compact(mapSource);
+  expect(mainCss).toMatch(/\.ui-root\{[^}]*pointer-events:none/);
+  expect(css).toMatch(/\.overworld-container\{[^}]*pointer-events:auto/);
+  expect(css).toMatch(/\.map-video-cinema-overlay\{[^}]*pointer-events:none/);
+  expect(css).toMatch(/\.map-scenery\{[^}]*pointer-events:none/);
+  expect(css).toMatch(/\.map-distant-birds\{[^}]*pointer-events:none/);
+  expect(css).toMatch(/\.map-fixed-hud\{[^}]*pointer-events:none/);
+  expect(css).toMatch(/\.map-bg-video\{[^}]*filter:saturate/);
+  expect(css).not.toMatch(/backdrop-filter:blur|map-clouds-breathe|crown-bounce|hub-pulse-anim|translate3d/);
+  expect(css).toMatch(/\.map-clouds-canvas\{[^}]*animation:map-clouds-drift10sease-in-outinfinite;/);
+  expect(css).toContain(compact('@keyframes map-clouds-drift { 0%, 100% { transform: translate(-10px, 4px) scale(1.016); } 50% { transform: translate(10px, -4px) scale(1.032); } }'));
+  expect(css).toMatch(/\.map-ambient-paused\.map-clouds-canvas\{animation-play-state:paused;\}/);
+  expect(css).toMatch(/\.map-ambient-static\.map-clouds-canvas\{animation:none;transform:none;\}/);
+  const driftStart=map.indexOf('@keyframes map-clouds-drift');
+  const driftEnd=map.indexOf('\n}',driftStart);
+  expect(compact(map.slice(driftStart,driftEnd))).not.toMatch(/filter|opacity/);
+  const mapBase=compact(main.slice(main.indexOf('INTERACTIVE OVERWORLD MAP'),main.indexOf('Editor dialogs stay')));
+  expect(mapBase).not.toMatch(/backdrop-filter:|filter:|will-change:|translate3d|translateZ|drop-shadow|infinite/);
+  expect(source).toContain(compact('data-map-layer="media"'));
+  expect(source).toContain(compact('data-map-layer="depth"'));
+  expect(source).toContain(compact('data-map-layer="markers"'));
+  expect(source).toContain(compact('data-map-layer="hud"'));
+  expect(source).toContain(compact('class="map-atlas-grain"'));
+  const grain=compact(/\.map-atlas-grain\s*\{([^}]*)\}/s.exec(map)?.[1]??'');
+  expect(grain).toContain(compact('background: url("/assets/maps/atlas-engraving-grain.webp") 0 0 / 256px 256px repeat'));
+  expect(grain).toContain(compact('opacity: calc(.12 + .14 * var(--map-dof, 0))'));
   expect(grain).not.toMatch(/animation|filter|mix-blend-mode/);
-  expect(map).not.toMatch(/mix-blend-mode/);
-  expect(map).toMatch(/\.map-focus-light\s*\{[^}]*radial-gradient\(circle at center/s);
-  expect(map).toMatch(/\.map-video-cinema-overlay::after\s*\{[^}]*opacity:\s*calc\(\.30 \+ \.44 \* var\(--map-dof, 0\)\)/s);
+  expect(css).not.toMatch(/mix-blend-mode/);
+  expect(css).toMatch(/\.map-focus-light\{[^}]*radial-gradient\(circleatcenter/);
+  expect(css).toMatch(/\.map-video-cinema-overlay::after\{[^}]*opacity:calc\(\.30\+\.44\*var\(--map-dof,0\)\)/);
  });
 });

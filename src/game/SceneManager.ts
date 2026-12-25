@@ -35,7 +35,7 @@ import { getCharacterById } from "../player/Characters";
 import { getWorldById, getSkyThemeById } from "../levels/WorldDefinitions";
 import { AudioManager } from "../audio/AudioManager";
 import {musicIdForStage} from '../audio/MusicLibrary';
-import type { LevelData } from "../levels/LevelTypes";
+import type { LevelData, LevelObjectData } from "../levels/LevelTypes";
 import {artDirection,panoramaStyle} from '../rendering/ArtDirection';
 import {ContactShadows} from '../rendering/ContactShadows';
 import {WorldAtmosphere} from '../rendering/WorldAtmosphere';
@@ -143,6 +143,7 @@ export class SceneManager {
   private readonly busCameraPosition = new THREE.Vector3();
   private readonly tempGoalInvQuat = new THREE.Quaternion();
   private readonly tempGoalQuat = new THREE.Quaternion();
+  private readonly tempGoalEuler = new THREE.Euler(0, 0, 0, "YXZ");
   private readonly mergedInput: InputAxis = { horizontal: 0, vertical: 0 };
 
   // Cinematic 360 Fly-in Intro Animation
@@ -176,6 +177,13 @@ export class SceneManager {
   private flooFlameTimer = 0;
   private flooDestFlameGroup: THREE.Group | null = null;
   private lastFlooAlertStep = 0;
+  // Per-stage interaction targets resolved once at load; the frame loop only reads them.
+  private hasTramPlatforms = false;
+  private lakeGeyser: { x: number; y: number; z: number } | null = null;
+  private flooFireplace: LevelObjectData | null = null;
+  private flooLanding: LevelObjectData | null = null;
+  private flooHearthFlame: THREE.Group | null = null;
+  private flooFlameLight: THREE.PointLight | null = null;
   private readonly flooWorldOrigin = new THREE.Vector3();
   private readonly flooLocalPlayer = new THREE.Vector3();
   private readonly flooAnchor = new THREE.Vector3();
@@ -766,7 +774,8 @@ export class SceneManager {
         this.tempDiff.applyQuaternion(this.tempGoalInvQuat);
       } else {
         const rotY = -(goal.rotationY ?? 0);
-        this.tempGoalInvQuat.setFromEuler(new THREE.Euler(0, rotY, 0, "YXZ"));
+        this.tempGoalEuler.set(0, rotY, 0, "YXZ");
+        this.tempGoalInvQuat.setFromEuler(this.tempGoalEuler);
         this.tempDiff.applyQuaternion(this.tempGoalInvQuat);
       }
       if(goal.mesh.userData.searchHidden===true)this.tempDiff.divide(goal.mesh.scale);
@@ -953,9 +962,7 @@ export class SceneManager {
     }
 
     // 5. Check Fall Out
-    const isTramStage = this.currentLevel?.movingPlatforms?.some(
-      p => p.movementType === "tram_square" || p.movementType === "tram_circle" || p.movementType === "tram_linear"
-    );
+    const isTramStage = this.hasTramPlatforms;
     const fellOutCondition = fellOut || (isTramStage && playerPos.y < -0.4);
 
     if (
@@ -989,16 +996,10 @@ export class SceneManager {
     }
 
     // 5.0. Chorro Propulsor Acuático del Lago (M4-N3-E10 Lago)
-    const hasLakeGeyser = this.currentLevelData?.objects?.some(
-      (o: any) => o.properties?.variant === "water_geyser" || o.id === "w4s310-lake-geyser"
-    );
-    if (hasLakeGeyser && !this.isStageCompleted && !this.isGameOverTriggered && this.respawnCooldown <= 0) {
-      const geyserObj = this.currentLevelData?.objects?.find(
-        (o: any) => o.properties?.variant === "water_geyser" || o.id === "w4s310-lake-geyser"
-      );
-      const gx = geyserObj?.position?.x ?? 0.0;
-      const gz = geyserObj?.position?.z ?? 0.0;
-      const gy = geyserObj?.position?.y ?? 0.0;
+    if (this.lakeGeyser && !this.isStageCompleted && !this.isGameOverTriggered && this.respawnCooldown <= 0) {
+      const gx = this.lakeGeyser.x;
+      const gz = this.lakeGeyser.z;
+      const gy = this.lakeGeyser.y;
       const distHoriz = Math.hypot(playerPos.x - gx, playerPos.z - gz);
       if (distHoriz <= 3.2 && playerPos.y >= gy - 0.5 && playerPos.y <= gy + 18.0) {
         if (this.player) {
@@ -1017,9 +1018,7 @@ export class SceneManager {
 
     // 5.1. Teletransporte con Polvos Floo y Llamas Verdes (M4-N2-E9 Pao)
     // 5s quieto -> llamas verdes devoran la chimenea -> 1s después teletransporte con llamas verdes -> desaparecen
-    const flooFireplace = this.currentLevelData?.objects?.find(
-      (o: any) => o.properties?.variant === "floo_fireplace" || o.id === "w4s29-floo-fireplace"
-    );
+    const flooFireplace = this.flooFireplace;
     if (flooFireplace && !this.isStageCompleted && !this.isGameOverTriggered && this.respawnCooldown <= 0) {
       const fireplacePos = flooFireplace.position;
       const fireplaceRot = flooFireplace.rotation;
@@ -1043,8 +1042,8 @@ export class SceneManager {
         this.flooLocalPlayer.y >= 0.65 &&
         this.flooLocalPlayer.y <= 2.55;
 
-      const hearthFlame = this.currentLevel?.group?.getObjectByName("floo_green_flame_group") as THREE.Group | undefined;
-      const flameLight = hearthFlame?.getObjectByName("floo_flame_light") as THREE.PointLight | undefined;
+      const hearthFlame = this.flooHearthFlame ?? undefined;
+      const flameLight = this.flooFlameLight ?? undefined;
 
       if (this.flooPhase === "idle") {
         if (inHearth) {
@@ -1120,7 +1119,7 @@ export class SceneManager {
           const targetData = flooFireplace.properties?.teleportTarget as
             | { x?: number; y?: number; z?: number }
             | undefined;
-          const landing = this.currentLevelData?.objects?.find((o: any) => o.id === "w4s29-high-alley-landing");
+          const landing = this.flooLanding ?? undefined;
           const landingTop = landing
             ? landing.position.y + (landing.scale?.y ?? 0.8) / 2 + (this.player?.radius ?? 0.75) + 0.05
             : Number.NEGATIVE_INFINITY;
@@ -1208,6 +1207,22 @@ export class SceneManager {
     this.busCameraMesh=isBus ? this.currentLevel?.movingPlatforms.find(platform=>platform.id==='bus-chassis')?.mesh??null : null;
     this.context?.camera.setBusView(this.busCameraMesh ? this.busCameraMesh.getWorldPosition(this.busCameraPosition) : null);
     this.context?.camera.setSideView(data?.world===6&&data.level===3&&data.stage===6);
+    this.cacheStageInteractionTargets();
+  }
+
+  /** Resolve per-stage interaction targets once at load; the frame loop only reads them. */
+  private cacheStageInteractionTargets(): void {
+    this.hasTramPlatforms = this.currentLevel?.movingPlatforms?.some(
+      p => p.movementType === "tram_square" || p.movementType === "tram_circle" || p.movementType === "tram_linear"
+    ) ?? false;
+    const objects = this.currentLevelData?.objects ?? [];
+    const geyser = objects.find((o: any) => o.properties?.variant === "water_geyser" || o.id === "w4s310-lake-geyser") as { position?: { x?: number; y?: number; z?: number } } | undefined;
+    this.lakeGeyser = geyser ? { x: geyser.position?.x ?? 0, y: geyser.position?.y ?? 0, z: geyser.position?.z ?? 0 } : null;
+    this.flooFireplace = objects.find((o: any) => o.properties?.variant === "floo_fireplace" || o.id === "w4s29-floo-fireplace") as LevelObjectData ?? null;
+    this.flooLanding = objects.find((o: any) => o.id === "w4s29-high-alley-landing") as LevelObjectData ?? null;
+    const hearthFlame = this.currentLevel?.group?.getObjectByName("floo_green_flame_group") as THREE.Group | undefined;
+    this.flooHearthFlame = hearthFlame ?? null;
+    this.flooFlameLight = (hearthFlame?.getObjectByName("floo_flame_light") as THREE.PointLight | undefined) ?? null;
   }
 
   async restartCurrentStage(): Promise<void> {
@@ -1272,11 +1287,18 @@ export class SceneManager {
     this.flooFlameTimer = 0;
     this.lastFlooAlertStep = 0;
     if (this.flooDestFlameGroup) {
+      disposeStageResources(this.flooDestFlameGroup);
       if (this.flooDestFlameGroup.parent) {
         this.flooDestFlameGroup.parent.remove(this.flooDestFlameGroup);
       }
       this.flooDestFlameGroup = null;
     }
+    this.hasTramPlatforms = false;
+    this.lakeGeyser = null;
+    this.flooFireplace = null;
+    this.flooLanding = null;
+    this.flooHearthFlame = null;
+    this.flooFlameLight = null;
     this.playerWasInWater = false;
 
     if (this.player) {

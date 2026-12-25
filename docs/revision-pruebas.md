@@ -1,4 +1,4 @@
-> Historial de revisiones. El estado actual y sus comprobaciones están en [auditoria-2026-12-09.md](auditoria-2026-12-09.md).
+"> Historial de revisiones. El estado actual y sus comprobaciones están en [ARCHITECTURE.md](../ARCHITECTURE.md) y [README.md](../README.md). Este documento es histórico.
 >
 > Las capturas y los logs citados en este historial se retiraron durante la limpieza autorizada del 9 de diciembre de 2026. Las herramientas de comprobación se conservan para regenerarlos; los resultados JSON y las entradas de pruebas permanecen disponibles.
 

@@ -29,7 +29,7 @@ La aventura está organizada en **8 mundos, 32 niveles y 320 etapas**. Está dis
 - **Calidad baja, media y alta**, límite de 30/60 FPS, resolución adaptativa, dos modos de cámara, ambientación por mapa y ajustes de audio.
 - Transiciones de nubes, animaciones de interfaz, final con estadísticas y créditos, y exportación/importación de partida.
 
-Los 32 niveles tienen música asignada en [music.json](src/config/music.json). Quedan pendientes la revisión final de las pistas y la calibración de los tiempos bomba por el autor. El juego conserva música sintetizada como alternativa.
+Los 32 niveles tienen música asignada en [music.json](src/config/music.json). El juego conserva música sintetizada como alternativa.
 
 ## Explora los 32 niveles
 
@@ -211,6 +211,7 @@ Guía de audio: [docs/musica.md](docs/musica.md). Reglas de premios y gráficos:
 
 ```bash
 npx tsc --noEmit
+npm run typecheck:scripts
 npm test
 npm run lint
 npm run build
@@ -258,7 +259,7 @@ src/ui/            Menús, HUD y controles táctiles
 src/config/        Ajustes editables
 public/            Recursos incluidos en la web publicada
 art/               Fuentes artísticas y archivos de trabajo
-scripts/           Herramientas de desarrollo y QA
+scripts/           Herramientas de desarrollo y QA (ver scripts/README.md)
 tests/             Pruebas automatizadas
 docs/              Documentación técnica y de mantenimiento
 reports/           Resultados y capturas de comprobación

@@ -127,7 +127,7 @@
 /* Layer 1 (media) and Layer 3 (markers) share the camera; HUD never transforms. */
 .overworld-container .map-scenery { position:absolute; top:0; left:0; transform-origin:0 0; z-index:0; pointer-events:none; }
 .overworld-container .map-surface { z-index:2; }
-.overworld-container :is(.map-scenery,.map-surface:not(.map-screen-pins)) { will-change:transform; }
+.overworld-container :is(.map-scenery,.map-surface) { will-change:transform; }
 /* Layer 4: fixed screen-space HUD, isolated from map transforms. */
 .overworld-container .map-fixed-hud { position:absolute; inset:0; z-index:20; pointer-events:none; }
 .overworld-container :is(.btn-map-hud,.map-breadcrumb-badge) { backdrop-filter:none; -webkit-backdrop-filter:none; }
@@ -256,22 +256,6 @@
 }
 .overworld-container .node-pin-body { outline: 3px solid #fff9e6; box-shadow: 0 5px 12px #12253a77; }
 
-/* Touch devices project pins onto the viewport independently of the large map. */
-.overworld-container .map-surface.map-screen-pins {
-  will-change:auto; contain:layout style; overflow:hidden;
-}
-.map-screen-pins #map-sparkles-layer { transform-origin:0 0; }
-.overworld-container .map-screen-pins :is(.map-world-hub,.map-node) {
-  left:0!important; top:0!important; transform-origin:0 0;
-  --pin-hover:1;
-}
-.overworld-container .map-screen-pins :is(.map-world-hub,.map-node):is(:hover,.active-hub,.selected) {
-  --pin-hover:1.08;
-}
-
-.map-screen-pins :is(.map-world-hubs-layer,.map-level-nodes-layer) {pointer-events:none;}
-.map-screen-pins :is(.map-world-hub,.map-node) {pointer-events:auto;}
-
 /* Touch devices (Android Chrome / iOS): avoid giant offscreen filter passes,
    forced full-screen backing layers and --map-dof repaints that cause Adreno/Skia
    horizontal tile tearing across the map, grain overlay, icons and sidebar. */
@@ -283,7 +267,7 @@
   .overworld-container .map-viewport {
     contain: layout style;
   }
-  .overworld-container :is(.map-scenery, .map-surface:not(.map-screen-pins)) {
+  .overworld-container :is(.map-scenery, .map-surface) {
     will-change: auto;
   }
   .overworld-container .map-video-cinema-overlay {

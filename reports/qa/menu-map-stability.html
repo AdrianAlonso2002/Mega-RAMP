@@ -37,12 +37,7 @@ try{
     const box=overlay.getBoundingClientRect();check(Math.abs(box.width-initial.width)<.1&&Math.abs(box.height-initial.height)<.1,'Filter resized during pinch');
     check(getComputedStyle(overlay).backgroundSize===mask,'Filter pattern changed during pinch');
     const visualViewportBox=viewport.getBoundingClientRect();
-    const aligned=map.screenPins
-      ? map.pins.every(pin=>pin.nextHidden||(()=>{
-          const r=pin.el.getBoundingClientRect(),x=visualViewportBox.left+map.panX+pin.x*map.zoom,y=visualViewportBox.top+map.panY+pin.y*map.zoom;
-          return Math.abs(r.left+r.width/2-x)<1.5&&Math.abs(r.top+r.height/2-y)<1.5;
-        })())
-      : map.mapSurface.style.transform===scenery.style.transform;
+    const aligned=map.mapSurface.style.transform===scenery.style.transform;
     check(aligned,'Map layers lost alignment');
     const camera=new DOMMatrix(map.mapScenery.style.transform);
     check(Math.abs(camera.a-map.zoom)<1e-5&&Math.abs(camera.d-map.zoom)<1e-5&&Math.abs(camera.e-map.panX)<.1&&Math.abs(camera.f-map.panY)<.1,'Scenery lost camera alignment');

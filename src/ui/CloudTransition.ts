@@ -1,3 +1,5 @@
+import { escapeHtml } from "../core/EscapeHtml";
+
 export type CloudDirection = "forward" | "back";
 /** Two cached vector layers, animated only during navigation. No canvas or frame loop. */
 export class CloudTransition {
@@ -286,7 +288,7 @@ export class CloudTransition {
     this.overlay.classList.add('is-waiting');
     this.wings.forEach((wing)=>{wing.style.transform='translateX(0)';wing.style.opacity='1';});
     const panel=document.createElement('div');panel.className='cloud-retry-panel';panel.setAttribute('role','alert');
-    panel.innerHTML=`<strong>${title}</strong><p>${description}</p><button class="btn btn-main" type="button">${button}</button>`;
+    panel.innerHTML=`<strong>${escapeHtml(title)}</strong><p>${escapeHtml(description)}</p><button class="btn btn-main" type="button">${escapeHtml(button)}</button>`;
     panel.querySelector('button')!.addEventListener('click',()=>{panel.remove();this.overlay.classList.remove('is-waiting');onBack();},{once:true});
     this.overlay.append(panel);panel.querySelector('button')!.focus({preventScroll:true});
   }

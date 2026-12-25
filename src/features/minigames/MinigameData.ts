@@ -85,18 +85,6 @@ export function validateMinigameStats(value: unknown): MinigameStats {
   }
   return out;
 }
-export function miniBallUnlocked(
-  stats: MinigameStats,
-  finish: string,
-): boolean {
-  return finish === "green"
-    ? stats.sota.hard.wins > 0
-    : finish === "lilac"
-      ? stats.bombas.bestScore >= config.bombasRewardScore
-      : finish === "red"
-        ? stats.buscados.bestScore >= config.buscadosRewardScore
-        : false;
-}
 export function miniBallHint(finish: string): string {
   return finish === "green"
     ? "Gana en Sota · Difícil"

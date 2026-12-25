@@ -342,7 +342,7 @@ export class UIManager {
               ${menuIcon('gear')}<span class="menu-action-copy"><strong>Opciones</strong></span>
             </button>
           </nav>
-          <div class="title-panel-footer"><span>MEGA RAMP</span><span>Beta ${APP_VERSION}</span></div>
+          <div class="title-panel-footer"><span>MEGA RAMP</span><span>v${APP_VERSION}</span></div>
         </div>
         </div>
       </section>
@@ -430,7 +430,7 @@ export class UIManager {
       if(!canvas||!loadingAvatar?.isConnected||!loadingFace?.isConnected)return;
       loadingFace.appendChild(canvas);
       loadingAvatar.classList.remove('portrait-pending');
-    });
+    }).catch(()=>{});
     void revealUIBackdrop(this.root.querySelector<HTMLElement>('.loading-landscape')!,[
       levelDef?.image??assetUrl(`/assets/maps/world${world}level${level}.jpg`),worldDef.image??assetUrl(`/assets/maps/world${world}.jpg`)
     ]);
@@ -1347,6 +1347,10 @@ export class UIManager {
   }
 
   destroy(): void {
+    if (this.confettiAnimationId !== null) {
+      cancelAnimationFrame(this.confettiAnimationId);
+      this.confettiAnimationId = null;
+    }
     this.loadingListeners?.abort();
     this.cleanupMenuSounds?.();
     this.cleanupTitlePortraits?.();this.cleanupTitlePortraits=undefined;

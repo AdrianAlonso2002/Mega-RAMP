@@ -6,8 +6,10 @@ import {distanceToBackground,normalizeCharacterOutline} from '../scripts/charact
 
 describe('Deterministic original PNG contour repair',()=>{
  it('keeps original contour interiors and archives, with explicit provenance for approved replacement artwork',async()=>{
-  const manifest=JSON.parse(readFileSync('art/character-outlines/manifest.json','utf8'));
-  const approved=Object.values(JSON.parse(readFileSync('art/character-skins/current-art.json','utf8'))).flatMap(set=>Object.values(set.frames));
+  type OutlineEntry = {backup: string; before: string; after: string};
+  type ApprovedFrame = {published: string; source: string; sha256: string; sourceSha256: string};
+  const manifest = JSON.parse(readFileSync('art/character-outlines/manifest.json','utf8')) as {files: Record<string, OutlineEntry>};
+  const approved = Object.values(JSON.parse(readFileSync('art/character-skins/current-art.json','utf8')) as Record<string, {frames: Record<string, ApprovedFrame>}>).flatMap(set=>Object.values(set.frames));
   expect(Object.keys(manifest.files)).toHaveLength(72);
   for(const [file,entry]of Object.entries(manifest.files)) {
    const before=readFileSync('art/character-outlines/originals/'+entry.backup),after=readFileSync('public/assets/characters/'+file);

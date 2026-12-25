@@ -120,6 +120,38 @@ export function compactStageStorage(storage: Storage): number {
   return recovered;
 }
 
+const STAGE_DATA_KEYS = [
+  "id",
+  "objects",
+  "timeLimit",
+  "properties",
+  "customSaved",
+  "lastModified",
+  "name",
+  "theme",
+  "musicTrack",
+  "environmentEffect",
+  "skyTheme",
+] as const;
+
+function isUnsafeRecordKey(key: string): boolean {
+  return key === "__proto__" || key === "constructor" || key === "prototype";
+}
+
+function sanitizeRecord(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value as Record<string, unknown>))
+    if (!isUnsafeRecordKey(key)) out[key] = item;
+  return out;
+}
+
+function pickStageData(source: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of STAGE_DATA_KEYS) if (key in source) out[key] = source[key];
+  return out;
+}
+
 /** Retire old histories only after a valid single saved version has been secured. */
 export function retireStageHistory(
   storage: Storage = globalThis.localStorage,
@@ -169,12 +201,14 @@ export function retireStageHistory(
             (a, b) => Number(b.timestamp ?? 0) - Number(a.timestamp ?? 0),
           )[0];
         if (!newest) continue;
+        const source = newest.data as Record<string, unknown>;
+        const recoveredStage = {
+          ...pickStageData(source),
+          customSaved: true,
+          properties: {...sanitizeRecord(source.properties), userSaved: true},
+        };
         const recovered = encodeStagePayload(
-          JSON.stringify({
-            ...newest.data,
-            customSaved: true,
-            properties: { ...newest.data.properties, userSaved: true },
-          }),
+          JSON.stringify(recoveredStage),
         );
         try {
           storage.setItem(primaryKey, recovered);

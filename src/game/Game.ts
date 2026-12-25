@@ -753,7 +753,7 @@ export class Game {
       return;
     }
 
-    const frameDelta = (currentTime - this.previousTime) / 1000;
+    const frameDelta = Math.max(0, (currentTime - this.previousTime) / 1000);
     const delta = Math.min(frameDelta, 0.05);
     this.previousTime = currentTime;
     this.frameRate.sample(currentTime);

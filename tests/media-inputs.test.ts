@@ -1,7 +1,7 @@
 import {afterEach,beforeEach,expect,it} from 'vitest';
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
 import {MediaInputs} from '../scripts/lib/media-inputs.mjs';
-let root;
+let root: string;
 beforeEach(async()=>{root=await fs.mkdtemp(path.join(os.tmpdir(),'mega-ramp-media-test-'));await fs.mkdir(path.join(root,'public/assets/maps'),{recursive:true});await fs.mkdir(path.join(root,'art/source/media/assets/maps'),{recursive:true});});
 afterEach(async()=>{const p=path.resolve(root);if(!p.startsWith(path.resolve(os.tmpdir())+path.sep)||!path.basename(p).startsWith('mega-ramp-media-test-'))throw Error('Unexpected temporary folder');await fs.rm(p,{recursive:true,force:true});});
 it('uses the updated public image, never an obsolete art source, and preserves a recoverable backup',async()=>{

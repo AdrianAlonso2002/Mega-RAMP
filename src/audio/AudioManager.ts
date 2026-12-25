@@ -7,6 +7,11 @@ import {MusicDucking} from './MusicDucking';
 import {levelSound,soundFromId,type LevelSound} from './LevelSound';
 const MENU_AUDIO_RECOVERY_DELAY=2500;
 const MENU_AUDIO_RECOVERY_MAX_DELAY=30_000;
+function parseStoredVolume(raw: string, fallback: number): number {
+  const value = parseFloat(raw);
+  if (!Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(1, value));
+}
 /**
  * Retro Web Audio API sound synthesizer & BGM Sequencer.
  * Produces Nintendo DS style 8-bit / 16-bit sound effects and looped background music
@@ -215,10 +220,10 @@ export class AudioManager {
     // Restore saved volume preferences
     try {
       const storedBGM = localStorage.getItem("megaramp_bgm_vol");
-      if (storedBGM !== null) this.bgmVolume = Math.max(0, Math.min(1, parseFloat(storedBGM)));
+      if (storedBGM !== null) this.bgmVolume = parseStoredVolume(storedBGM, this.bgmVolume);
 
       const storedSFX = localStorage.getItem("megaramp_sfx_vol");
-      if (storedSFX !== null) this.sfxVolume = Math.max(0, Math.min(1, parseFloat(storedSFX)));
+      if (storedSFX !== null) this.sfxVolume = parseStoredVolume(storedSFX, this.sfxVolume);
     } catch {
       // LocalStorage fallback
     }

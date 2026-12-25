@@ -2,6 +2,7 @@ import {bombFuse} from "./BombFuse";
 import {HudIconMotion} from "./HudIconMotion";
 import { makeTeleportLayers } from "./TeleportLayers";
 import { SpriteTextures } from "../rendering/SpriteTextures";
+import { escapeHtml } from "../core/EscapeHtml";
 
 export interface GoalBeamOrigin {
   left: { x: number; y: number };
@@ -35,7 +36,10 @@ export class HUD {
   private readonly speedBadge:HTMLElement;
   private readonly speedValue:HTMLElement;
   private lastSpeed=-1;
+  private lastLives=-1;
+  private lastItemsText="";
   private readonly cannonPanel:HTMLElement;
+  private readonly cannonAngleEl:HTMLElement;
   private cannonFire=false;
   private readonly underwaterOverlay: HTMLElement;
   private readonly pitchBlackOverlay: HTMLElement;
@@ -130,6 +134,7 @@ export class HUD {
     this.iconMotion=new HudIconMotion(this.root.querySelector('.hud-lives .hud-icon')!,this.itemIconEl,this.root.querySelector('.hud-bomb-icon')!);
     this.bannerEl = this.root.querySelector("[data-banner]")!;
     this.cannonPanel=this.root.querySelector("[data-cannon-panel]")!;
+    this.cannonAngleEl=this.cannonPanel.querySelector("[data-cannon-angle]")!;
     this.root.querySelector("[data-cannon-fire]")!.addEventListener("pointerdown",event=>{event.preventDefault();event.stopPropagation();this.cannonFire=true;});
     this.teleportEl = this.root.querySelector("[data-teleport]")!;
     this.underwaterOverlay = this.root.querySelector("[data-underwater]")!;
@@ -164,11 +169,12 @@ export class HUD {
     this.setMechanicHint(null);
     const stageCode = `M${world}-N${level}-E${stage}`;
     if (stageName) {
-      this.stageEl.innerHTML = `<span class="hud-stage-code">${stageCode}</span><span class="hud-stage-sep">:</span><span class="hud-stage-name">${stageName}</span>`;
+      this.stageEl.innerHTML = `<span class="hud-stage-code">${stageCode}</span><span class="hud-stage-sep">:</span><span class="hud-stage-name">${escapeHtml(stageName)}</span>`;
     } else {
       this.stageEl.innerHTML = `<span class="hud-stage-code">${stageCode}</span>`;
     }
     this.currentStageMax = maxCollectibles;
+    this.lastItemsText = `0/${maxCollectibles}`;
     this.iconMotion.resetItems();
     this.itemsEl.textContent = `0/${maxCollectibles}`;
   }
@@ -569,8 +575,15 @@ export class HUD {
     if (typeof maxCollectibles === "number" && maxCollectibles > 0) {
       this.currentStageMax = maxCollectibles;
     }
-    this.livesEl.textContent = String(lives);
-    this.itemsEl.textContent = `${collectibles}/${this.currentStageMax}`;
+    if (lives !== this.lastLives) {
+      this.lastLives = lives;
+      this.livesEl.textContent = String(lives);
+    }
+    const itemsText = `${collectibles}/${this.currentStageMax}`;
+    if (itemsText !== this.lastItemsText) {
+      this.lastItemsText = itemsText;
+      this.itemsEl.textContent = itemsText;
+    }
 
     const minutes = Math.floor(time / 60);
     const seconds = time % 60;
@@ -654,7 +667,7 @@ export class HUD {
   }
   updateCannon(visible:boolean,pitch:number):void {
     if(this.cannonPanel.hidden===visible) this.cannonPanel.hidden=!visible;
-    if(visible) this.cannonPanel.querySelector("[data-cannon-angle]")!.textContent=`${Math.round(pitch*180/Math.PI)}°`;
+    if(visible) this.cannonAngleEl.textContent=`${Math.round(pitch*180/Math.PI)}°`;
     else this.cannonFire=false;
   }
   consumeCannonFire():boolean {const fire=this.cannonFire;this.cannonFire=false;return fire;}

@@ -9,6 +9,7 @@ import {
   type FaceState,
 } from "./MinigameArt";
 import { FramePacer } from "../../core/FramePacer";
+import { escapeHtml } from "../../core/EscapeHtml";
 import { FrameRateMeter } from '../../core/FrameRateMeter';
 import { AudioManager } from "../../audio/AudioManager";
 import { BALL_NAMES, MEDAL_COLORS } from "../rewards/Medals";
@@ -1275,7 +1276,7 @@ export class MinigameSession {
     this.root.querySelector(".mini-overlay")?.remove();
     const overlay = document.createElement("div");
     overlay.className = preserveCards?"mini-overlay is-sota-result":"mini-overlay";
-    overlay.innerHTML = `<section class="mini-dialog" role="dialog" aria-modal="true" aria-labelledby="mini-dialog-title"><h2 id="mini-dialog-title">${title}</h2><div class="mini-dialog-body">${body}</div><div class="mini-dialog-buttons">${buttons}</div></section>`;
+    overlay.innerHTML = `<section class="mini-dialog" role="dialog" aria-modal="true" aria-labelledby="mini-dialog-title"><h2 id="mini-dialog-title">${escapeHtml(title)}</h2><div class="mini-dialog-body">${body}</div><div class="mini-dialog-buttons">${buttons}</div></section>`;
     this.root.querySelector<HTMLElement>(".mini-session")!.inert = true;
     this.root.append(overlay);
     overlay.querySelector<HTMLButtonElement>("button")?.focus();
@@ -1320,7 +1321,7 @@ export class MinigameSession {
       ? MINIGAME_CONFIG.bombasRewardScore : MINIGAME_CONFIG.buscadosRewardScore))
       this.audio.playResult('win');
     if(rewards.length)this.audio.playGoal(true);
-    const body = `<p>${this.sota ? (won ? "¡Las 40 cartas son tuyas!" : "El duelo ha terminado. ¡Vuelve a intentarlo!") : this.bombas?.failure ? `${names[this.bombas.failure.character]} ha ido al rincón equivocado. El rincón de ${names[this.bombas.failure.corner]} explota y pierde sus ${this.bombas.failure.points} puntos.` : "¡Buen intento! Tus récords se han guardado."}</p><div class="mini-records"><div><span>${this.sota ? "Cartas jugadas" : "Puntos"}</span><b>${result.score}</b></div><div><span>Duración</span><b>${formatTime(result.duration)}</b></div></div>${rewards.map((f) => `<div class="mini-earned" role="status" aria-live="polite" data-ball-reward="${f}"><span class="mini-prize-orb" style="--mini-orb:${MEDAL_COLORS[f]}"></span><strong>¡Nueva bola ${BALL_NAMES[f].toLowerCase()}!</strong><span>Ya disponible en Personajes</span></div>`).join("")}`;
+    const body = `<p>${this.sota ? (won ? "¡Las 40 cartas son tuyas!" : "El duelo ha terminado. ¡Vuelve a intentarlo!") : this.bombas?.failure ? `${escapeHtml(names[this.bombas.failure.character])} ha ido al rincón equivocado. El rincón de ${escapeHtml(names[this.bombas.failure.corner])} explota y pierde sus ${escapeHtml(String(this.bombas.failure.points))} puntos.` : "¡Buen intento! Tus récords se han guardado."}</p><div class="mini-records"><div><span>${this.sota ? "Cartas jugadas" : "Puntos"}</span><b>${escapeHtml(String(result.score))}</b></div><div><span>Duración</span><b>${formatTime(result.duration)}</b></div></div>${rewards.map((f) => `<div class="mini-earned" role="status" aria-live="polite" data-ball-reward="${escapeHtml(f)}"><span class="mini-prize-orb" style="--mini-orb:${escapeHtml(String(MEDAL_COLORS[f]))}"></span><strong>¡Nueva bola ${escapeHtml(BALL_NAMES[f].toLowerCase())}!</strong><span>Ya disponible en Personajes</span></div>`).join("")}`;
     this.dialog(
       this.sota && won ? "¡Victoria!" : "Partida terminada",
       body,
